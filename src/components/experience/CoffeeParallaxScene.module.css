@@ -25,7 +25,7 @@
     inset-block-start: var(--top);
     inline-size: var(--width);
     block-size: var(--height);
-    transform: translate3d(calc(var(--coffee-parallax) * var(--drift-x) * 1px), calc(var(--coffee-parallax) * var(--drift-y) * 1svh), 0) rotate(calc(var(--coffee-parallax) * var(--drift-rotate) * 1deg));
+    transform: translate3d(calc(var(--coffee-parallax) * var(--drift-x) * 1px), calc(var(--coffee-parallax) * var(--drift-y) * var(--drift-y-scale, 1) * 1svh), 0) rotate(calc(var(--coffee-parallax) * var(--drift-rotate) * 1deg));
 }
 
 .image {
@@ -36,8 +36,9 @@
     pointer-events: none;
 }
 
-.layer:has([data-coffee-layer="products"]) {
-    mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 96%, transparent);
+.products {
+    scale: 0.9;
+    transform-origin: center bottom;
 }
 
 .decoration {
@@ -77,5 +78,9 @@
         inset-block-start: var(--mobile-top);
         inline-size: var(--mobile-width);
         block-size: var(--mobile-height);
+    }
+
+    .layer:has([data-coffee-layer="front"]) {
+        --drift-y-scale: 0.5;
     }
 }

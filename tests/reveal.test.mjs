@@ -6,13 +6,11 @@ import ts from "typescript";
 const compiled = ts.transpileModule(readFileSync(new URL("../src/lib/reveal.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
 });
-const { REVEAL, revealStyle, isRevealVisible, getTextRevealDelay } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputText).toString("base64")}`);
+const { REVEAL, isRevealVisible, getTextRevealDelay } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputText).toString("base64")}`);
 
 test("text and image timing share the image reveal preset", () => {
     assert.equal(REVEAL.duration, 1600);
     assert.equal(REVEAL.easing, "cubic-bezier(0.22, 1, 0.36, 1)");
-    assert.equal(revealStyle["--reveal-duration"], `${REVEAL.duration}ms`);
-    assert.equal(revealStyle["--reveal-easing"], REVEAL.easing);
 });
 
 test("text and images enter at 90%, without revealing content outside the viewport", () => {

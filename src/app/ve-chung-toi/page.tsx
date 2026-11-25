@@ -159,7 +159,7 @@ export default function AboutPage() {
                     </div>
                 </section>
 
-                <div className={styles.widePhoto}>
+                <div className={styles.widePhoto} data-image-reveal-skip>
                     <Photo src={images.about_image_lam_dong_coffee_farm_panorama} alt="Toàn cảnh vườn cà phê Lâm Đồng trong nắng sớm" sizes="100vw" />
                 </div>
 

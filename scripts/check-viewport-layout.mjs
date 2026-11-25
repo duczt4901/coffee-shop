@@ -32,7 +32,7 @@ export function collectViewportLayout() {
         } : null,
         gallery: measure("[data-process-gallery]"),
         feature: measure("[data-process-feature]"),
-        featureClip: document.querySelector("[data-process-feature] [data-image-reveal]") ? getComputedStyle(document.querySelector("[data-process-feature] [data-image-reveal]")).clipPath : null,
+        featureClip: document.querySelector("[data-process-feature] img") ? getComputedStyle(document.querySelector("[data-process-feature] img")).clipPath : null,
         products: measure("#product-title"),
         productMedia: measure("[data-product-media]"),
         footer: measure("[data-site-footer]"),

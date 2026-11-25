@@ -1,6 +1,4 @@
-import type { CSSProperties } from "react";
-
-// Shared by image CSS transitions and text Web Animations.
+// Shared by image and text reveals.
 export const REVEAL = {
     duration: 1600,
     easing: "cubic-bezier(0.22, 1, 0.36, 1)",
@@ -16,11 +14,6 @@ export function getTextRevealDelay(target: HTMLElement, mode: string, focused = 
     if (focused || mode === "border" || mode === "marker" || target.closest(headings) || target.querySelector(`${headings}, img, video, canvas`)) return 0;
     return REVEAL.bodyDelay;
 }
-
-export const revealStyle = {
-    "--reveal-duration": `${REVEAL.duration}ms`,
-    "--reveal-easing": REVEAL.easing,
-} as CSSProperties;
 
 export function isRevealVisible(bounds: { top: number; height: number }, viewport: number, atPageEnd = false) {
     if (bounds.height <= 0) return false;

@@ -36,9 +36,8 @@ function mount(reduced) {
     vm.runInNewContext(compiled, {
         exports, window, document: { documentElement: { scrollHeight: 4000 } },
         require: (name) => {
-            if (name.endsWith(".css")) return { default: { animated: "animated", revealed: "revealed", inView: "in-view" }, __esModule: true };
+            if (name.endsWith(".css")) return { default: { inView: "in-view" }, __esModule: true };
             if (name.endsWith("scroll-viewport")) return { getScrollViewportHeight: () => 800 };
-            if (name.endsWith("reveal")) return { isRevealVisible: () => true };
             if (name.endsWith("native-motion")) return {
                 observeMotion: native.observeMotion,
                 observeScroll: (update) => { updates.add(update); update(); return () => updates.delete(update); },
@@ -46,7 +45,7 @@ function mount(reduced) {
             throw new Error(`Unexpected dependency: ${name}`);
         },
     });
-    const stop = exports.setupImageReveal(root, 80, { current: false });
+    const stop = exports.setupImageReveal(root, 80);
     return {
         classes, style, stop, measurements: () => measurements, subscribers: () => updates.size, listeners: () => changes.size,
         motion(next) { reduced = next; changes.forEach((change) => change()); },
@@ -65,16 +64,16 @@ test("reduced motion keeps the full image static without scroll measurements", (
     assert.equal(image.listeners(), 0);
 });
 
-test("normal motion preserves parallax, reveals and offscreen cleanup", () => {
+test("normal motion preserves parallax and offscreen cleanup", () => {
     const image = mount(false);
     assert.match(image.style.transform, /scale\(1\.2\)$/);
-    assert(image.classes.has("animated"));
-    assert(image.classes.has("revealed"));
+    assert(image.classes.has("in-view"));
     const first = image.style.transform;
     image.move(200);
     assert.notEqual(image.style.transform, first);
     image.move(1000);
     assert.equal(image.style.transform, undefined);
+    assert(!image.classes.has("in-view"));
     image.stop();
     assert.equal(image.subscribers(), 0);
     assert.equal(image.classes.size, 0);
@@ -92,7 +91,7 @@ test("changing motion preference stops transforms immediately and restores only 
     image.motion(false);
     assert.match(image.style.transform, /scale\(1\.2\)$/);
     assert.equal(image.subscribers(), 1);
-    assert(!image.classes.has("animated"), "already revealed content must not be clipped again");
+    assert(image.classes.has("in-view"));
     image.stop();
     assert.equal(image.listeners(), 0);
     assert.equal(image.subscribers(), 0);

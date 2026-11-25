@@ -16,6 +16,9 @@ const sceneLayers = [
     { id: "middle", x: -28, y: 18, rotate: -3.5, photo: false },
     { id: "front", x: 100, y: -80, rotate: 16, photo: false },
 ] as const;
+const bundledPhoto = layers.desktop.products.src;
+// shortcut: WP attachment 290 still selects the studio original; remove this alias when the cutout is selected in WP.
+const productPhoto = homeImages.home_image_scene_products === "/images/pages/wp-290-fe3ab9240d5dca13.webp" ? bundledPhoto : homeImages.home_image_scene_products;
 
 export function CoffeeParallaxScene({ ref }: { ref: Ref<CoffeeParallaxHandle> }) {
     const rootRef = useRef<HTMLDivElement>(null);
@@ -61,19 +64,21 @@ export function CoffeeParallaxScene({ ref }: { ref: Ref<CoffeeParallaxHandle> })
                 <div className={styles.artboard} style={aspect}>
                 {visibleLayers.map(item => {
                     const desktop = layers.desktop[item.id], mobile = layers.mobile[item.id];
-                    const desktopSrc = item.id === "products" ? homeImages.home_image_scene_products : homeImages[`home_image_beans_${item.id}_desktop`];
-                    const mobileSrc = item.id === "products" ? homeImages.home_image_scene_products : homeImages[`home_image_beans_${item.id}_mobile`];
+                    const desktopSrc = item.id === "products" ? productPhoto : homeImages[`home_image_beans_${item.id}_desktop`];
+                    const mobileSrc = item.id === "products" ? productPhoto : homeImages[`home_image_beans_${item.id}_mobile`];
                     const placement = {
                         "--left": `${desktop.left}%`, "--top": `${desktop.top}%`, "--width": `${desktop.displayWidth}%`, "--height": `${desktop.displayHeight}%`,
                         "--mobile-left": `${mobile.left}%`, "--mobile-top": `${mobile.top}%`, "--mobile-width": `${mobile.displayWidth}%`, "--mobile-height": `${mobile.displayHeight}%`,
                         "--drift-x": item.x, "--drift-y": item.y, "--drift-rotate": item.rotate,
                     } as CSSProperties;
-                    return <picture key={item.id} style={placement} className={`${styles.layer} ${item.photo ? "" : styles.decoration}`}>
-                        <source media="(max-width: 47.999rem)" srcSet={fallback ? "/images/pages/coffee-products-photo.webp" : mobileSrc} />
+                    return <div key={item.id} style={placement} className={`${styles.layer} ${item.photo ? styles.products : styles.decoration}`}>
+                        <picture>
+                        <source media="(max-width: 47.999rem)" srcSet={fallback ? bundledPhoto : mobileSrc} />
                         <img
                             data-coffee-layer={item.id}
                             data-coffee-photo={item.photo || undefined}
-                            src={fallback ? "/images/pages/coffee-products-photo.webp" : desktopSrc}
+                            data-image-reveal-skip={item.photo || undefined}
+                            src={fallback ? bundledPhoto : desktopSrc}
                             width={desktop.width}
                             height={desktop.height}
                             className={styles.image}
@@ -86,7 +91,8 @@ export function CoffeeParallaxScene({ ref }: { ref: Ref<CoffeeParallaxHandle> })
                                 else event.currentTarget.style.display = "none";
                             }}
                         />
-                    </picture>;
+                        </picture>
+                    </div>;
                 })}
                 </div>
             </div>

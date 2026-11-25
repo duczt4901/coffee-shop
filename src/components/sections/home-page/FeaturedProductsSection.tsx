@@ -27,7 +27,7 @@ export function FeaturedProductsSection() {
 
             <div className="flex flex-col items-center gap-20">
                 <EditorialReveal>
-                    <div className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-8 self-stretch sm:gap-x-5 sm:gap-y-12 lg:grid-cols-4">
                         {products.map((product, index) => (
                             <article key={product.slug} data-reveal-step={index} className="group">
                                 {/* Product image */}
@@ -42,6 +42,7 @@ export function FeaturedProductsSection() {
                                         alt={product.name}
                                         width={800}
                                         height={1000}
+                                        sizes="(min-width: 1024px) 16vw, 33vw"
                                         className="h-auto w-2/3 object-contain transition-transform duration-120 group-hover:scale-[1.02]"
                                         style={{ objectFit: "contain" }}
                                     />
@@ -51,7 +52,7 @@ export function FeaturedProductsSection() {
                                     )}
                                 </Link>
                                 {/* Product info */}
-                                <div data-product-details className="pt-7">
+                                <div data-product-details className="pt-4 sm:pt-7">
                                     <h3 className="text-xs text-[clamp(1rem,1.2vw,1.2rem)] leading-tight tracking-[-0.02em] text-neutral-800 font-semibold">
                                         <Link href={`/san-pham/${product.slug}/`}>
                                             {product.name} {product.sizeLabel}

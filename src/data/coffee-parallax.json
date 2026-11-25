@@ -2,10 +2,10 @@
   "sourceSHA256": "3dd572fca6fe153016e64a8a7167090b8262db88430936a07bfe1d3d6bf3c87d",
   "desktop": {
     "products": {
-      "src": "/images/pages/coffee-products-photo.webp",
-      "width": 1536,
-      "height": 1024,
-      "bytes": 134820,
+      "src": "/images/pages/coffee-products-home.webp",
+      "width": 2304,
+      "height": 1536,
+      "bytes": 237908,
       "frameWidth": 2560,
       "frameHeight": 2650,
       "left": -30,
@@ -100,10 +100,10 @@
   },
   "mobile": {
     "products": {
-      "src": "/images/pages/coffee-products-photo.webp",
-      "width": 1536,
-      "height": 1024,
-      "bytes": 134820,
+      "src": "/images/pages/coffee-products-home.webp",
+      "width": 2304,
+      "height": 1536,
+      "bytes": 237908,
       "frameWidth": 1170,
       "frameHeight": 2532,
       "left": -42.5,

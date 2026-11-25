@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation";
 import { PageReveal } from "@/components/layout/PageReveal";
 import { BrandMark } from "@/components/layout/BrandIntro";
+import { setupSiteImageReveal } from "@/lib/site-image-reveal";
 import styles from "./TransitionProvider.module.css";
 import revealStyles from "@/components/layout/PageReveal.module.css";
 
@@ -14,6 +15,7 @@ export default function TransitionProvider({ children }: { children: ReactNode }
     const coverRef = useRef<HTMLDivElement>(null);
     const cancelActive = useRef<(() => void) | undefined>(undefined);
     const releaseCover = useRef<(() => void) | undefined>(undefined);
+    useEffect(() => setupSiteImageReveal(document.body), []);
     const ready = useCallback(() => {
         releaseCover.current?.();
         releaseCover.current = undefined;

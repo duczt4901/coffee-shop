@@ -8,7 +8,7 @@ import { coffeeStories as stories } from "@/data/coffee-stories";
 
 export function CoffeeProcessSlideshow(): ReactElement {
     return (
-        <div className={styles.slideshow} role="group" aria-label="Câu chuyện cà phê Lâm Đồng">
+        <div className={styles.slideshow} data-image-reveal-skip role="group" aria-label="Câu chuyện cà phê Lâm Đồng">
             <div className={styles.frame}>
                 <div className={styles.viewport} role="region" aria-label="Ảnh câu chuyện cà phê, cuộn ngang để xem" tabIndex={0}>
                     <div className={styles.slideTrack}>

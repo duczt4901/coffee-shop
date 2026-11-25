@@ -276,6 +276,41 @@ test("dropdown fallback exposes real variant URLs without waiting for event hand
     assert.doesNotMatch(html, /<button|role="listbox"/);
 });
 
+test("FAQ navigation hands ongoing wheel scrolling back to the browser", () => {
+    for (const reduced of [false, true]) {
+        const calls = [];
+        const location = { hash: "" };
+        const { FaqContent } = load("src/app/faq/FaqContent.tsx", {
+            react: { ...React, useRef: () => ({ current: null }), useState: (initial) => [initial], useEffect() {} },
+            "@/components/ui/Dropdown": { Dropdown() {} },
+            "@/lib/smooth-scroll": {
+                getSmoothScroll: () => ({ isScrolling: "smooth", stop: () => calls.push("stop"), start: () => calls.push("start") }),
+            },
+        }, {
+            document: { getElementById: (id) => id === "cach-pha" ? { scrollIntoView: (options) => calls.push({ ...options }) } : null },
+            window: {
+                location,
+                history: { pushState: (_state, _unused, hash) => { location.hash = hash; calls.push(["hash", hash]); } },
+                matchMedia: () => ({ matches: reduced }),
+            },
+        });
+        const [mobileNav, content] = FaqContent().props.children;
+        const desktopNav = content.props.children[1].props.children[0];
+        const desktopLink = desktopNav.props.children.find((link) => link.props.href === "#cach-pha");
+        const expected = ["stop", "start", { behavior: reduced ? "instant" : "smooth", block: "start" }];
+        const click = { button: 0, currentTarget: { hash: "#cach-pha" }, preventDefault: () => calls.push("prevent") };
+        assert.equal(desktopLink.props["data-transition-ignore"], "true");
+        desktopLink.props.onClick({ ...click, ctrlKey: true });
+        assert.deepEqual(calls, []);
+        desktopLink.props.onClick(click);
+        assert.deepEqual(calls.splice(0), ["prevent", ["hash", "#cach-pha"], ...expected]);
+        desktopLink.props.onClick(click);
+        assert.deepEqual(calls.splice(0), ["prevent", ...expected]);
+        mobileNav.props.children[1].props.onChange("cach-pha");
+        assert.deepEqual(calls, expected);
+    }
+});
+
 test("dropdown enhancement preserves native focus and the active option without scrolling", () => {
     for (const focused of ["summary", "option", "outside"]) {
         const slots = [];
@@ -318,6 +353,11 @@ test("dropdown enhancement preserves native focus and the active option without 
         assert.equal(focusOptions?.preventScroll, focused === "outside" ? undefined : true);
         assert.equal(trigger.props["aria-activedescendant"], focused === "option" ? "variant-1" : undefined);
         assert.equal(trigger.props["aria-expanded"], focused === "option");
+        if (focused === "option") {
+            focusOptions = undefined;
+            trigger.props.onKeyDown({ key: "Enter", preventDefault() {} });
+            assert.equal(focusOptions?.preventScroll, true);
+        }
     }
 });
 

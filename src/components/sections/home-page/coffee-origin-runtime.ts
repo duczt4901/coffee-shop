@@ -35,11 +35,12 @@ export function setupCoffeeOrigin(root: HTMLElement) {
         const start = storyStart!.offsetTop;
         if (!width || !height || !start) return;
         const compact = window.matchMedia("(max-width: 63.999rem)").matches;
+        const phone = window.matchMedia("(max-width: 47.999rem)").matches;
         const centerX = width * 0.5;
         const centerY = height * 0.61;
         const initialScale = compact ? Math.min((width * 0.55) / 290, (height * 0.34) / 370) : Math.min(width / 2400, height / 1200) * 0.828 * 1.12;
         const finalScale = (Math.hypot(width * 0.5, Math.max(centerY, height - centerY)) / MAP_ANCHOR.radius) * 1.02;
-        return { width, height, start, hold: start * 0.25, range: Math.max(1, sectionHeight - height - start), centerX, centerY, initialScale, finalScale };
+        return { width, height, start, hold: start * (phone ? 0.12 : 0.25), range: Math.max(1, sectionHeight - height - start), centerX, centerY, initialScale, finalScale };
     }
     const disableMap = () => {
         mapReady = false;
@@ -76,7 +77,7 @@ export function setupCoffeeOrigin(root: HTMLElement) {
         if (!geometry) return;
         const { width, height, start, hold, range, centerX, centerY, initialScale, finalScale } = geometry;
         const distance = -bounds.top - start;
-        // Keep the map still for the first quarter of its intro, including reverse scroll.
+        // Keep the map still during its opening pause, including reverse scroll.
         const progress = clamp((-bounds.top - hold) / (start - hold));
         story!.update({ progress: clamp(distance / range), width, visible: distance >= 0, reducedMotion: reducedMotion.matches });
         const pin = bounds.top > 0 ? "before" : -bounds.top < bounds.height - height ? "active" : "after";

@@ -38,6 +38,7 @@ function mount({ reduced = false, fail = false } = {}) {
             if (name === "next/navigation") return { usePathname: () => path };
             if (name.endsWith("PageReveal")) return { PageReveal: () => null };
             if (name.endsWith("BrandIntro")) return { BrandMark: () => null };
+            if (name.endsWith("site-image-reveal")) return { setupSiteImageReveal() {} };
             if (name.endsWith(".css")) return {};
             throw Error(name);
         },

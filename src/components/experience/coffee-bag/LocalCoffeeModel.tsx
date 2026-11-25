@@ -74,7 +74,7 @@ export function LocalCoffeeModel({ ref }: { ref: Ref<CoffeeModelHandle> }) {
 
     return (
         <div ref={containerRef} data-coffee-canvas data-coffee-state="loading" className={styles.canvas} role="img" aria-label="Cà phê Robusta Lâm Đồng">
-            <div ref={mountRef} data-coffee-frame className={styles.renderFrame}>
+            <div ref={mountRef} data-coffee-frame data-image-reveal-skip className={styles.renderFrame}>
                 <picture>
                     <source media="(max-width: 47.999rem)" srcSet="/images/3d/robusta-scene-poster-mobile.webp" />
                     <SkeletonImage data-coffee-fallback className={styles.modelFallback} src="/images/3d/robusta-scene-poster.webp" alt="" width={1280} height={1325} loading="lazy" decoding="async" style={{ objectFit: "contain", objectPosition: "center bottom" }} />

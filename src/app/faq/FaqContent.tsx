@@ -2,6 +2,7 @@
 import { faqContent as content } from "@/data/page-content";
 import { faqImages } from "@/data/page-images";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
+import { getSmoothScroll } from "@/lib/smooth-scroll";
 
 import { useEffect, useRef, useState } from "react";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
@@ -134,9 +135,14 @@ export function FaqContent() {
     const goTo = (id: string) => {
         const target = document.getElementById(id);
         if (!target) return;
+        const lenis = getSmoothScroll();
+        if (lenis?.isScrolling === "smooth") {
+            // Cancel the wheel animation before handing the viewport to the browser.
+            lenis.stop();
+            lenis.start();
+        }
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         target.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
-        setActive(id);
     };
 
     return (
@@ -159,9 +165,13 @@ export function FaqContent() {
                             <a
                                 key={id}
                                 href={`#${id}`}
+                                data-transition-ignore="true"
                                 aria-current={active === id ? "location" : undefined}
                                 onClick={(event) => {
+                                    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                                     event.preventDefault();
+                                    const { hash } = event.currentTarget;
+                                    if (window.location.hash !== hash) window.history.pushState(null, "", hash);
                                     goTo(id);
                                 }}
                             >

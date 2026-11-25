@@ -10,10 +10,12 @@ import responsiveImages from "@/data/responsive-images.json";
 export function SkeletonImage({ alt, className, onLoad, onError, placeholder, blurDataURL, ...props }: ImageProps) {
     const [settled, setSettled] = useState<{ src: ImageProps["src"]; failed: boolean } | null>(null);
     const finished = settled?.src === props.src;
-    const preview = blurDataURL ?? (typeof props.src === "string" ? (imagePlaceholders as Record<string, string>)[props.src] : undefined);
+    const src = typeof props.src === "string" ? props.src : undefined;
+    const preview = blurDataURL ?? (src ? (imagePlaceholders as Record<string, string>)[src] : undefined);
 
     const image = (
         <Image
+            data-image-reveal-skip={src?.startsWith("/images/products/") || undefined}
             {...props}
             alt={alt}
             placeholder={placeholder ?? (preview ? "blur" : "empty")}
@@ -30,7 +32,7 @@ export function SkeletonImage({ alt, className, onLoad, onError, placeholder, bl
             }}
         />
     );
-    const srcSet = typeof props.src === "string" ? (responsiveImages as Record<string, string>)[props.src] : undefined;
+    const srcSet = src ? (responsiveImages as Record<string, string>)[src] : undefined;
     return srcSet ? <picture style={{ display: "contents" }}>
         <source style={{ display: "none" }} srcSet={srcSet} sizes={props.sizes ?? "(min-width: 768px) 25vw, 66vw"} />
         {image}

@@ -31,6 +31,8 @@ test("skeleton settles on load/error, forwards events and restarts for another i
     assert.match(render().className, /object-cover.*motion-safe:animate-pulse.*bg-foreground\/10/);
     assert.equal(render().alt, "Coffee");
     assert.equal(render().placeholder, "empty");
+    assert.equal(render()["data-image-reveal-skip"], undefined);
+    assert.equal(render("/images/products/wp-17-ec01471d8bdf885f.webp")["data-image-reveal-skip"], true);
     const preview = render("/preview.webp");
     assert.equal(preview.placeholder, "blur");
     assert.equal(preview.blurDataURL, "data:image/webp;base64,preview");

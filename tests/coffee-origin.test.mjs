@@ -77,7 +77,7 @@ function mount({ initialTop = 1200, incompleteStory = false, initialFailure = fa
             exports, Image: MapImage, ResizeObserver: Observer,
             window: {
                 get innerHeight() { return viewportHeight; },
-                matchMedia: query => query.includes("prefers-reduced-motion") ? media : { matches: metrics.width < 1024 },
+                matchMedia: query => query.includes("prefers-reduced-motion") ? media : { matches: metrics.width < (query.includes("47.999rem") ? 768 : 1024) },
                 addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
             },
             require(name) {
@@ -222,6 +222,21 @@ test("map holds before zoom, restores the same frame on reload, and reverses wit
     assert.equal(story.mask.hidden, true);
     story.move(-story.metrics.intro * 0.1);
     assert.equal(story.shape.attributes.get("transform"), initial);
+    cleanup();
+});
+
+test("map starts zooming sooner at phone widths", () => {
+    const story = mount({ initialTop: 0 });
+    const cleanup = story.start();
+    story.resize({ width: 390 });
+    story.loadMap();
+    const initial = story.shape.attributes.get("transform");
+    story.move(-story.metrics.intro * 0.12);
+    assert.equal(story.shape.attributes.get("transform"), initial);
+    story.move(-story.metrics.intro * 0.2);
+    assert.notEqual(story.shape.attributes.get("transform"), initial);
+    story.move(-story.metrics.intro);
+    assert.equal(story.mask.hidden, true);
     cleanup();
 });
 

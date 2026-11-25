@@ -201,13 +201,16 @@ try {
                 const mapMatrix = () => page.locator('[data-origin-shape]').getAttribute('transform');
                 const initial = await mapMatrix();
                 assert(initial?.startsWith('matrix('));
-                await at(origin.top + origin.start * .2); assert.equal(await mapMatrix(), initial);
+                const hold = label === 'desktop' ? .25 : .12;
+                const holdSample = origin.top + origin.start * hold * .8;
+                await at(holdSample); assert.equal(await mapMatrix(), initial);
                 await capture(page, `${label}-map-hold`);
+                await at(origin.top + origin.start * (hold + .04)); assert.notEqual(await mapMatrix(), initial);
                 await at(origin.top + origin.start * .6); const zoom = await mapMatrix(); assert.notEqual(zoom, initial);
                 await page.reload(); await ready(page); await page.waitForSelector('[data-coffee-origin][data-origin-map-ready]'); await settle(page);
                 const restored = await mapMatrix();
                 assert(Math.abs(parseFloat(zoom.slice(7)) - parseFloat(restored.slice(7))) < .05);
-                await at(origin.top + origin.start * .2); assert.equal(await mapMatrix(), initial);
+                await at(holdSample); assert.equal(await mapMatrix(), initial);
 
                 const footerTop = await page.locator('[data-footer-reveal]').evaluate(el => el.getBoundingClientRect().top + scrollY);
                 await at(footerTop - viewport.height * .6);
@@ -230,7 +233,7 @@ try {
                 assert.equal(await page.locator('[data-site-footer]').evaluate(el => getComputedStyle(el).transform), 'none');
                 await at(300); assert.equal(await heroOffset(), 0);
                 await context.close();
-                return { viewport, heroTravel, mapHold: origin.start * .25, gap: origin.gap, footer, middle };
+                return { viewport, heroTravel, mapHold: origin.start * hold, gap: origin.gap, footer, middle };
             });
         }
     } else if (phase.endsWith('curtain-probe')) {
