@@ -17,6 +17,8 @@ export function collectViewportLayout() {
         stableHeight: document.querySelector("[data-scroll-viewport]").clientHeight,
         documentHeight: document.documentElement.scrollHeight,
         overflow: document.documentElement.scrollWidth - innerWidth,
+        header: measure("[data-site-header]"),
+        hero: measure("[data-hero]"),
         origin: measure("[data-coffee-origin]"),
         canvas: measure("[data-coffee-canvas]"),
         coffeeFrame: measure("[data-coffee-frame]"),
@@ -46,12 +48,13 @@ if (process.argv[1]?.endsWith("check-viewport-layout.mjs")) {
         const snapshot = report.after;
         const label = `${report.name} ${snapshot.width}×${snapshot.height}`;
         assert(snapshot.overflow <= 1, `${label}: horizontal overflow`);
+        if (snapshot.hero) assert(Math.abs(snapshot.hero.top - snapshot.header.height) <= 1, `${label}: hero must start below the header`);
         if (report.revealed) assert.equal(snapshot.featureClip, "none", `${label}: completed sticky image must not remain clipped`);
         if (snapshot.feature) {
             const sticky = snapshot.width >= 768;
             assert.equal(snapshot.feature.position, sticky ? "sticky" : "relative", `${label}: gallery positioning`);
-            const expectedHeight = sticky ? snapshot.stableHeight - 20 : (snapshot.feature.width * 5) / 4;
-            assert(Math.abs(snapshot.feature.height - expectedHeight) <= 1, `${label}: gallery must fit the screen or its mobile aspect ratio`);
+            const expectedHeight = sticky ? snapshot.stableHeight - snapshot.header.height - 20 : (snapshot.feature.width * 5) / 4;
+            assert(Math.abs(snapshot.feature.height - expectedHeight) <= 1, `${label}: gallery must fit below the header or keep its mobile aspect ratio`);
         }
         if (snapshot.canvas) {
             const [width, height] = snapshot.canvasBuffer;

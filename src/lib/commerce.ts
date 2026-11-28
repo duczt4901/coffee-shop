@@ -8,6 +8,27 @@ const priceFormatter = new Intl.NumberFormat("vi-VN");
 export const formatPrice = (amount: number) => `${priceFormatter.format(amount)} ₫`;
 export const formatListingPrice = (amount: number) => `${priceFormatter.format(amount)} vnđ`;
 
+export function getCheckoutHref(items: CartItem[]) {
+    const params = new URLSearchParams(items.map(({ slug, quantity }) => ["item", `${slug}:${quantity}`]));
+    return `/thanh-toan/?${params}`;
+}
+
+export function getCheckoutItems(cart: CartItem[], requested: string[]) {
+    if (!requested.length) return cart;
+
+    const quantities = new Map<string, number>();
+    for (const value of requested) {
+        const match = /^([^:]+):([1-9]\d*)$/.exec(value);
+        if (!match) continue;
+        const quantity = Number(match[2]);
+        if (quantity <= MAX_QUANTITY) quantities.set(match[1], quantity);
+    }
+    return cart.flatMap(({ slug, quantity }) => {
+        const selected = quantities.get(slug);
+        return selected ? [{ slug, quantity: Math.min(selected, quantity) }] : [];
+    });
+}
+
 export function readCart(raw: string): CartItem[] {
     try {
         const value: unknown = JSON.parse(raw);

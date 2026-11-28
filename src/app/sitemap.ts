@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 1,
         },
         { url: new URL("/faq/", database.site.url).toString(), changeFrequency: "monthly", priority: 0.6 },
-        ...["/ve-chung-toi/", "/cau-chuyen/", "/lien-he/", "/san-pham/", ...products.map(({ slug }) => `/san-pham/${slug}/`)].map((path) => ({ url: new URL(path, database.site.url).toString() })),
+        ...["/ve-chung-toi/", "/cau-chuyen/", "/lien-he/", "/san-pham/", "/cung-cap/", ...products.map(({ slug }) => `/san-pham/${slug}/`)].map((path) => ({ url: new URL(path, database.site.url).toString() })),
         ...(blog
             ? ["/bai-viet/", ...blog.posts.map(({ slug }) => blogPostPath(slug)), ...blog.categories.map(({ slug }) => blogCategoryPath(slug))].map((path) => ({
                   url: new URL(path, database.site.url).toString(),

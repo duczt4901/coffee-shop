@@ -10,36 +10,37 @@ type ImmersivePageProps = {
     heroContent?: ReactNode;
     children: ReactNode;
     overlay?: boolean;
+    extendBackdrop?: boolean;
     className?: string;
 };
 
-export function ImmersivePage({ backdrop, heroContent, children, overlay = true, className = "" }: ImmersivePageProps): React.ReactElement {
-    const heroRef = useRef<HTMLElement>(null);
+export function ImmersivePage({ backdrop, heroContent, children, overlay = true, extendBackdrop = false, className = "" }: ImmersivePageProps): React.ReactElement {
+    const mediaRef = useRef<HTMLDivElement>(null);
 
     useLayoutEffect(() => {
-        const hero = heroRef.current;
-        if (!hero) return;
+        const media = mediaRef.current;
+        if (!media) return;
         if (typeof CSS !== "undefined" && CSS.supports("(animation-timeline: view()) and (animation-range: entry) and (animation-range: exit-crossing 0% exit-crossing 100%)")) return;
         return observeMotion("(prefers-reduced-motion: no-preference)", () => {
             let previousDistance = -1;
             const stop = observeScroll(() => {
-                const bounds = hero.getBoundingClientRect();
+                const bounds = media.getBoundingClientRect();
                 const distance = Math.max(0, Math.min(bounds.height || getScrollViewportHeight(), -bounds.top));
                 if (distance === previousDistance) return;
                 previousDistance = distance;
-                hero.style.setProperty("--hero-parallax", `${distance * 0.5}px`);
+                media.style.setProperty("--hero-parallax", `${distance * 0.5}px`);
             });
             return () => {
                 stop();
-                hero.style.removeProperty("--hero-parallax");
+                media.style.removeProperty("--hero-parallax");
             };
         });
     }, []);
 
     return (
         <div className="relative isolate">
-            <section ref={heroRef} data-hero className={`${styles.hero} relative min-h-screen min-h-svh overflow-hidden`}>
-                <div data-hero-media data-image-reveal-skip aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-neutral-950">
+            <section data-hero className="relative">
+                <div ref={mediaRef} data-hero-media data-image-reveal-skip aria-hidden="true" className={`${styles.media} ${extendBackdrop ? styles.extendedMedia : ""} pointer-events-none z-0 bg-neutral-950`}>
                     <div className={`${styles.backdropParallax} absolute inset-x-0 -inset-y-[16svh] ${className}`}>
                         {backdrop}
                     </div>
@@ -55,7 +56,7 @@ export function ImmersivePage({ backdrop, heroContent, children, overlay = true,
                     )}
                 </div>
 
-                <div data-hero-content className="relative z-10 min-h-screen min-h-svh">{heroContent}</div>
+                <div data-hero-content className={`${styles.heroContent} relative z-10`}>{heroContent}</div>
             </section>
 
             <div className="relative z-20 bg-background">{children}</div>

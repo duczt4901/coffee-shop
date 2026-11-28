@@ -5,7 +5,7 @@
 }
 
 .intro {
-    padding: clamp(8.75rem, 11.8vw, 10.5rem) var(--collection-gutter) 3rem;
+    padding: clamp(2.5rem, 5vw, 4.5rem) var(--collection-gutter) 3rem;
     text-align: center;
 }
 
@@ -27,7 +27,7 @@
 
 .collection {
     padding: 0 var(--collection-gutter) clamp(4rem, 7vw, 7.5rem);
-    scroll-margin-top: 6rem;
+    scroll-margin-block-start: 1rem;
 }
 
 .productGrid {
@@ -249,7 +249,6 @@
 
 @media (max-width: 47.999rem) {
     .intro {
-        padding-top: 8rem;
         padding-bottom: 2.5rem;
     }
     .intro p {

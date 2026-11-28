@@ -24,7 +24,7 @@ export function BrandIntro({ heading = false, slogan = "Chậm một chút, đ�
     return (
         <div className={styles.intro}>
             <BrandMark />
-            <p data-brand-line data-brand-text className={styles.name}>
+            <p data-brand-line data-brand-text data-reveal-skip className={styles.name}>
                 {database.site.name}
             </p>
             <Slogan data-brand-line data-brand-text className={styles.slogan}>

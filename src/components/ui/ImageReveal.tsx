@@ -2,10 +2,18 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { enhanceWhenVisible } from "@/lib/enhance-when-visible";
+import type { ImageRevealDirection } from "@/lib/site-image-reveal";
 import styles from "./ImageReveal.module.css";
 
+type ImageRevealProps = {
+    children: ReactNode;
+    parallax?: number;
+    effect?: "center" | "slide";
+    from?: ImageRevealDirection;
+};
+
 /** Fills an existing positioned image frame without changing its layout. */
-export function ImageReveal({ children, parallax = 80 }: { children: ReactNode; parallax?: number }) {
+export function ImageReveal({ children, parallax = 80, effect, from }: ImageRevealProps) {
     const rootRef = useRef<HTMLDivElement>(null);
 
     useLayoutEffect(() => {
@@ -15,7 +23,7 @@ export function ImageReveal({ children, parallax = 80 }: { children: ReactNode; 
     }, [parallax]);
 
     return (
-        <div ref={rootRef} className={styles.root} data-image-reveal>
+        <div ref={rootRef} className={styles.root} data-image-reveal data-image-reveal-effect={effect} data-image-reveal-from={from}>
             <div data-image-reveal-layer className={styles.layer}>
                 {children}
             </div>

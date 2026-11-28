@@ -26,7 +26,7 @@ export function ProcessGallerySection(): ReactElement {
             </EditorialReveal>
 
             <div data-process-gallery className={styles.gallery}>
-                <div data-process-feature className={styles.feature}>
+                <div data-process-feature data-image-reveal-skip className={styles.feature}>
                     <ImageReveal>
                         <Image src={images.home_image_coffee_parchment_drying} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-center" />
                     </ImageReveal>
@@ -35,12 +35,12 @@ export function ProcessGallerySection(): ReactElement {
                 <div className={styles.details}>
                     <div className={styles.imagePair}>
                         <div className={styles.image}>
-                            <ImageReveal parallax={80}>
+                            <ImageReveal effect="center" parallax={80}>
                                 <Image src={images.home_image_coffee_harvest_bucket} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover object-center" />
                             </ImageReveal>
                         </div>
                         <div className={styles.image}>
-                            <ImageReveal parallax={60}>
+                            <ImageReveal effect="center" parallax={60}>
                                 <Image src={images.home_image_raised_coffee_drying_beds} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover object-center" />
                             </ImageReveal>
                         </div>
@@ -67,7 +67,7 @@ export function ProcessGallerySection(): ReactElement {
 
                             <div className="flex flex-1 flex-col items-center justify-center gap-10">
                                 <div className={styles.sample}>
-                                    <ImageReveal parallax={60}>
+                                    <ImageReveal effect="center" parallax={60}>
                                         <Image src={images.home_image_coffee_processing_stages} alt="" fill sizes="(min-width: 768px) 20rem, 70vw" className="object-cover object-center" />
                                     </ImageReveal>
                                 </div>
@@ -80,13 +80,13 @@ export function ProcessGallerySection(): ReactElement {
 
                         <div className={styles.imagePair}>
                             <div className={styles.image}>
-                                <ImageReveal parallax={80}>
+                                <ImageReveal effect="center" parallax={80}>
                                     <Image src={images.home_image_coffee_beans_winnowing} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover object-center" />
                                 </ImageReveal>
                             </div>
 
                             <div className={styles.image}>
-                                <ImageReveal parallax={60}>
+                                <ImageReveal effect="center" parallax={60}>
                                     <Image src={images.home_image_coffee_drying_raking} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover object-center" />
                                 </ImageReveal>
                             </div>

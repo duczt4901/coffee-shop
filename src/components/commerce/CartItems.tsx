@@ -9,7 +9,11 @@ import { Quantity } from "./Quantity";
 import { useCart } from "./useCart";
 import styles from "./Commerce.module.css";
 
-export function CartItems({ disabled = false }: { disabled?: boolean }) {
+export function CartItems({ disabled = false, excluded, onSelect }: {
+    disabled?: boolean;
+    excluded?: ReadonlySet<string>;
+    onSelect?: (slug: string, selected: boolean) => void;
+}) {
     const cart = useCart();
     const root = useRef<HTMLDivElement>(null);
     const focusAfterRemove = useRef<string | null>(null);
@@ -39,6 +43,18 @@ export function CartItems({ disabled = false }: { disabled?: boolean }) {
                             <div>
                                 <Link href={`/san-pham/${product.slug}/`} className={styles.itemTitle}>{product.name}</Link>
                                 <p className={styles.muted}>{product.sizeLabel} · {formatPrice(product.priceVnd)} / gói</p>
+                                {onSelect && (
+                                    <label className={styles.itemSelection}>
+                                        <input
+                                            type="checkbox"
+                                            aria-label={`Chọn thanh toán ${product.name} · ${product.sizeLabel}`}
+                                            checked={!excluded?.has(product.slug)}
+                                            disabled={disabled}
+                                            onChange={event => onSelect(product.slug, event.currentTarget.checked)}
+                                        />
+                                        Chọn thanh toán
+                                    </label>
+                                )}
                                 <fieldset disabled={disabled} className={styles.itemActions}>
                                     <legend className="sr-only">Điều chỉnh {product.name}</legend>
                                     <Quantity label={`Số lượng ${product.name}`} value={quantity} onChange={next => {

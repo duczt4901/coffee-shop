@@ -9,6 +9,9 @@
     --route-transition-background: #251f18;
     --section-space: clamp(3rem, 6vw, 6rem);
     --section-space-large: clamp(5rem, 10vw, 10rem);
+    --site-header-height: 3.75rem;
+    --stable-viewport-height: 100vh;
+    --content-viewport-height: max(0px, calc(var(--stable-viewport-height) - var(--site-header-height)));
 }
 
 @theme inline {
@@ -23,18 +26,33 @@
 @media (min-width: 48rem) {
     :root {
         --page-gutter: clamp(0.75rem, 4.5vw, 5.5rem);
+        --site-header-height: clamp(4.5rem, 5vw, 6rem);
+    }
+}
+
+@supports (height: 100svh) {
+    :root {
+        --stable-viewport-height: 100svh;
     }
 }
 
 html {
     background: var(--background);
+    scroll-padding-block-start: var(--site-header-height);
     /* Clip at the viewport, outside the ancestors of native sticky sections. */
     overflow-x: clip;
 }
 
+html:has([data-product-purchase-bar]) {
+    scroll-padding-block-end: var(--product-purchase-bar-height, calc(10rem + env(safe-area-inset-bottom, 0px)));
+}
+
+[data-site-content]:has([data-product-purchase-bar]) {
+    padding-block-end: var(--product-purchase-bar-height, calc(10rem + env(safe-area-inset-bottom, 0px)));
+}
+
 [data-scroll-viewport] {
-    height: 100vh;
-    height: 100svh;
+    height: var(--stable-viewport-height);
 }
 
 @property --image-reveal-progress {
@@ -51,12 +69,22 @@ html {
     img[data-image-reveal-zoom] {
         --image-reveal-scale: calc(1.75 - 0.75 * var(--image-reveal-progress));
         --image-reveal-edge: calc(50% - 50% / var(--image-reveal-scale));
-        --image-reveal-top: calc(50% + (50% - 100% * var(--image-reveal-progress)) / var(--image-reveal-scale));
+        --image-reveal-opening-edge: calc(50% + (50% - 100% * var(--image-reveal-progress)) / var(--image-reveal-scale));
         /* Compensate for the zoom so the mask stays inside the original frame. */
         transform-origin: center;
         scale: var(--image-reveal-scale);
-        clip-path: inset(var(--image-reveal-top) var(--image-reveal-edge) var(--image-reveal-edge));
+        clip-path: inset(
+            var(--image-reveal-clip-top, var(--image-reveal-edge))
+            var(--image-reveal-clip-right, var(--image-reveal-edge))
+            var(--image-reveal-clip-bottom, var(--image-reveal-edge))
+            var(--image-reveal-clip-left, var(--image-reveal-edge))
+        );
     }
+
+    img[data-image-reveal-zoom="bottom"] { --image-reveal-clip-top: var(--image-reveal-opening-edge); }
+    img[data-image-reveal-zoom="top"] { --image-reveal-clip-bottom: var(--image-reveal-opening-edge); }
+    img[data-image-reveal-zoom="left"] { --image-reveal-clip-right: var(--image-reveal-opening-edge); }
+    img[data-image-reveal-zoom="right"] { --image-reveal-clip-left: var(--image-reveal-opening-edge); }
 }
 
 html[data-custom-scrollbar] {

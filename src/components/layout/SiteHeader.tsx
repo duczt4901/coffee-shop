@@ -15,11 +15,11 @@ import styles from "./SiteHeader.module.css";
 // The previous header and stylesheet are commented/archived in assets/archive/layout/.
 export function SiteHeader() {
     const pathname = usePathname();
-    const darkHero = pathname === "/" || /^\/ve-chung-toi\/?$/.test(pathname);
+    const home = pathname === "/";
     const headerRef = useRef<HTMLElement>(null);
     const toggleRef = useRef<HTMLElement>(null);
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
-    const [position, setPosition] = useState({ overHero: darkHero || /^\/san-pham\/[^/]+\/?$/.test(pathname), scrolled: false, expanded: true });
+    const [position, setPosition] = useState({ overHero: home, blurred: false });
     const links = [...database.header.headerItems, { href: "/faq/", ariaLabel: "FAQ" }];
     const close = () => {
         if (!enhanced && detailsRef.current) detailsRef.current.open = false;
@@ -28,15 +28,19 @@ export function SiteHeader() {
     const menu = <SiteMenu ref={panelRef} enhanced={enhanced} open={open} pathname={pathname} links={links} onClose={close} />;
 
     useLayoutEffect(() => {
-        const collapseAfter = parseFloat(getComputedStyle(document.documentElement).fontSize) * 4;
+        if (!home) return;
+        const header = headerRef.current;
+        const hero = document.querySelector("[data-hero]");
+        if (!header || !hero) return;
+        const blurAfter = 5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
         return observeScroll(() => {
-            const hero = document.querySelector("[data-hero], [data-header-hero]");
-            const overHero = !!hero && hero.getBoundingClientRect().bottom > 0;
-            const scrolled = window.scrollY > 0;
-            const expanded = window.scrollY <= collapseAfter;
-            setPosition((previous) => (previous.overHero === overHero && previous.scrolled === scrolled && previous.expanded === expanded ? previous : { overHero, scrolled, expanded }));
+            const overHero = hero.getBoundingClientRect().bottom > header.getBoundingClientRect().bottom;
+            const blurred = overHero && window.scrollY > blurAfter;
+            setPosition((previous) => (
+                previous.overHero === overHero && previous.blurred === blurred ? previous : { overHero, blurred }
+            ));
         });
-    }, [pathname]);
+    }, [home]);
 
     useEffect(() => {
         if (!nativeOpen) return;
@@ -117,10 +121,8 @@ export function SiteHeader() {
         <header
             ref={headerRef}
             data-site-header
-            data-over-hero={position.overHero}
-            data-light-logo={darkHero && position.overHero}
-            data-scrolled={position.scrolled}
-            data-expanded={position.expanded}
+            data-over-hero={home && position.overHero}
+            data-blurred={home && position.blurred}
             data-menu-open={open}
             data-menu-enhanced={enhanced}
             className={styles.header}
@@ -151,7 +153,7 @@ export function SiteHeader() {
                     </details>
                 </div>
                 <Link href="/" aria-label={database.site.name} className={styles.logo} inert={nativeOpen || undefined}>
-                    <Image src="/images/brand/lavuon-wordmark.svg" alt={database.site.name} width={500} height={350} priority />
+                    <Image data-image-reveal-skip src="/images/brand/lavuon-wordmark.svg" alt={database.site.name} width={500} height={350} priority />
                 </Link>
                 <div className={styles.actions} inert={nativeOpen || undefined}>
                     <CartLink />

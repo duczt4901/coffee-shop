@@ -18,7 +18,7 @@ export function CoffeeBagExperience(): ReactElement {
     }, []);
 
     return (
-        <section ref={sectionRef} data-coffee-experience className={`${styles.experience} font-cormorant`}>
+        <section ref={sectionRef} data-coffee-experience data-image-reveal-skip className={`${styles.experience} font-cormorant`}>
             <div data-coffee-scene className={styles.scene}>
                 <div data-coffee-stage className={styles.stage}>
                     <div className={styles.openingTrack}>

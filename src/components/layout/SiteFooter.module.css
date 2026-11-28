@@ -7,9 +7,8 @@
     box-sizing: border-box;
     inline-size: 100%;
     min-inline-size: 0;
-    min-block-size: 100vh;
-    min-block-size: 100svh;
-    min-block-size: 100dvh;
+    min-block-size: var(--content-viewport-height);
+    min-block-size: calc(100dvh - var(--site-header-height));
 }
 
 .pressedMark {
@@ -47,6 +46,7 @@
     @media (prefers-reduced-motion: no-preference) {
         .revealBoundary {
             view-timeline: --footer-parallax block;
+            view-timeline-inset: 0;
         }
         .footer {
             animation: footer-parallax linear both;

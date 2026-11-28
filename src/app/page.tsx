@@ -5,10 +5,11 @@ import type { ReactElement } from "react";
 import { ImmersivePage } from "@/components/layout/ImmersivePage";
 import { CoffeeBagExperience } from "@/components/experience/CoffeeBagExperience";
 import { createMetadata } from "@/lib/metadata";
-import { CoffeeOriginSection } from "@/components/sections/home-page/CoffeeOriginSection";
+// import { CoffeeOriginSection } from "@/components/sections/home-page/CoffeeOriginSection";
 import { ProcessGallerySection } from "@/components/sections/home-page/ProcessGallerySection";
 import { HeroVideo, FeaturedProductsSection } from "@/components/sections/home-page";
 import { BrandIntro } from "@/components/layout/BrandIntro";
+import { HomeOpeningSections } from "./HomeOpeningSections";
 import styles from "./page.module.css";
 // import { BenefitsSection } from "@/components/sections/home-page/BenefitsSection";
 
@@ -19,12 +20,13 @@ export const metadata: Metadata = createMetadata({
 export default function HomePage(): ReactElement {
     return (
         <>
-            <ImmersivePage backdrop={<HeroVideo />} heroContent={<div data-hero-brand className={styles.heroBrand}><BrandIntro heading slogan={homeContent.hero_slogan} /></div>}>
+            <ImmersivePage extendBackdrop backdrop={<HeroVideo />} heroContent={<div data-hero-brand className={styles.heroBrand}><BrandIntro heading slogan={homeContent.hero_slogan} /></div>}>
                 {/* <BenefitsSection /> */}
                 <div className={styles.homeSections}>
-                    <CoffeeBagExperience />
-                    <CoffeeOriginSection />
+                    <HomeOpeningSections />
+                    {/* <CoffeeOriginSection /> */}
                     <ProcessGallerySection />
+                    <CoffeeBagExperience />
                     <section className="bg-background text-foreground">
                         <FeaturedProductsSection />
                     </section>

@@ -1,5 +1,5 @@
 .page {
-    padding: clamp(9rem, 12.85vw, 11.5rem) 0 3rem;
+    padding: clamp(3rem, 5vw, 5rem) 0 3rem;
     background: var(--background);
     color: var(--foreground);
     font-size: 1rem;
@@ -73,10 +73,6 @@
 }
 
 @media (max-width: 47.999rem) {
-    .page {
-        padding-top: 8rem;
-    }
-
     .content {
         width: calc(100% - 2 * var(--page-gutter));
     }

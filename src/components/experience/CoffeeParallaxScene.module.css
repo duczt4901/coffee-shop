@@ -37,8 +37,29 @@
 }
 
 .products {
-    scale: 0.9;
+    --product-scale: 0.8;
+    scale: var(--product-scale);
     transform-origin: center bottom;
+}
+
+.products .image {
+    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    /* Fade within the stage even when the source photo extends past its edges. */
+    mask-size: min(100%, calc(94cqw / var(--product-scale))) 100%;
+    mask-position: center;
+    mask-repeat: no-repeat;
+}
+
+@container (min-width: 1920px) {
+    .products {
+        --product-scale: 0.66;
+    }
+}
+
+@supports (scale: calc(1px / 1px)) {
+    .products {
+        --product-scale: clamp(0.66, calc(0.8 - 0.14 * (100cqw - 1600px) / 320px), 0.8);
+    }
 }
 
 .decoration {

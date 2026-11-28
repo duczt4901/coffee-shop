@@ -194,23 +194,29 @@ try {
                 await at(0); assert.equal(await heroOffset(), 0);
                 await at(300); const heroTravel = await heroOffset(); assert(Math.abs(heroTravel - 150) < 1, `${heroTravel}`);
 
-                const origin = await page.locator('[data-coffee-origin]').evaluate(el => ({ top: el.getBoundingClientRect().top + scrollY, start: el.querySelector('[data-coffee-story-start]').offsetTop, gap: parseFloat(getComputedStyle(el.parentElement).rowGap) }));
-                assert(origin.gap >= 64);
-                await at(origin.top);
-                await page.waitForSelector('[data-coffee-origin][data-origin-map-ready]'); await settle(page);
-                const mapMatrix = () => page.locator('[data-origin-shape]').getAttribute('transform');
-                const initial = await mapMatrix();
-                assert(initial?.startsWith('matrix('));
-                const hold = label === 'desktop' ? .25 : .12;
-                const holdSample = origin.top + origin.start * hold * .8;
-                await at(holdSample); assert.equal(await mapMatrix(), initial);
-                await capture(page, `${label}-map-hold`);
-                await at(origin.top + origin.start * (hold + .04)); assert.notEqual(await mapMatrix(), initial);
-                await at(origin.top + origin.start * .6); const zoom = await mapMatrix(); assert.notEqual(zoom, initial);
-                await page.reload(); await ready(page); await page.waitForSelector('[data-coffee-origin][data-origin-map-ready]'); await settle(page);
-                const restored = await mapMatrix();
-                assert(Math.abs(parseFloat(zoom.slice(7)) - parseFloat(restored.slice(7))) < .05);
-                await at(holdSample); assert.equal(await mapMatrix(), initial);
+                let mapHold, gap;
+                const originSection = page.locator('[data-coffee-origin]');
+                if (await originSection.count()) {
+                    const origin = await originSection.evaluate(el => ({ top: el.getBoundingClientRect().top + scrollY, start: el.querySelector('[data-coffee-story-start]').offsetTop, gap: parseFloat(getComputedStyle(el.parentElement).rowGap) }));
+                    gap = origin.gap;
+                    assert(gap >= 64);
+                    await at(origin.top);
+                    await page.waitForSelector('[data-coffee-origin][data-origin-map-ready]'); await settle(page);
+                    const mapMatrix = () => page.locator('[data-origin-shape]').getAttribute('transform');
+                    const initial = await mapMatrix();
+                    assert(initial?.startsWith('matrix('));
+                    const hold = label === 'desktop' ? .25 : .12;
+                    mapHold = origin.start * hold;
+                    const holdSample = origin.top + mapHold * .8;
+                    await at(holdSample); assert.equal(await mapMatrix(), initial);
+                    await capture(page, `${label}-map-hold`);
+                    await at(origin.top + origin.start * (hold + .04)); assert.notEqual(await mapMatrix(), initial);
+                    await at(origin.top + origin.start * .6); const zoom = await mapMatrix(); assert.notEqual(zoom, initial);
+                    await page.reload(); await ready(page); await page.waitForSelector('[data-coffee-origin][data-origin-map-ready]'); await settle(page);
+                    const restored = await mapMatrix();
+                    assert(Math.abs(parseFloat(zoom.slice(7)) - parseFloat(restored.slice(7))) < .05);
+                    await at(holdSample); assert.equal(await mapMatrix(), initial);
+                }
 
                 const footerTop = await page.locator('[data-footer-reveal]').evaluate(el => el.getBoundingClientRect().top + scrollY);
                 await at(footerTop - viewport.height * .6);
@@ -233,7 +239,7 @@ try {
                 assert.equal(await page.locator('[data-site-footer]').evaluate(el => getComputedStyle(el).transform), 'none');
                 await at(300); assert.equal(await heroOffset(), 0);
                 await context.close();
-                return { viewport, heroTravel, mapHold: origin.start * hold, gap: origin.gap, footer, middle };
+                return { viewport, heroTravel, mapHold, gap, footer, middle };
             });
         }
     } else if (phase.endsWith('curtain-probe')) {
@@ -282,10 +288,13 @@ try {
             for (const [label, viewport] of Object.entries({ desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } })) {
                 const context = await makeContext({ viewport, isMobile: label === 'mobile', hasTouch: label === 'mobile' }); const page = await context.newPage();
                 await page.goto(base + '/'); await ready(page);
-                await page.evaluate(() => { const root = document.querySelector('[data-coffee-origin]'); window.__lavuonLenis?.scrollTo(root.getBoundingClientRect().top + scrollY + innerHeight * 1.6, { immediate: true }); scrollTo(0, root.getBoundingClientRect().top + scrollY + innerHeight * 1.6); });
-                await page.waitForFunction(() => document.querySelector('[data-coffee-origin]')?.dataset.originPin === 'active');
-                await capture(page, `${label}-horizontal`);
-                const caption = await page.locator('[data-coffee-origin] h2').first().evaluate(e => ({ html: e.outerHTML, rect: e.getBoundingClientRect().toJSON(), font: getComputedStyle(e).font, transform: getComputedStyle(e).transform, children: [...e.children].map(x => ({ opacity: getComputedStyle(x).opacity, rect: x.getBoundingClientRect().toJSON() })) }));
+                let caption;
+                if (await page.locator('[data-coffee-origin]').count()) {
+                    await page.evaluate(() => { const root = document.querySelector('[data-coffee-origin]'); window.__lavuonLenis?.scrollTo(root.getBoundingClientRect().top + scrollY + innerHeight * 1.6, { immediate: true }); scrollTo(0, root.getBoundingClientRect().top + scrollY + innerHeight * 1.6); });
+                    await page.waitForFunction(() => document.querySelector('[data-coffee-origin]')?.dataset.originPin === 'active');
+                    await capture(page, `${label}-horizontal`);
+                    caption = await page.locator('[data-coffee-origin] h2').first().evaluate(e => ({ html: e.outerHTML, rect: e.getBoundingClientRect().toJSON(), font: getComputedStyle(e).font, transform: getComputedStyle(e).transform, children: [...e.children].map(x => ({ opacity: getComputedStyle(x).opacity, rect: x.getBoundingClientRect().toJSON() })) }));
+                }
                 await page.goto(base + mainProduct); await ready(page); await capture(page, `${label}-product`);
                 const product = await page.locator('main img').evaluateAll(elements => elements.map(e => ({ src: e.currentSrc, rect: e.getBoundingClientRect().toJSON(), parent: e.parentElement.tagName, filter: getComputedStyle(e).filter, pictureChildren: e.parentElement.tagName === 'PICTURE' ? [...e.parentElement.children].map(c => ({ tag: c.tagName, display: getComputedStyle(c).display, rect: c.getBoundingClientRect().toJSON() })) : [] })));
                 states.push({ label, caption, product }); await context.close();
@@ -381,6 +390,7 @@ try {
             return { transition, iconTransition, closed, eventTimings: await page.evaluate(() => window.__qa.events) };
         });
         await record(`${label}: section ngang và reload sâu`, async () => {
+            if (!(await page.locator('[data-coffee-origin]').count())) return { rendered: false };
             await page.evaluate(() => { const root = document.querySelector('[data-coffee-origin]'); window.__lavuonLenis?.scrollTo(root.getBoundingClientRect().top + scrollY + innerHeight * 1.6, { immediate: true }); scrollTo(0, root.getBoundingClientRect().top + scrollY + innerHeight * 1.6); });
             await page.waitForFunction(() => document.querySelector('[data-coffee-origin]')?.dataset.originPin === 'active'); await settle(page);
             const state = () => page.evaluate(() => { const root = document.querySelector('[data-coffee-origin]'), stage = root.querySelector('[class*="stickyViewport"]'); return { y: scrollY, top: stage.getBoundingClientRect().top, pin: root.dataset.originPin, slides: [...root.querySelectorAll('article')].map(e => getComputedStyle(e).transform) }; });
@@ -395,7 +405,7 @@ try {
             await capture(page, `${label}-product`);
             const add = page.getByRole('button', { name: /Thêm vào giỏ hàng/ }).first();
             await add.scrollIntoViewIfNeeded();
-            const feedbackGeometry = () => page.evaluate(() => ({ sectionHeight: document.querySelector('[data-header-hero]').getBoundingClientRect().height, statusHeight: document.querySelector('[data-header-hero] [role=status]')?.getBoundingClientRect().height, documentHeight: document.documentElement.scrollHeight }));
+            const feedbackGeometry = () => page.evaluate(() => ({ sectionHeight: document.querySelector('[data-header-hero]').getBoundingClientRect().height, statusHeight: document.querySelector('[data-product-purchase-bar] [role=status], [data-header-hero] [role=status]')?.getBoundingClientRect().height, documentHeight: document.documentElement.scrollHeight }));
             const beforeFeedback = await feedbackGeometry();
             await add.click();
             await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 1 sản phẩm');
@@ -403,15 +413,15 @@ try {
             const afterFeedback = await feedbackGeometry();
             if (phase !== 'baseline') assert(first.some(text => /Đã thêm 1\b/.test(text)), 'Status must confirm actual added quantity');
             if (phase !== 'baseline') assert.equal(afterFeedback.sectionHeight, beforeFeedback.sectionHeight, 'Add feedback must not resize product hero');
-            await page.getByLabel('Tăng số lượng', { exact: true }).click(); await add.click();
-            await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 3 sản phẩm');
+            await add.click();
+            await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 2 sản phẩm');
             const cart = await page.evaluate(() => JSON.parse(localStorage.getItem('coffee-shop-cart-v1')));
-            assert.equal(cart[0].quantity, 3);
+            assert.equal(cart[0].quantity, 2);
             const badgeAnimations = await page.evaluate(() => window.__qa.animations.filter(a => a.options?.duration === 240 && JSON.stringify(a.frames).includes('scale(1.2)')));
             if (phase !== 'baseline') assert.equal(badgeAnimations.length, 2, 'Two actual count changes must produce two badge pulses');
             const responsiveImage = await page.locator('[data-product-media] img').evaluate(e => ({ currentSrc: e.currentSrc, naturalWidth: e.naturalWidth, renderedWidth: e.getBoundingClientRect().width, complete: e.complete }));
             await page.goto(base + '/thanh-toan/'); await ready(page);
-            await page.waitForFunction(() => document.querySelector('#checkout-cart-title')?.textContent.includes('(3)'));
+            await page.waitForFunction(() => document.querySelector('#checkout-cart-title')?.textContent.includes('(2)'));
             await capture(page, `${label}-cart`);
             await page.getByRole('button', { name: /^Xóa / }).first().click();
             await page.waitForFunction(() => document.querySelector('#checkout-cart-title')?.textContent.includes('(0)'));

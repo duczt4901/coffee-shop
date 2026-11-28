@@ -1,5 +1,4 @@
 .page {
-    padding-top: 6rem;
     background: var(--background);
     color: var(--foreground);
 }
@@ -33,7 +32,7 @@
 
 .categoryNav {
     position: sticky;
-    top: 7rem;
+    inset-block-start: calc(var(--site-header-height) + 0.75rem);
     display: grid;
     gap: 0.35rem;
 }
@@ -62,7 +61,7 @@
     min-width: 0;
 }
 .group {
-    scroll-margin-top: 8.75rem;
+    scroll-margin-block-start: 1rem;
 }
 .group + .group {
     margin-top: 2rem;
@@ -198,12 +197,9 @@
 }
 
 @media (max-width: 47.999rem) {
-    .page {
-        padding-top: 4.5rem;
-    }
     .mobileNav {
         position: sticky;
-        top: 4.5rem;
+        inset-block-start: var(--site-header-height);
         z-index: 10;
         display: flex;
         align-items: center;
@@ -215,6 +211,9 @@
     }
     .mobileNav label {
         flex: 0 0 auto;
+    }
+    .group {
+        scroll-margin-block-start: 4.25rem;
     }
     .mobileNav select {
         flex: 1;

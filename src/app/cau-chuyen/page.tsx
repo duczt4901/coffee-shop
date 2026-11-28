@@ -6,7 +6,6 @@ import { storyContent as content } from "@/data/page-content";
 import { useLayoutEffect, useRef, type ReactElement } from "react";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import { observeMotion, observeScroll } from "@/lib/native-motion";
-import { getScrollViewportHeight } from "@/lib/scroll-viewport";
 import { FeaturedProductsSection } from "@/components/sections/home-page";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import styles from "./page.module.css";
@@ -22,8 +21,9 @@ export default function StoryPage(): ReactElement {
             const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-story-card]"));
             const stack = cards[0].parentElement!;
             const stop = observeScroll(() => {
-                const viewport = getScrollViewportHeight();
-                const top = stack.getBoundingClientRect().top;
+                const firstPinnedCard = cards[1];
+                const viewport = firstPinnedCard.offsetHeight;
+                const top = stack.getBoundingClientRect().top - parseFloat(getComputedStyle(firstPinnedCard).insetBlockStart);
                 let nextTop = cards[0].offsetHeight;
                 cards.slice(1, -1).forEach((card, index) => {
                     nextTop += card.offsetHeight;

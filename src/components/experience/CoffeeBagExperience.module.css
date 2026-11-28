@@ -2,7 +2,7 @@
     --opening-copy-size: clamp(4.5rem, 8.5vw, 9.5rem);
     --closing-copy-size: clamp(2.75rem, 7.5vw, 7.5rem);
     --opening-sticky-top: calc(50svh - var(--opening-copy-size) * 1.35);
-    --copy-overlap: clamp(4rem, 10vw, 12rem);
+    --copy-overlap: clamp(3rem, 8.5vw, 10rem);
     --closing-copy-gap: clamp(1rem, 2vw, 2rem);
     position: relative;
     z-index: 10;

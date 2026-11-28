@@ -60,10 +60,8 @@
 @media (min-width: 48rem) {
     .feature {
         position: sticky;
-        top: var(--gallery-gap);
+        inset-block-start: calc(var(--site-header-height) + var(--gallery-gap));
         aspect-ratio: auto;
-        /* One viewport minus equal top and bottom image gutters. */
-        block-size: calc(100vh - 2 * var(--gallery-gap));
-        block-size: calc(100svh - 2 * var(--gallery-gap));
+        block-size: calc(var(--content-viewport-height) - 2 * var(--gallery-gap));
     }
 }

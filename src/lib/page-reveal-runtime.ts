@@ -211,10 +211,13 @@ function startReveal(overlay: HTMLElement, firstLoad: boolean, home: boolean) {
                     { opacity: 1, transform: "translateY(0)" },
                 ], { duration: 700, delay: 450, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" }));
                 // Start text after the curtain has uncovered the hero, including on the first visit.
-                Array.from(heroBrand.querySelectorAll<HTMLElement>("[data-brand-text]")).forEach((line, index) => animations.push(line.animate([
-                    { opacity: 0, transform: "translateY(1rem)" },
-                    { opacity: 1, transform: "translateY(0)" },
-                ], { duration: 700, delay: 550 + index * 80, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" })));
+                heroBrand.querySelectorAll<HTMLElement>("[data-brand-text]").forEach((line, index) => {
+                    if (line.hasAttribute("data-reveal-skip")) return;
+                    animations.push(line.animate([
+                        { opacity: 0, transform: "translateY(1rem)" },
+                        { opacity: 1, transform: "translateY(0)" },
+                    ], { duration: 700, delay: 550 + index * 80, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" }));
+                });
             }
             void Promise.all(animations.map(animation => animation.finished)).then(finish, finish);
         } catch {

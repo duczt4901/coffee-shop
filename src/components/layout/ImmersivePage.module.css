@@ -1,3 +1,18 @@
+.media {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+}
+
+.extendedMedia {
+    inset-block-start: calc(-1 * var(--site-header-height));
+}
+
+.heroContent {
+    display: grid;
+    min-block-size: var(--content-viewport-height);
+}
+
 .backdropParallax {
     transform: translate3d(0, var(--hero-parallax, 0px), 0);
     will-change: transform;
@@ -5,8 +20,9 @@
 
 @supports ((animation-timeline: view()) and (animation-range: entry) and (animation-range: exit-crossing 0% exit-crossing 100%)) {
     @media (prefers-reduced-motion: no-preference) {
-        .hero {
+        .media {
             view-timeline: --hero-parallax block;
+            view-timeline-inset: 0;
         }
         .backdropParallax {
             animation: hero-parallax linear both;

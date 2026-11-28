@@ -25,11 +25,12 @@ function load(file, imports = {}, globals = {}) {
 }
 
 const catalog = load("src/data/products.ts");
-const commerce = load("src/lib/commerce.ts", { "../data/products": catalog });
+const commerce = load("src/lib/commerce.ts", { "../data/products": catalog }, { URLSearchParams });
 const product = catalog.products[0];
 const Link = ({ children, ...props }) => React.createElement("a", props, children);
 const Button = ({ children, fullWidth, ...props }) => React.createElement("button", { ...props, "data-full-width": fullWidth || undefined }, children);
 const Quantity = () => null;
+const BuyNow = () => null;
 const baseImports = {
     "next/link": { default: Link, __esModule: true },
     "next/navigation": { useRouter: () => ({ push() {} }) },
@@ -42,6 +43,7 @@ const baseImports = {
     "@/components/ui/LinkMarker": { LinkMarker: () => null },
     "@/components/ui/Dropdown": { Dropdown: () => null },
     "./Quantity": { Quantity },
+    "./BuyNow": { BuyNow },
     "./cart-drawer": { openCartDrawer() {} },
 };
 
@@ -70,7 +72,7 @@ function mount(file, exportName, imports, globals = {}) {
         ...React,
         useState(initial) {
             const slot = cursor++;
-            if (!(slot in cells)) cells[slot] = initial;
+            if (!(slot in cells)) cells[slot] = typeof initial === "function" ? initial() : initial;
             return [cells[slot], value => { cells[slot] = typeof value === "function" ? value(cells[slot]) : value; }];
         },
         useRef(initial) {
@@ -82,7 +84,7 @@ function mount(file, exportName, imports, globals = {}) {
     };
     const Component = load(file, { ...baseImports, ...imports, react: hooks }, globals)[exportName];
     return {
-        render(props) { cursor = 0; effects = []; return Component(props); },
+        render(...args) { cursor = 0; effects = []; return Component(...args); },
         flush() { effects.splice(0).forEach(run => run()); },
     };
 }
@@ -112,20 +114,105 @@ test("storage write failure keeps an accurate working memory cart and result", (
     assert.equal(store.useCart().add(product.slug).count, 3);
 });
 
-test("both add buttons immediately announce real totals, without timers or fake pending state", () => {
+test("the product bar adds one pack and leaves size and quantity out of the sticky bar", () => {
     const store = cartStore();
     const view = mount("src/components/commerce/ProductPurchase.tsx", "ProductPurchase", { "./useCart": store });
     let tree = view.render({ product });
-    nodes(tree).filter(node => node.type === Button)[0].props.onClick();
+    nodes(tree).find(node => node.props["data-product-add"]).props.onClick();
     tree = view.render({ product });
     assert.match(renderToStaticMarkup(tree), /Đã thêm 1 gói/);
     assert.match(renderToStaticMarkup(tree), /Tổng số gói trong giỏ: 1/);
-    nodes(tree).filter(node => node.type === Button)[1].props.onClick();
-    tree = view.render({ product });
+    assert.equal(nodes(tree).some(node => node.type === Quantity), false);
+    assert.equal(nodes(tree).find(node => node.type === BuyNow).props.product, product);
+    nodes(tree).find(node => node.props["data-product-add"]).props.onClick();
     assert.equal(store.useCart().count, 2);
-    assert.match(renderToStaticMarkup(tree), /Tổng số gói trong giỏ: 2/);
-    nodes(tree).find(node => node.type === Quantity).props.onChange(3);
-    assert.doesNotMatch(renderToStaticMarkup(view.render({ product })), /Đã thêm/);
+    assert.match(renderToStaticMarkup(view.render({ product })), /Tổng số gói trong giỏ: 2/);
+});
+
+test("buy now adds the whole selected quantity before navigating to a checkout for those packs", () => {
+    const variant = catalog.products[2];
+    const store = cartStore([{ slug: product.slug, quantity: 1 }, { slug: variant.slug, quantity: 97 }]);
+    const destinations = [];
+    const view = mount("src/components/commerce/BuyNow.tsx", "BuyNow", {
+        "next-transition-router": { useTransitionRouter: () => ({ push(href) { destinations.push({ href, count: store.useCart().count }); } }) },
+        "./useCart": store,
+    });
+    const dialog = { open: false, showModal() { this.open = true; }, close() { this.open = false; } };
+    const render = () => {
+        const tree = nodes(view.render({ product, disabled: false }));
+        tree.find(node => node.type === "dialog").props.ref.current = dialog;
+        return tree;
+    };
+    let tree = render();
+    tree.find(node => node.type === Button).props.onClick();
+    tree.find(node => node.props.type === "radio" && node.props.value === variant.slug).props.onChange();
+    tree = render();
+    assert.equal(tree.find(node => node.type === Quantity).props.max, 2);
+    tree.find(node => node.type === Quantity).props.onChange(2);
+    const submit = render().find(node => node.props.onSubmit).props.onSubmit;
+    store.replace([{ slug: product.slug, quantity: 1 }, { slug: variant.slug, quantity: 98 }]);
+    submit({ preventDefault() {} });
+    assert.equal(dialog.open, true);
+    assert.equal(destinations.length, 0);
+    assert.equal(store.useCart().count, 99, "The exact add must not add just one pack when the cart is stale");
+    store.replace([{ slug: product.slug, quantity: 1 }, { slug: variant.slug, quantity: 97 }]);
+    submit({ preventDefault() {} });
+    submit({ preventDefault() {} });
+    assert.equal(dialog.open, false);
+    assert.deepEqual(destinations, [{ href: commerce.getCheckoutHref([{ slug: variant.slug, quantity: 2 }]), count: 100 }]);
+});
+
+test("selected checkout is limited to cart items and removes the ordered quantities from the latest cart", () => {
+    const second = catalog.products[1];
+    const third = catalog.products[2];
+    const store = cartStore([{ slug: product.slug, quantity: 5 }, { slug: second.slug, quantity: 2 }]);
+    const cart = store.useCart();
+    const href = commerce.getCheckoutHref([{ slug: product.slug, quantity: 3 }, { slug: second.slug, quantity: 5 }]);
+    const requested = new URL(href, "https://example.test").searchParams.getAll("item");
+    const selected = commerce.getCheckoutItems(cart.items, [...requested, `${third.slug}:4`, "unknown:99"]);
+    assert.equal(JSON.stringify(selected), JSON.stringify([{ slug: product.slug, quantity: 3 }, { slug: second.slug, quantity: 2 }]));
+    assert.equal(commerce.getCheckoutItems(cart.items, ["unknown:1", `${product.slug}:0`]).length, 0);
+    assert.equal(commerce.getCheckoutItems(cart.items, []), cart.items);
+    store.replace([...cart.items, { slug: third.slug, quantity: 1 }]);
+    cart.removeOrdered(selected);
+    assert.equal(JSON.stringify(store.useCart().items), JSON.stringify([{ slug: product.slug, quantity: 2 }, { slug: third.slug, quantity: 1 }]));
+});
+
+test("checkout submits only the selected products and reuses the order key on retry", async () => {
+    const items = [{ slug: product.slug, quantity: 3 }];
+    const requests = [];
+    const confirmed = [];
+    let allowFirstResponse;
+    const view = mount("src/components/commerce/OrderForm.tsx", "useOrder", {}, {
+        AbortSignal,
+        DOMException,
+        crypto: { randomUUID: () => `checkout-key-${requests.length}` },
+        FormData: class { get(key) { return key === "name" ? "  Người mua  " : ""; } },
+        fetch: async (_path, options) => {
+            requests.push(JSON.parse(options.body));
+            if (requests.length === 1) {
+                await new Promise(resolve => { allowFirstResponse = resolve; });
+                return Response.json({ error: "Thử lại" }, { status: 503 });
+            }
+            return Response.json({ orderNumber: "CF-TEST" });
+        },
+    });
+    const event = { currentTarget: {}, preventDefault() {} };
+    const render = () => view.render(items, { onOrdered: ordered => confirmed.push(ordered) });
+    const order = render();
+    const firstSubmit = order.submit(event);
+    await order.submit(event);
+    assert.equal(requests.length, 1);
+    allowFirstResponse();
+    await firstSubmit;
+    assert.equal(render().error, "Thử lại");
+    assert.equal(confirmed.length, 0);
+    await render().submit(event);
+    assert.deepEqual(requests[0].items, items);
+    assert.equal(requests[0].customer.name, "Người mua");
+    assert.equal(requests[0].checkoutId, requests[1].checkoutId);
+    assert.deepEqual(confirmed, [items]);
+    assert.equal(render().receipt.orderNumber, "CF-TEST");
 });
 
 test("full cart and mutation errors never announce an added item", () => {

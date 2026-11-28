@@ -45,10 +45,44 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ["Mức rang", product.roast],
     ];
 
+    const productDetails = (
+        <section data-product-specs aria-labelledby="product-details-title" className="min-w-0 bg-background/90 p-5">
+            <h2 id="product-details-title" className="mb-3 font-cormorant text-3xl font-semibold">Về sản phẩm</h2>
+            <EditorialReveal>
+                <dl className="border-t border-transparent">
+                    {details.map(([label, value], index) => (
+                        <div key={label} data-reveal-step={index} className="relative grid grid-cols-[minmax(4.25rem,0.7fr)_minmax(0,1.3fr)] gap-3 border-b border-transparent py-4 text-sm">
+                            {index === 0 && <RevealLine className="text-foreground/35" />}
+                            <RevealLine side="bottom" className="text-foreground/25" />
+                            <dt data-reveal="lines" className="uppercase text-foreground/70">
+                                {label}
+                            </dt>
+                            <dd data-reveal="lines" className="text-right font-medium">
+                                {value}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            </EditorialReveal>
+
+            <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="flex min-h-32 flex-col justify-between gap-3 bg-foreground/5 p-3">
+                    <strong className="font-cormorant text-2xl">Nông hộ Lâm Đồng</strong>
+                    <span className="text-sm">Đồng hành sản xuất</span>
+                </div>
+                <div className="flex min-h-32 flex-col justify-between gap-3 bg-foreground/5 p-3">
+                    <strong className="font-cormorant text-2xl">Thu hoạch chọn lọc</strong>
+                    <span className="text-sm">Ưu tiên trái chín</span>
+                </div>
+            </div>
+        </section>
+    );
+
     return (
         <article className="bg-background text-foreground">
-            <ProductPurchase key={product.slug} product={product} />
+            <ProductPurchase key={product.slug} product={product} details={productDetails} />
 
+            {/*
             <section className="px-page py-20 md:py-32" aria-labelledby="product-details-title">
                 <div className="grid gap-14 md:grid-cols-2 md:gap-20">
                     <EditorialReveal>
@@ -57,37 +91,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
                         </h2>
                     </EditorialReveal>
 
-                    <div>
-                        <EditorialReveal>
-                            <dl className="border-t border-transparent">
-                                {details.map(([label, value], index) => (
-                                    <div key={label} data-reveal-step={index} className="relative grid grid-cols-[7rem_1fr] gap-6 border-b border-transparent py-4 text-sm">
-                                        {index === 0 && <RevealLine className="text-foreground/35" />}
-                                        <RevealLine side="bottom" className="text-foreground/25" />
-                                        <dt data-reveal="lines" className="uppercase text-foreground/50">
-                                            {label}
-                                        </dt>
-                                        <dd data-reveal="lines" className="text-right font-medium">
-                                            {value}
-                                        </dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        </EditorialReveal>
-
-                        <div className="mt-5 grid grid-cols-2 gap-3">
-                            <div className="flex min-h-48 flex-col justify-between bg-foreground/5 p-5">
-                                <strong className="font-cormorant text-2xl">Nông hộ Lâm Đồng</strong>
-                                <span className="text-sm">Đồng hành sản xuất</span>
-                            </div>
-                            <div className="flex min-h-48 flex-col justify-between bg-foreground/5 p-5">
-                                <strong className="font-cormorant text-2xl">Thu hoạch chọn lọc</strong>
-                                <span className="text-sm">Ưu tiên trái chín</span>
-                            </div>
-                        </div>
-                    </div>
+                    {productDetails}
                 </div>
             </section>
+            */}
 
             <section className="overflow-hidden px-page py-20 md:py-32" style={{ backgroundColor: product.accent }} aria-labelledby="product-story-title">
                 <div>

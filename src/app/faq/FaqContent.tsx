@@ -60,7 +60,7 @@ const categories = [
     },
 ];
 
-function FaqItem({ question, answer, id }: { question: string; answer: string; id: string }) {
+export function FaqItem({ question, answer, id }: { question: string; answer: string; id: string }) {
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
     const expanded = !enhanced || open;
 

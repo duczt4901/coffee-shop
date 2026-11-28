@@ -27,8 +27,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--about-gap);
-    min-block-size: calc(100svh + 10rem);
-    padding: clamp(10rem, 16vw, 20rem) var(--page-gutter) clamp(14rem, 21vw, 25rem);
+    min-block-size: calc(var(--content-viewport-height) + 10rem);
+    padding: calc(clamp(10rem, 16vw, 20rem) - var(--site-header-height)) var(--page-gutter) clamp(14rem, 21vw, 25rem);
     color: var(--background);
     text-align: center;
 }
@@ -223,8 +223,8 @@
 }
 @media (max-width: 45rem) {
     .heroHeading {
-        min-block-size: calc(100svh + 4rem);
-        padding-block: 10rem 13rem;
+        min-block-size: calc(var(--content-viewport-height) + 4rem);
+        padding-block: calc(10rem - var(--site-header-height)) 13rem;
     }
     .heroHeading h1 { font-size: clamp(2.5rem, 1.5rem + 7vw, 4.25rem); }
     .heroHeading .eyebrow { max-inline-size: 18rem; }

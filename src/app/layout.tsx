@@ -49,6 +49,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
 
                 {/* Stable CSS viewport shared by the existing scroll effects. */}
                 <div data-scroll-viewport aria-hidden="true" className="pointer-events-none invisible fixed top-0 left-0 w-0" />
+                <noscript><style>{'[data-site-header][data-over-hero="true"]{position:relative}'}</style></noscript>
                 <SmoothScroll>
                     <TransitionProvider>
                         <div data-site-content suppressHydrationWarning>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { formatPrice, FREE_SHIPPING_THRESHOLD } from "@/lib/commerce";
+import { formatPrice, FREE_SHIPPING_THRESHOLD, getCheckoutHref } from "@/lib/commerce";
 import { CartItems } from "./CartItems";
 import { useCart } from "./useCart";
 import styles from "./CartDrawer.module.css";
@@ -13,6 +13,16 @@ export function CartDrawer() {
     const pressedOutside = useRef(false);
     const pathname = usePathname();
     const cart = useCart();
+    const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
+    const selected = cart.lines.filter(line => !excluded.has(line.slug));
+    const subtotal = selected.reduce((sum, line) => sum + line.lineTotal, 0);
+    const allSelected = selected.length === cart.lines.length;
+    const select = (slug: string, checked: boolean) => setExcluded(current => {
+        const next = new Set(current);
+        if (checked) next.delete(slug);
+        else next.add(slug);
+        return next;
+    });
     useEffect(() => {
         const drawer = drawerRef.current;
         return () => drawer?.close();
@@ -46,12 +56,27 @@ export function CartDrawer() {
                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4 4 12 12m0-12L4 16" stroke="currentColor" strokeWidth="1.2" /></svg>
                 </button>
             </div>
-            <div className={styles.body}><CartItems /></div>
+            <div className={styles.body}>
+                {cart.ready && cart.lines.length > 0 && (
+                    <label className={styles.selectAll}>
+                        <input
+                            type="checkbox"
+                            checked={allSelected}
+                            ref={input => { if (input) input.indeterminate = !allSelected && selected.length > 0; }}
+                            onChange={event => setExcluded(new Set(event.currentTarget.checked ? [] : cart.lines.map(line => line.slug)))}
+                        />
+                        Chọn tất cả
+                    </label>
+                )}
+                <CartItems excluded={excluded} onSelect={select} />
+            </div>
             {cart.ready && cart.lines.length > 0 && (
                 <div className={styles.summary}>
-                    <p className={styles.subtotal}><span>Tạm tính</span><strong>{formatPrice(cart.subtotal)}</strong></p>
-                    <p className={styles.note}>{cart.subtotal >= FREE_SHIPPING_THRESHOLD ? "Đơn hàng được miễn phí giao hàng." : `Thêm ${formatPrice(FREE_SHIPPING_THRESHOLD - cart.subtotal)} để được miễn phí giao hàng.`}</p>
-                    <Button href="/thanh-toan/" fullWidth onClick={() => void close()}>Tiến hành thanh toán</Button>
+                    <p className={styles.subtotal}><span>Tạm tính</span><strong>{formatPrice(subtotal)}</strong></p>
+                    <p className={styles.note}>{selected.length === 0 ? "Chọn sản phẩm bạn muốn thanh toán." : subtotal >= FREE_SHIPPING_THRESHOLD ? "Đơn hàng được miễn phí giao hàng." : `Thêm ${formatPrice(FREE_SHIPPING_THRESHOLD - subtotal)} để được miễn phí giao hàng.`}</p>
+                    {selected.length > 0 ? (
+                        <Button href={getCheckoutHref(selected)} fullWidth onClick={() => void close()}>Tiến hành thanh toán</Button>
+                    ) : <Button fullWidth disabled>Tiến hành thanh toán</Button>}
                     <button type="button" className={styles.continue} onClick={() => void close()}>Tiếp tục mua sắm</button>
                 </div>
             )}

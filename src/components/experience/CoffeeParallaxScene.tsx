@@ -77,7 +77,6 @@ export function CoffeeParallaxScene({ ref }: { ref: Ref<CoffeeParallaxHandle> })
                         <img
                             data-coffee-layer={item.id}
                             data-coffee-photo={item.photo || undefined}
-                            data-image-reveal-skip={item.photo || undefined}
                             src={fallback ? bundledPhoto : desktopSrc}
                             width={desktop.width}
                             height={desktop.height}

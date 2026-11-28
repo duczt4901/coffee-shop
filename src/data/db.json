@@ -25,6 +25,10 @@
             {
                 "ariaLabel": "Sản phẩm",
                 "href": "/san-pham/"
+            },
+            {
+                "ariaLabel": "Hợp tác bán sỉ",
+                "href": "/cung-cap/"
             }
         ]
     },

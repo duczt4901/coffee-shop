@@ -53,13 +53,15 @@ export function useCart() {
         lines,
         count: items.reduce((sum, item) => sum + item.quantity, 0),
         subtotal: lines.reduce((sum, line) => sum + line.lineTotal, 0),
-        add(slug: string, quantity = 1) {
+        add(slug: string, quantity = 1, { exact = false } = {}) {
             const before = readCart(snapshot());
             const next = readCart(JSON.stringify([...before, { slug, quantity }]));
             const previousQuantity = before.find((item) => item.slug === slug)?.quantity ?? 0;
             const nextQuantity = next.find((item) => item.slug === slug)?.quantity ?? 0;
+            const added = nextQuantity - previousQuantity;
+            if (exact && added !== quantity) return { added: 0, count: before.reduce((sum, item) => sum + item.quantity, 0) };
             write(next);
-            return { added: nextQuantity - previousQuantity, count: next.reduce((sum, item) => sum + item.quantity, 0) };
+            return { added, count: next.reduce((sum, item) => sum + item.quantity, 0) };
         },
         update(slug: string, quantity: number) {
             if (!Number.isInteger(quantity)) return;
@@ -72,8 +74,12 @@ export function useCart() {
         remove(slug: string) {
             write(readCart(snapshot()).filter((item) => item.slug !== slug));
         },
-        clear() {
-            write([]);
+        removeOrdered(ordered: CartItem[]) {
+            const quantities = new Map(ordered.map(({ slug, quantity }) => [slug, quantity]));
+            write(readCart(snapshot()).flatMap(({ slug, quantity }) => {
+                const remaining = quantity - (quantities.get(slug) ?? 0);
+                return remaining > 0 ? [{ slug, quantity: remaining }] : [];
+            }));
         },
     };
 }

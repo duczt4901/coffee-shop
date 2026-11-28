@@ -5,8 +5,32 @@ import { getScrollViewportHeight } from "@/lib/scroll-viewport";
 const pendingAttribute = "data-image-reveal-pending";
 const zoomAttribute = "data-image-reveal-zoom";
 const skipSelector = "[data-image-reveal-skip]";
+const sequenceSelector = "[data-image-reveal-sequence]";
+const revealTiming = { duration: REVEAL.duration, easing: REVEAL.easing };
+const fadeFrames = [{ opacity: 0 }, { opacity: 1 }];
 const zoomFrames = [{ "--image-reveal-progress": "0" }, { "--image-reveal-progress": "1" }];
-const maskFrames = [{ clipPath: "inset(100% 0 0)" }, { clipPath: "inset(0)" }];
+const slideMasks = {
+    bottom: "inset(100% 0 0)",
+    top: "inset(0 0 100%)",
+    left: "inset(0 100% 0 0)",
+    right: "inset(0 0 0 100%)",
+};
+
+export type ImageRevealDirection = keyof typeof slideMasks;
+
+function revealImageFromCenter(frame: Element) {
+    return frame.animate([{ clipPath: "inset(20%)" }, { clipPath: "inset(0)" }], revealTiming);
+}
+
+function slideImageIn(image: HTMLImageElement, direction: ImageRevealDirection) {
+    if (typeof CSS.registerProperty !== "function") {
+        return image.animate([{ clipPath: slideMasks[direction] }, { clipPath: "inset(0)" }], revealTiming);
+    }
+
+    const animation = image.animate(zoomFrames, revealTiming);
+    image.setAttribute(zoomAttribute, direction);
+    return animation;
+}
 
 export function setupSiteImageReveal(root: HTMLElement) {
     if (typeof IntersectionObserver === "undefined" || typeof root.animate !== "function") return;
@@ -16,13 +40,41 @@ export function setupSiteImageReveal(root: HTMLElement) {
         const pending = new Map<HTMLImageElement, Element>();
         const inView = new Set<HTMLImageElement>();
         const active = new Map<HTMLImageElement, Animation>();
-        const zoom = typeof CSS.registerProperty === "function";
 
         const untrack = (image: HTMLImageElement) => {
             pending.delete(image);
             inView.delete(image);
             observer.unobserve(image);
             image.removeAttribute(pendingAttribute);
+        };
+        const play = (image: HTMLImageElement, animation: Animation) => {
+            shown.add(image);
+            untrack(image);
+            active.set(image, animation);
+            const finish = () => {
+                active.delete(image);
+                image.removeAttribute(zoomAttribute);
+            };
+            void animation.finished.then(finish, finish);
+        };
+        const revealSequence = (sequence: Element) => {
+            const images = Array.from(sequence.querySelectorAll("img")).filter(image => pending.has(image));
+            const loading = images.filter(image => !image.complete);
+            if (loading.length) {
+                // The lower row can still be outside the browser's lazy-loading range.
+                for (const image of loading) {
+                    if (image.loading === "lazy") image.loading = "eager";
+                }
+                return;
+            }
+
+            images.forEach((image, index) => {
+                if (!image.naturalWidth) {
+                    untrack(image);
+                    return;
+                }
+                play(image, image.animate(fadeFrames, { ...revealTiming, delay: index * REVEAL.textStagger, fill: "backwards" }));
+            });
         };
         const sync = () => {
             if (!inView.size || root.querySelector("[data-page-reveal][data-reveal-state='waiting']:not([hidden])")) return;
@@ -33,6 +85,11 @@ export function setupSiteImageReveal(root: HTMLElement) {
             for (const image of inView) {
                 const frame = pending.get(image)!;
                 const bounds = frame.getBoundingClientRect();
+                const sequence = image.closest(sequenceSelector);
+                if (sequence) {
+                    if (isRevealVisible(bounds, viewport, atPageEnd)) revealSequence(sequence);
+                    continue;
+                }
                 // A split layout can become full-bleed at its mobile breakpoint.
                 if (bounds.left <= 1 && bounds.right >= page.clientWidth - 1) {
                     shown.add(image);
@@ -41,16 +98,12 @@ export function setupSiteImageReveal(root: HTMLElement) {
                 }
                 if (!image.complete || !image.naturalWidth || !isRevealVisible(bounds, viewport, atPageEnd)) continue;
 
-                shown.add(image);
-                untrack(image);
-                const animation = image.animate(zoom ? zoomFrames : maskFrames, { duration: REVEAL.duration, easing: REVEAL.easing });
-                if (zoom) image.setAttribute(zoomAttribute, "");
-                active.set(image, animation);
-                const finish = () => {
-                    active.delete(image);
-                    image.removeAttribute(zoomAttribute);
-                };
-                void animation.finished.then(finish, finish);
+                const from = frame.getAttribute("data-image-reveal-from");
+                const direction = from && Object.hasOwn(slideMasks, from) ? from as ImageRevealDirection : "bottom";
+                const animation = frame.getAttribute("data-image-reveal-effect") === "center"
+                    ? revealImageFromCenter(frame)
+                    : slideImageIn(image, direction);
+                play(image, animation);
             }
         };
         const observer = new IntersectionObserver(entries => {
@@ -85,10 +138,8 @@ export function setupSiteImageReveal(root: HTMLElement) {
             const image = event.target;
             if (!(image instanceof HTMLImageElement)) return;
             if (event.type === "error") untrack(image);
-            else {
-                track(image);
-                sync();
-            }
+            else track(image);
+            sync();
         };
 
         scan(root);

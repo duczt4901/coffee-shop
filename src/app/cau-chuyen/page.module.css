@@ -20,7 +20,7 @@
 @media (min-width: 1001px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
     .card:not(.introCard):not(.brewingCard) {
         position: sticky;
-        top: 0;
+        inset-block-start: var(--site-header-height);
     }
 }
 
@@ -31,9 +31,8 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     width: 100%;
-    height: 100svh;
-    min-height: 100svh;
-    padding-top: clamp(5.75rem, 10svh, 7rem);
+    block-size: var(--content-viewport-height);
+    padding-block-start: clamp(1rem, 2.5svh, 2rem);
     overflow: hidden;
     transform-origin: center;
     will-change: transform;
@@ -50,8 +49,7 @@
 }
 
 .introCard {
-    height: 125svh;
-    min-height: 125svh;
+    block-size: calc(125svh - var(--site-header-height));
     will-change: auto;
     color: #000;
     background: var(--intro-background);
@@ -427,15 +425,8 @@
 
 @media (max-width: 1000px), (max-height: 699px) {
     .card {
-        height: auto;
-        min-height: 0;
-        padding-top: 5.5rem;
+        block-size: auto;
         will-change: auto;
-    }
-
-    .introCard {
-        height: auto;
-        min-height: 0;
     }
 
     .container,
