@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createServer } from "node:http";
-import { pageFields } from "./generate-pages.mjs";
+import { configuredPageIds, pageFields } from "./generate-pages.mjs";
 
 const post = {
     id: 42,
     slug: "ca-phe-moc",
     status: "publish",
     categories: [7],
+    featured_media: 501,
     tags: [],
     title: { rendered: "Cà phê &amp; vườn" },
     excerpt: { rendered: "<p>Từ nông trại đến tách.</p>", protected: false },
@@ -23,19 +24,32 @@ const productImage = readFileSync("public/images/products/trung-toan-robusta-200
 const generatedFiles = ["src/data/products.ts", "src/data/page-content.ts", "src/data/page-images.ts", "src/data/image-placeholders.json", "src/data/responsive-images.json"];
 const previous = generatedFiles.map(file => readFileSync(file));
 const hits = [];
+const pageEnv = { WORDPRESS_SITE_PAGE_ID: "91", WORDPRESS_WHOLESALE_PAGE_ID: "92" };
+const pageIds = configuredPageIds(pageEnv);
 const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
     const route = url.searchParams.get("rest_route") ?? url.pathname.replace("/index.php/wp-json", "");
     hits.push(route);
-    const config = Object.values(pageFields).find(page => route === `/wp/v2/pages/${page.id}`);
-    if (config) {
+    const binding = Object.entries(pageIds).find(([, id]) => route === `/wp/v2/pages/${id}`);
+    if (binding) {
+        const [name, id] = binding;
+        const config = pageFields[name];
         const acf = Object.fromEntries(Object.entries(config.fields).map(([key, field]) => [key, field.default]));
         if (config.path === "/san-pham/") acf.products_h1_1 = "CMS Trang sản phẩm";
+        if (name === "home") acf.home_benefits_label = "CMS Quyền lợi";
+        if (name === "site") Object.assign(acf, { site_address_1: "CMS Địa chỉ chung", site_email: "hello@lavuon.example", site_image_share: 501, site_nav_order: ["wholesale", "products"] });
+        if (name === "contact") acf.contact_email_2 = null;
+        if (name === "wholesale") Object.assign(acf, { wholesale_title_1: "CMS Bán sỉ", wholesale_faq_selection: ["q25"] });
         response.writeHead(200, { "Content-Type": "application/json" });
-        response.end(JSON.stringify({ id: config.id, status: "publish", acf, yoast_head_json: { title: `CMS SEO ${config.title}`, description: "Mô tả SEO từ WordPress", canonical: "https://cms.example/", robots: { index: "noindex" } } }));
+        response.end(JSON.stringify({ id, status: "publish", acf, ...(name === "site" ? {} : { yoast_head_json: { title: `CMS SEO ${config.title}`, description: "Mô tả SEO từ WordPress", canonical: "https://cms.example/", robots: { index: "noindex" } } }) }));
         return;
     }
-    if (route === "/fixture-product.webp") {
+    if (route === "/wp/v2/media/501") {
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ id: 501, slug: "cover", source_url: `http://${request.headers.host}/cover.webp`, alt_text: "CMS Ảnh đại diện", title: { rendered: "Ảnh cà phê" }, media_details: { width: 1200, height: 630 } }));
+        return;
+    }
+    if (route === "/fixture-product.webp" || route === "/cover.webp") {
         response.writeHead(200, { "Content-Type": "image/webp" });
         response.end(productImage);
         return;
@@ -58,7 +72,7 @@ function run(args, env = process.env) {
 }
 try {
     const { port } = server.address();
-    const env = { ...process.env, WORDPRESS_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/`, WOOCOMMERCE_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/` };
+    const env = { ...process.env, ...pageEnv, WORDPRESS_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/`, WOOCOMMERCE_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/` };
     await run(["scripts/generate-products.mjs"], env);
     await run(["scripts/generate-pages.mjs"], env);
     await run(["scripts/generate-image-placeholders.mjs"], env);
@@ -68,6 +82,7 @@ try {
     assert.ok(hits.includes("/wp/v2/posts") && hits.includes("/wp/v2/categories"));
     const html = readFileSync("out/bai-viet/ca-phe-moc/index.html", "utf8");
     assert.ok(html.includes("<strong>cà phê</strong>"));
+    assert.ok(html.includes('alt="CMS Ảnh đại diện"'));
     assert.ok(!html.includes("CMS_UNSAFE_SCRIPT"));
     assert.ok(html.includes('href="https://lavuon.cafe/bai-viet/ca-phe-moc/"'));
     assert.ok(existsSync("out/bai-viet/chuyen-muc/vuon/index.html"));
@@ -82,7 +97,17 @@ try {
     assert.ok(listing.includes("CMS Trang sản phẩm") && listing.includes("CMS SEO Sản phẩm") && listing.includes("Mô tả SEO từ WordPress"), "Page copy and Yoast must be present in exported HTML");
     assert.ok(!listing.includes("cms.example"), "CMS canonical must not override the public frontend");
     assert.match(listing, /name="robots" content="noindex, nofollow"/, "Frontend indexing remains disabled");
-    for (const config of Object.values(pageFields)) assert.equal(hits.filter(route => route === `/wp/v2/pages/${config.id}`).length, 1, "Pages are fetched only by prebuild");
+    for (const id of Object.values(pageIds)) assert.equal(hits.filter(route => route === `/wp/v2/pages/${id}`).length, 1, "Pages are fetched only by prebuild");
+    const home = readFileSync("out/index.html", "utf8");
+    const contact = readFileSync("out/lien-he/index.html", "utf8");
+    const wholesale = readFileSync("out/cung-cap/index.html", "utf8");
+    assert.match(home, /CMS Quyền lợi/);
+    assert.match(home, /property="og:image" content="https:\/\/lavuon\.cafe\/images\/pages\//);
+    for (const html of [home, contact, wholesale]) assert.match(html, /CMS Địa chỉ chung/);
+    assert.match(contact, /mailto:hello@lavuon\.example/);
+    assert.doesNotMatch(contact, /mailto:ipsum@example\.com/);
+    assert.match(wholesale, /CMS Bán sỉ/);
+    assert.match(wholesale, /500\.000 ₫/);
     console.log("CMS fixture static export passed. out/ contains test content; rebuild with your real configuration before publishing.");
 } finally {
     generatedFiles.forEach((file, index) => writeFileSync(file, previous[index]));

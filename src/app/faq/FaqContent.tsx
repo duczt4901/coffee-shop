@@ -1,6 +1,7 @@
 "use client";
 import { faqContent as content } from "@/data/page-content";
-import { faqImages } from "@/data/page-images";
+import { faqImages, pageImageAlt } from "@/data/page-images";
+import { withFreeShippingAmount } from "@/lib/commerce";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { getSmoothScroll } from "@/lib/smooth-scroll";
 
@@ -45,7 +46,7 @@ const categories = [
         title: content.faq_title_4,
         questions: [
             [content.faq_question_answer_23, content.faq_question_answer_24],
-            [content.faq_question_answer_25, content.faq_question_answer_26],
+            [content.faq_question_answer_25, withFreeShippingAmount(content.faq_question_answer_26)],
             [content.faq_question_answer_27, content.faq_question_answer_28],
             [content.faq_question_answer_29, content.faq_question_answer_30],
         ],
@@ -156,7 +157,7 @@ export function FaqContent() {
                     <header className={styles.hero}>
                         <p data-reveal="lines">{content.faq_p_1}</p>
                         <h1 data-reveal="words">{content.faq_h1_1}</h1>
-                        {faqImages.faq_image_intro && <SkeletonImage src={faqImages.faq_image_intro} alt="" width={1600} height={900} sizes="(min-width: 1000px) 50vw, 100vw" className="my-8 aspect-video w-full object-cover" />}
+                        {faqImages.faq_image_intro && <SkeletonImage src={faqImages.faq_image_intro} alt={pageImageAlt[faqImages.faq_image_intro] ?? ""} width={1600} height={900} sizes="(min-width: 1000px) 50vw, 100vw" className="my-8 aspect-video w-full object-cover" />}
                     </header>
                 </EditorialReveal>
                 <div className={styles.layout}>
@@ -188,7 +189,7 @@ export function FaqContent() {
                                     </h2>
                                 </EditorialReveal>
                                 {questions.map(([question, answer], index) => (
-                                    <FaqItem key={question} id={`${id}-${index}`} question={question} answer={answer} />
+                                    <FaqItem key={index} id={`${id}-${index}`} question={question} answer={answer} />
                                 ))}
                             </section>
                         ))}

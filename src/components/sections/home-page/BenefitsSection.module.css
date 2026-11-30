@@ -3,9 +3,12 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: clamp(1.5rem, 3vw, 4rem);
+    max-inline-size: 98rem;
+    margin-inline: auto;
     padding: clamp(2rem, 3vw, 3.5rem) var(--page-gutter);
     background: var(--background);
     color: var(--foreground);
+    border-block-end: 1px solid var(--line);
 }
 
 .label {
@@ -15,7 +18,7 @@
     line-height: 1.6;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgb(37 31 24 / 55%);
+    color: color-mix(in srgb, var(--foreground) 65%, var(--background));
 }
 
 .list {
@@ -36,6 +39,7 @@
     display: flex;
     align-items: center;
     gap: 0.65rem;
+    min-block-size: 2.75rem;
     padding: 0.5rem 0;
     border: 0;
     background: transparent;
@@ -52,6 +56,10 @@
     flex: 0 0 1.1rem;
     width: 1.1rem;
     height: 1.1rem;
+}
+
+.icon:empty {
+    display: none;
 }
 
 .item:hover > span:last-child {
@@ -146,5 +154,31 @@
     .list {
         flex-direction: column;
         gap: 0.25rem;
+    }
+}
+
+@supports not selector(:popover-open) {
+    .section {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .list,
+    .detailsHeader {
+        display: none;
+    }
+
+    .details {
+        position: static;
+        width: auto;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        text-align: start;
+    }
+
+    .descriptions {
+        margin: 0;
     }
 }

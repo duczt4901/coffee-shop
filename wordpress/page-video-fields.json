@@ -1,0 +1,8 @@
+{
+  "home": {
+    "home_video_hero": {
+      "label": "Hero · Video MP4 (tối đa 20 MB, không cần âm thanh)",
+      "default": "/videos/coffee/coffee-cherry-sorting-hero.mp4"
+    }
+  }
+}

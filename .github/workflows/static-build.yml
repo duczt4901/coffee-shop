@@ -14,6 +14,8 @@ jobs:
         env:
             WORDPRESS_API_BASE_URL: ${{ vars.WORDPRESS_API_BASE_URL }}
             WOOCOMMERCE_API_BASE_URL: ${{ vars.WOOCOMMERCE_API_BASE_URL }}
+            WORDPRESS_SITE_PAGE_ID: ${{ vars.WORDPRESS_SITE_PAGE_ID }}
+            WORDPRESS_WHOLESALE_PAGE_ID: ${{ vars.WORDPRESS_WHOLESALE_PAGE_ID }}
         steps:
             - uses: actions/checkout@v7
               with:

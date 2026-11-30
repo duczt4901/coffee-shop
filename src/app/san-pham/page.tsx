@@ -43,7 +43,7 @@ export default function ProductsPage() {
                                         <div data-reveal="block" className={styles.productImage}>
                                             <Image
                                                 src={product.image}
-                                                alt={product.name}
+                                                alt={product.imageAlt || product.name}
                                                 fill
                                                 sizes="(min-width: 1024px) 25vw, 50vw"
                                                 loading="eager"

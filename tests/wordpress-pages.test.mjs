@@ -8,7 +8,7 @@ import { generatePages, pageFields, pageImageFields } from "../scripts/generate-
 import { importTypeScript } from "../scripts/lib/import-typescript.mjs";
 
 function fixture() {
-    return Object.fromEntries(Object.values(pageFields).map(config => [config.id, {
+    return Object.fromEntries(Object.values(pageFields).filter(config => config.id).map(config => [config.id, {
         id: config.id, status: "publish",
         acf: Object.fromEntries(Object.entries(config.fields).map(([key, field]) => [key, field.default])),
         yoast_head_json: { title: `${config.title} | Là Vườn Coffee`, description: "Mô tả &amp; cà phê", canonical: "https://cms.example/", robots: { index: "noindex" } },
@@ -24,12 +24,14 @@ test("page copy and Yoast change only on sync; invalid CMS data preserves the co
         hits.push(String(url));
         return Response.json(pages[Number(new URL(url).pathname.split("/").pop())]);
     };
-    const options = { root, baseUrl: "https://cms.example/wp-json/", fetch: send };
+    const options = { root, baseUrl: "https://cms.example/wp-json/", fetch: send, env: {} };
     try {
         pages[pageFields.products.id].acf.products_h1_1 = '<script>UNSAFE()</script>Hương vị &amp; Vườn';
         await generatePages(options);
         const file = new URL("src/data/page-content.ts", root);
         const first = await readFile(file, "utf8");
+        assert.match(first, /siteSettingsConfigured = false/);
+        assert.match(first, /home_benefits_label/);
         assert.match(first, /Hương vị & Vườn/);
         assert.doesNotMatch(first, /UNSAFE|cms\.example|noindex/);
         assert.equal(hits.length, 6);
@@ -57,7 +59,7 @@ test("page copy and Yoast change only on sync; invalid CMS data preserves the co
 test("metadata uses page Yoast text with the public frontend canonical", async () => {
     const { createMetadata } = await importTypeScript(new URL("../src/lib/metadata.ts", import.meta.url), {
         "@/lib/database": `data:text/javascript,export const database=${encodeURIComponent(JSON.stringify({ site: { url: "https://lavuon.cafe", name: "Là Vườn Coffee", title: "Fallback", description: "Fallback", locale: "vi_VN", keywords: [] } }))}`,
-        "@/data/page-content": `data:text/javascript,export const pageSeo=${encodeURIComponent(JSON.stringify({ "/san-pham/": { title: "Yoast title", description: "Yoast description", ogTitle: "Social title" } }))}`,
+        "@/data/page-content": `data:text/javascript,export const defaultShareImage="/default.webp";export const pageSeo=${encodeURIComponent(JSON.stringify({ "/san-pham/": { title: "Yoast title", description: "Yoast description", ogTitle: "Social title", image: "/product-list.webp" } }))}`,
     });
     const metadata = createMetadata({ path: "/san-pham/", title: "Old title" });
     assert.equal(metadata.title, "Yoast title");
@@ -65,6 +67,8 @@ test("metadata uses page Yoast text with the public frontend canonical", async (
     assert.equal(metadata.alternates.canonical, "https://lavuon.cafe/san-pham/");
     assert.equal(metadata.openGraph.title, "Social title");
     assert.equal(metadata.twitter.title, "Yoast title");
+    assert.deepEqual(metadata.openGraph.images, ["https://lavuon.cafe/product-list.webp"]);
+    assert.deepEqual(createMetadata().openGraph.images, ["https://lavuon.cafe/default.webp"]);
     assert.equal(metadata.robots.index, false);
     assert.equal(metadata.robots.follow, false);
 });
@@ -76,25 +80,32 @@ test("page image selections are mirrored locally at build time and invalid media
     const pages = fixture();
     const key = Object.keys(pageImageFields.about)[0];
     pages[pageFields.about.id].acf[key] = 501;
+    pages[pageFields.home.id].acf.home_video_hero = 502;
     const bytes = await readFile(new URL("../public/images/products/trung-toan-robusta-200g.webp", import.meta.url));
+    const video = await readFile(new URL("../public/videos/coffee/coffee-cherry-sorting-hero.mp4", import.meta.url));
     let mediaUrl = "https://cms.example/photo.webp";
     let mime = "image/webp";
     let image = bytes;
     const hits = [];
-    const options = { root, baseUrl: "https://cms.example/wp-json/", fetch: async (input, init) => {
+    const options = { root, baseUrl: "https://cms.example/wp-json/", env: {}, fetch: async (input, init) => {
         const url = new URL(input);
         hits.push(url.pathname);
         assert.equal(init.redirect, "error");
         if (url.pathname === "/photo.webp") return new Response(image, { headers: { "Content-Type": mime } });
-        if (url.pathname.endsWith("/media/501")) return Response.json({ id: 501, slug: "photo", source_url: mediaUrl, alt_text: "", title: { rendered: "Photo" } });
+        if (url.pathname.endsWith("/media/501")) return Response.json({ id: 501, slug: "photo", source_url: mediaUrl, alt_text: "Vườn &amp; hạt", title: { rendered: "Photo" } });
+        if (url.pathname === "/hero.mp4") return new Response(video, { headers: { "Content-Type": "video/mp4" } });
+        if (url.pathname.endsWith("/media/502")) return Response.json({ id: 502, slug: "hero", source_url: "https://cms.example/hero.mp4", alt_text: "", title: { rendered: "Hero" } });
         return Response.json(pages[Number(url.pathname.split("/").pop())]);
     } };
     await generatePages(options);
     const file = new URL("src/data/page-images.ts", root);
     const valid = await readFile(file, "utf8");
     assert.doesNotMatch(valid, /cms\.example/);
+    assert.match(valid, /Vườn & hạt/);
     const src = valid.match(/\/images\/pages\/wp-501-[a-f0-9]+\.webp/)[0];
     assert((await readFile(new URL(`public${src}`, root))).length > 0);
+    const videoSrc = valid.match(/\/videos\/pages\/wp-502-[a-f0-9]+\.mp4/)[0];
+    assert.equal((await readFile(new URL(`public${videoSrc}`, root))).length, video.length);
     assert.equal(hits.filter(path => path === "/photo.webp").length, 1);
     for (const badUrl of ["https://evil.example/private", "http://169.254.169.254/private"]) {
         mediaUrl = badUrl;

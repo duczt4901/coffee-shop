@@ -16,3 +16,4 @@ src/data/products.ts.tmp
 src/data/page-content.ts.tmp
 src/data/page-images.ts.tmp
 public/images/pages/wp-*
+public/videos/pages/wp-*

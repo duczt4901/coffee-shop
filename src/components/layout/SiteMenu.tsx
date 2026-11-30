@@ -2,7 +2,8 @@
 
 import type { CSSProperties, Ref } from "react";
 import Link from "next/link";
-import { ZALO_PHONE, ZALO_URL } from "@/data/contact";
+import { PHONE_HREF, ZALO_PHONE, ZALO_URL } from "@/data/contact";
+import { siteContent as content } from "@/data/page-content";
 import { openCartDrawer } from "@/components/commerce/cart-drawer";
 import styles from "./SiteMenu.module.css";
 
@@ -24,7 +25,7 @@ type SiteMenuProps = {
 
 export function SiteMenu({ ref, enhanced, open, pathname, links, onClose }: SiteMenuProps) {
     return (
-        <div ref={ref} id="site-navigation" className={styles.panel} data-enhanced={enhanced} aria-hidden={enhanced ? !open : undefined} role={enhanced && open ? "dialog" : undefined} aria-modal={enhanced && open ? true : undefined} aria-label="Điều hướng Là Vườn Coffee">
+        <div ref={ref} id="site-navigation" className={styles.panel} data-enhanced={enhanced} aria-hidden={enhanced ? !open : undefined} role={enhanced && open ? "dialog" : undefined} aria-modal={enhanced && open ? true : undefined} aria-label={`${content.site_footer_navigation} ${content.site_name}`}>
             <button type="button" className={styles.backdrop} aria-label="Đóng menu" tabIndex={-1} onClick={onClose} />
             <div className={styles.drawer} data-lenis-prevent>
                 <button type="button" data-menu-close className={styles.closeButton} aria-label="Đóng menu" onClick={onClose}>
@@ -53,19 +54,19 @@ export function SiteMenu({ ref, enhanced, open, pathname, links, onClose }: Site
                 </div>
                 <div className={styles.menuSecondary}>
                     <nav aria-label="Khám phá Là Vườn">
-                        <p className={styles.menuLabel}>Khám phá</p>
-                        <Link href="/san-pham/" onClick={onClose}>Tất cả sản phẩm</Link>
-                        <Link href="/thanh-toan/" data-transition-ignore onClick={onClose} onNavigate={openCartDrawer} aria-haspopup="dialog" aria-controls="cart-drawer">Giỏ hàng</Link>
-                        <Link href="/faq/" onClick={onClose}>Câu hỏi thường gặp</Link>
+                        <p className={styles.menuLabel}>{content.site_footer_explore}</p>
+                        <Link href="/san-pham/" onClick={onClose}>{content.site_drawer_products}</Link>
+                        <Link href="/thanh-toan/" data-transition-ignore onClick={onClose} onNavigate={openCartDrawer} aria-haspopup="dialog" aria-controls="cart-drawer">{content.site_drawer_cart}</Link>
+                        <Link href="/faq/" onClick={onClose}>{content.site_nav_faq}</Link>
                     </nav>
                     <nav aria-label="Liên hệ Là Vườn">
-                        <p className={styles.menuLabel}>Liên hệ</p>
-                        <a href={`tel:${ZALO_PHONE}`} onClick={onClose}>{ZALO_PHONE}</a>
-                        <Link href="/lien-he/" onClick={onClose}>Gửi lời nhắn</Link>
+                        <p className={styles.menuLabel}>{content.site_nav_contact}</p>
+                        <a href={PHONE_HREF} onClick={onClose}>{ZALO_PHONE}</a>
+                        <Link href="/lien-he/" onClick={onClose}>{content.site_drawer_contact}</Link>
                     </nav>
                 </div>
                 <div className={styles.menuContact}>
-                    <a href={ZALO_URL} onClick={onClose}>Liên hệ Zalo ↗</a>
+                    <a href={ZALO_URL} onClick={onClose}>{content.site_drawer_zalo}</a>
                 </div>
             </div>
         </div>

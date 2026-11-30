@@ -72,7 +72,7 @@ export function ProductPurchase({ product, details }: { product: Product; detail
                     <div data-reveal="block" data-product-media className="relative order-first mx-auto flex aspect-4/5 w-full max-w-lg items-center justify-center lg:order-none">
                         <Image
                             src={product.image}
-                            alt={product.name}
+                            alt={product.imageAlt || product.name}
                             width={1200}
                             height={1200}
                             loading="eager"

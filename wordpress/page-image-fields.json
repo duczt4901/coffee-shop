@@ -73,6 +73,14 @@
       "label": "Hạt phía trước · mobile",
       "default": "/images/parallax/coffee-front-mobile.webp",
       "transparent": true
+    },
+    "home_image_journey_drinks": {
+      "label": "Hành trình · Những tách cà phê",
+      "default": "/images/coffee/coffee-drinks-assortment.webp"
+    },
+    "home_image_share": {
+      "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",
+      "default": ""
     }
   },
   "about": {
@@ -119,6 +127,10 @@
     "about_image_lam_dong_coffee_farm_panorama": {
       "label": "Toàn cảnh vườn cà phê",
       "default": "/images/coffee/lam-dong-coffee-farm-panorama.webp"
+    },
+    "about_image_share": {
+      "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",
+      "default": ""
     }
   },
   "story": {
@@ -153,6 +165,10 @@
     "story_image_coffee_drinks_assortment": {
       "label": "Những tách cà phê",
       "default": "/images/coffee/coffee-drinks-assortment.webp"
+    },
+    "story_image_share": {
+      "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",
+      "default": ""
     }
   },
   "products": {
@@ -175,17 +191,69 @@
     "products_image_coffee_parchment_drying": {
       "label": "Phơi cà phê thóc",
       "default": "/images/coffee/coffee-parchment-drying.webp"
+    },
+    "products_image_share": {
+      "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",
+      "default": ""
     }
   },
   "contact": {
     "contact_image_intro": {
       "label": "Ảnh đầu trang (tuỳ chọn)",
       "default": ""
+    },
+    "contact_image_share": {
+      "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",
+      "default": ""
     }
   },
   "faq": {
     "faq_image_intro": {
       "label": "Ảnh đầu trang (tuỳ chọn)",
+      "default": ""
+    },
+    "faq_image_share": {
+      "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",
+      "default": ""
+    }
+  },
+  "site": {
+    "site_image_logo": {
+      "label": "Wordmark header · Ảnh ngang nền trong suốt",
+      "default": ""
+    },
+    "site_image_footer": {
+      "label": "Ảnh ngang dưới footer · Ưu tiên ảnh rộng",
+      "default": "/images/coffee/lam-dong-coffee-farm-panorama.webp"
+    },
+    "site_image_share": {
+      "label": "Ảnh chia sẻ mặc định · 1200 × 630 px",
+      "default": ""
+    }
+  },
+  "wholesale": {
+    "wholesale_image_hero": {
+      "label": "Bán sỉ · Ảnh hero",
+      "default": "/images/coffee/coffee-drying-beds-aerial.webp"
+    },
+    "wholesale_image_step_1": {
+      "label": "Quy trình · Ảnh bước 1",
+      "default": "/images/wholesale/gui-nhu-cau-solid-light.webp"
+    },
+    "wholesale_image_step_2": {
+      "label": "Quy trình · Ảnh bước 2",
+      "default": "/images/wholesale/chon-dong-hat-solid-light.webp"
+    },
+    "wholesale_image_step_3": {
+      "label": "Quy trình · Ảnh bước 3",
+      "default": "/images/wholesale/trao-doi-mau-thu-solid-light.webp"
+    },
+    "wholesale_image_step_4": {
+      "label": "Quy trình · Ảnh bước 4",
+      "default": "/images/wholesale/chot-gia-lich-giao-solid-light.webp"
+    },
+    "wholesale_image_share": {
+      "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",
       "default": ""
     }
   }

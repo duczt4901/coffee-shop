@@ -2,23 +2,23 @@
 import { homeContent as content } from "@/data/page-content";
 
 import { useLayoutEffect, useRef, type ReactElement } from "react";
-import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
+import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { enhanceWhenVisible } from "@/lib/enhance-when-visible";
 import { CoffeeParallaxScene, type CoffeeParallaxHandle } from "./CoffeeParallaxScene";
 import styles from "./CoffeeBagExperience.module.css";
 
 export function CoffeeBagExperience(): ReactElement {
-    const sectionRef = useRef<HTMLElement>(null);
+    const experienceRef = useRef<HTMLDivElement>(null);
     const modelRef = useRef<CoffeeParallaxHandle>(null);
 
     useLayoutEffect(() => {
-        const section = sectionRef.current;
-        if (!section) return;
-        return enhanceWhenVisible(section, () => import("./coffee-experience-runtime").then((module) => (element) => module.setupCoffeeExperience(element, modelRef)));
+        const experience = experienceRef.current;
+        if (!experience) return;
+        return enhanceWhenVisible(experience, () => import("./coffee-experience-runtime").then((module) => (element) => module.setupCoffeeExperience(element, modelRef)));
     }, []);
 
     return (
-        <section ref={sectionRef} data-coffee-experience data-image-reveal-skip className={`${styles.experience} font-cormorant`}>
+        <div ref={experienceRef} data-coffee-experience data-image-reveal-skip className={styles.experience}>
             <div data-coffee-scene className={styles.scene}>
                 <div data-coffee-stage className={styles.stage}>
                     <div className={styles.openingTrack}>
@@ -39,7 +39,7 @@ export function CoffeeBagExperience(): ReactElement {
                 <div className={`${styles.copy} min-w-0 text-center`}>
                     <EditorialReveal>
                         <div>
-                            <h2 data-reveal="words" className="text-xl font-semibold leading-tight sm:text-2xl">
+                            <h2 id="product-title" data-reveal="words" className="text-xl font-semibold leading-tight sm:text-2xl">
                                 {content.bag_h2_1}
                             </h2>
                             <p data-reveal="lines" className="mt-6 text-base leading-7 text-foreground/70">
@@ -47,11 +47,11 @@ export function CoffeeBagExperience(): ReactElement {
                             </p>
                         </div>
                     </EditorialReveal>
-                    <RevealLink href="/san-pham/" className="mt-8">
+                    {/* <RevealLink href="/san-pham/" className="mt-8">
                         {content.bag_reveallink_1}
-                    </RevealLink>
+                    </RevealLink> */}
                 </div>
             </div>
-        </section>
+        </div>
     );
 }

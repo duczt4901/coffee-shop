@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { EditorialReveal, RevealLine } from "@/components/ui/EditorialReveal";
 import { products } from "@/data/products";
+import { wholesaleContent as content } from "@/data/page-content";
 import styles from "./page.module.css";
 
 const categories = ["Robusta", "Arabica"] as const;
@@ -60,7 +61,7 @@ export function WholesaleCatalogue() {
         <section id="bang-gia-si" className={styles.catalogue} aria-labelledby="wholesale-catalogue-title">
             <EditorialReveal>
                 <header className={styles.sectionHeading}>
-                    <h2 id="wholesale-catalogue-title" data-reveal="words">Catalogue và bảng giá sỉ</h2>
+                    <h2 id="wholesale-catalogue-title" data-reveal="words">{content.wholesale_catalogue_title}</h2>
                 </header>
             </EditorialReveal>
             <div ref={rootRef}>
@@ -107,7 +108,7 @@ export function WholesaleCatalogue() {
                                                 <p>{product.origin} · {product.process}</p>
                                                 <p>{product.roast}. {product.tagline}</p>
                                             </div>
-                                            <span className={styles.quote}>Báo giá theo sản lượng</span>
+                                            <span className={styles.quote}>{content.wholesale_catalogue_quote}</span>
                                         </div>
                                         {index === entries.length - 1 && <RevealLine side="bottom" className={styles.rule} />}
                                     </li>

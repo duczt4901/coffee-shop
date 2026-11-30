@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
 const styles = new Proxy({}, { get: (_, name) => name });
-const Link = ({ children, ...props }) => React.createElement("a", props, children);
+const Link = ({ children, ...props }) => React.createElement("a", { ...props, prefetch: undefined }, children);
 const Pass = ({ children }) => children;
 const modules = {
     react: React,
@@ -26,7 +26,7 @@ const modules = {
     "@/lib/database": { database: { site: { name: "Là Vườn Coffee" }, header: { href: "/", ariaLabel: "Là Vườn", headerItems: [{ href: "/san-pham/", ariaLabel: "Sản phẩm" }] } } },
     "@/lib/native-motion": { observeScroll: () => () => {} },
     "@/lib/scroll-viewport": { getScrollViewportHeight: () => 800 },
-    "@/data/contact": { ZALO_PHONE: "0356597539", ZALO_URL: "https://zalo.me/0356597539" },
+    "@/data/contact": { ZALO_PHONE: "0356597539", ZALO_URL: "https://zalo.me/0356597539", PHONE_HREF: "tel:0356597539", CONTACT_ADDRESS: ["Lorem ipsum dolor sit amet", "Consectetur adipiscing elit"], CONTACT_EMAIL: "lorem@example.com" },
     "@/components/ui/ScribbleText": { ScribbleText: { Root: Pass, Item: ({ href, text }) => React.createElement("a", { href }, text) } },
     "@/components/commerce/CartLink": { CartLink: () => React.createElement("a", { href: "/thanh-toan/" }, "Giỏ hàng") },
     "@/components/commerce/cart-drawer": { openCartDrawer() {} },
@@ -37,6 +37,7 @@ const modules = {
 modules["@/lib/site-config"] = { siteConfig: modules["@/lib/database"].database };
 modules["@/data/page-content"] = load("src/data/page-content.ts");
 modules["@/data/page-images"] = load("src/data/page-images.ts");
+modules["@/lib/commerce"] = load("src/lib/commerce.ts", { "../data/products": load("src/data/products.ts") });
 
 function load(file, overrides = {}, globals = {}) {
     const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
@@ -81,7 +82,7 @@ test("server header has a native menu, centered wordmark and cart without a Zalo
     assert(!html.slice(html.indexOf('class="actions"')).includes("zalo.me"));
 });
 
-test("home keeps its poster/video and owns the three-line brand outside the header", () => {
+function renderHome(products = load("src/data/products.ts").products) {
     const { ImmersivePage } = load("src/components/layout/ImmersivePage.tsx", { "@/lib/native-motion": {} });
     const { HeroVideo } = load("src/components/sections/home-page/HeroVideo.tsx");
     const editorial = load("src/app/ve-chung-toi/EditorialHero.tsx", {
@@ -90,16 +91,29 @@ test("home keeps its poster/video and owns the three-line brand outside the head
         "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
     });
     const opening = load("src/app/HomeOpeningSections.tsx", { "./ve-chung-toi/EditorialHero": editorial });
+    const experience = load("src/components/experience/CoffeeBagExperience.tsx", {
+        "./CoffeeParallaxScene": { CoffeeParallaxScene: () => null },
+    });
+    const featured = load("src/components/sections/home-page/FeaturedProductsSection.tsx", {
+        "@/data/products": { products },
+        "@/lib/commerce": { formatListingPrice: value => `${value} vnđ` },
+        "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
+    });
     const { default: HomePage } = load("src/app/page.tsx", {
         "@/components/layout/ImmersivePage": { ImmersivePage },
-        "@/components/experience/CoffeeBagExperience": { CoffeeBagExperience: () => React.createElement("section", { "data-coffee-experience": true }) },
+        "@/components/experience/CoffeeBagExperience": experience,
+        "@/components/sections/home-page/BenefitsSection": load("src/components/sections/home-page/BenefitsSection.tsx"),
         "@/components/sections/home-page/CoffeeOriginSection": { CoffeeOriginSection: () => React.createElement("section", { "data-coffee-origin": true }) },
         "@/components/sections/home-page/ProcessGallerySection": { ProcessGallerySection: () => React.createElement("section", { "data-process-gallery": true }) },
-        "@/components/sections/home-page": { HeroVideo, FeaturedProductsSection: () => React.createElement("section", { id: "product-title" }) },
+        "@/components/sections/home-page": { HeroVideo, ...featured },
         "@/lib/metadata": { createMetadata: () => ({}) },
         "./HomeOpeningSections": opening,
     });
-    const html = renderToStaticMarkup(React.createElement(HomePage));
+    return renderToStaticMarkup(React.createElement(HomePage));
+}
+
+test("home keeps its poster/video and owns the three-line brand outside the header", () => {
+    const html = renderHome();
     assert(html.includes('data-hero-media="true"'));
     assert(html.includes('poster="/images/coffee/coffee-cherry-sorting-hero-poster.webp"'));
     assert(!html.includes(".mp4"));
@@ -107,9 +121,8 @@ test("home keeps its poster/video and owns the three-line brand outside the head
     assert(!html.includes("heroTitle"));
     assert(html.includes('class="heroContent relative z-10"'));
     assert(html.includes('class="media extendedMedia pointer-events-none z-0 bg-neutral-950"'));
-    assert(!html.includes("data-home-benefits"));
     assert(!html.includes("data-coffee-origin"));
-    assert.match(html, /data-hero="[\s\S]*id="about-everyday-title"[\s\S]*?<\/section><div class="ornamentRule">[\s\S]*?data-brand-mark="true"[\s\S]*?data-section-text-split[\s\S]*?data-section-four-images[\s\S]*?data-process-gallery/);
+    assert.match(html, /data-hero="[\s\S]*data-home-benefits="[\s\S]*id="about-everyday-title"[\s\S]*?<\/section><div class="ornamentRule">[\s\S]*?data-brand-mark="true"[\s\S]*?data-section-text-split[\s\S]*?data-section-four-images[\s\S]*?data-process-gallery/);
     const gallery = html.match(/<section data-section-four-images[\s\S]*?<\/section>/)?.[0] ?? "";
     assert(gallery.includes("data-image-reveal-sequence"));
     assert.equal((gallery.match(/<figure\b/g) ?? []).length, 4);
@@ -121,6 +134,17 @@ test("home keeps its poster/video and owns the three-line brand outside the head
     const hero = html.match(/<section data-hero="true"[\s\S]*?<\/section>/)?.[0] ?? "";
     assert.equal((hero.match(/data-brand-line="true"/g) ?? []).length, 3);
     assert.match(html, /<h1[^>]*>Chậm một chút, đậm một ngày\.<\/h1>/);
+});
+
+test("home combines the coffee experience, four products and one catalog link in a single section", () => {
+    const products = load("src/data/products.ts").products;
+    const html = renderHome([...products, { ...products[0], slug: "extra-product" }]);
+    const section = html.match(/<section[^>]*aria-labelledby="product-title"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
+    assert.match(section, /data-coffee-experience[\s\S]*id="product-title"[\s\S]*Thân em vừa trắng lại vừa tròn/);
+    assert.equal((section.match(/<article\b/g) ?? []).length, 4);
+    assert.equal((section.match(/href="\/san-pham\/?"/g) ?? []).length, 1);
+    assert.match(section.slice(section.lastIndexOf("</article>")), /href="\/san-pham\/?"/);
+    assert.doesNotMatch(html, /Bầu ơi thương lấy bí cùng|khác giống|chung một giàn|extra-product/);
 });
 
 test("catalog and featured products assign a distinct reveal step to each complete card", () => {
@@ -150,7 +174,7 @@ test("catalog and featured products assign a distinct reveal step to each comple
 
 test("benefits use a plain heading, empty icon slots and a native dismissible popover", () => {
     const { BenefitsSection } = load("src/components/sections/home-page/BenefitsSection.tsx", {
-        "@/lib/commerce": { formatPrice: value => `${value} ₫`, FREE_SHIPPING_THRESHOLD: 700000 },
+        "@/lib/commerce": { withFreeShippingAmount: text => text.replaceAll("{free_shipping}", "700000 ₫") },
     });
     const html = renderToStaticMarkup(React.createElement(BenefitsSection));
     const heading = html.match(/<h2 id="home-benefits-title"[^>]*>[^<]*<\/h2>/)?.[0];
@@ -173,24 +197,29 @@ test("only the home header starts transparent over its hero in the server HTML",
     }
 });
 
-test("footer mark, legal text and contact controls have reveals without hiding server HTML", () => {
-    const { Button } = load("src/components/ui/Button.tsx");
-    const { ContactForm } = load("src/components/ui/ContactForm.tsx", {
-        "@/components/ui/Button": { Button },
-    }, { process: { env: {} } });
+test("footer groups primary links and the public page index above its contact and image links", () => {
     const { SiteFooter } = load("src/components/layout/SiteFooter.tsx", {
-        "@/components/ui/ContactForm": { ContactForm },
-        "@/lib/native-motion": {},
+        "@/components/ui/LinkMarker": load("src/components/ui/LinkMarker.tsx"),
+        "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
+        "@/lib/site-config": { siteConfig: JSON.parse(readFileSync("src/data/db.json", "utf8")) },
     });
     const html = renderToStaticMarkup(React.createElement(SiteFooter));
-    assert.match(html, /<svg[^>]*data-reveal="block"[^>]*aria-label="Là Vườn Coffee"/);
-    assert(html.includes("Là Vườn Coffee"));
-    assert(html.includes('href="https://zalo.me/0356597539"'));
-    assert.match(html, /data-reveal="words">All Rights Reserved<\/span>/);
-    assert.match(html, /data-reveal="words">Credits<\/span>/);
-    assert.match(html, /<input data-reveal="lines"[^>]*name="contactInfo"/);
-    assert.match(html, /<button[^>]*data-reveal="lines"[^>]*>gửi<\/button>/);
-    assert.match(html, /<p data-reveal="lines"[^>]*>Kênh gửi tư vấn/);
+    const [footer, coffee] = html.split("</footer>");
+    assert.doesNotMatch(footer, /lavuon-wordmark/);
+    const footerLinks = title => {
+        const nav = footer.match(new RegExp(`<nav aria-labelledby="${title}"[\\s\\S]*?<\\/nav>`))?.[0] ?? "";
+        return [...nav.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
+    };
+    const primary = ["/ve-chung-toi/", "/cau-chuyen/", "/san-pham/", "/cung-cap/"];
+    assert.deepEqual(footerLinks("footer-explore-title"), primary);
+    assert.deepEqual(footerLinks("footer-menu-title"), ["/", ...primary, "/faq/", "/lien-he/"]);
+    assert.match(footer, /© Là Vườn Coffee/);
+    assert.doesNotMatch(footer, /Chậm một chút, đậm một ngày/);
+    assert.match(footer, /<address>[\s\S]*Lorem ipsum[\s\S]*href="https:\/\/zalo\.me\/0356597539"[\s\S]*lorem@example\.com[\s\S]*<\/address>/);
+    assert.doesNotMatch(footer, /<form\b|Cần tư vấn/);
+    assert.match(coffee, /data-footer-coffee-media/);
+    assert.deepEqual([...coffee.matchAll(/<a[^>]*href="([^"]+)"/g)].map(([, href]) => href), ["/san-pham/", "/cung-cap/"]);
+    assert.equal((coffee.match(/<svg aria-hidden="true"[^>]*><path d="M0 0h10v10Z"/g) ?? []).length, 2);
     assert(!html.includes("data-reveal-pending"));
 });
 

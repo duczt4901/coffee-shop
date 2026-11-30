@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import { database } from "@/lib/database";
-import { pageSeo } from "@/data/page-content";
+import { defaultShareImage, pageSeo } from "@/data/page-content";
 
 export function createMetadata({
   title = database.site.title,
   description = database.site.description,
   path = "/",
+  image,
 }: {
   title?: string;
   description?: string;
   path?: string;
+  image?: string;
 } = {}): Metadata {
   const canonical = new URL(path, database.site.url).toString();
   const seo = pageSeo[path];
   title = seo?.title || title;
   description = seo?.description || description;
+  const shareImage = image || seo?.image || defaultShareImage;
+  const images = shareImage ? [new URL(shareImage, database.site.url).toString()] : undefined;
 
   return {
     title,
@@ -31,13 +35,13 @@ export function createMetadata({
       siteName: database.site.name,
       title: seo?.ogTitle || title,
       description: seo?.ogDescription || description,
-      // TODO: Thêm Open Graph image sau khi có nhận diện thương hiệu.
+      images,
     },
     twitter: {
-      card: "summary",
+      card: images ? "summary_large_image" : "summary",
       title: seo?.twitterTitle || title,
       description: seo?.twitterDescription || description,
-      // TODO: Thêm Twitter image sau khi có nhận diện thương hiệu.
+      images,
     },
   };
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -6,7 +7,7 @@ import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { SkeletonHtml } from "@/components/ui/SkeletonHtml";
 import { database } from "@/lib/database";
 import { createMetadata } from "@/lib/metadata";
-import { blogCategoryPath, blogPostPath, getWordPressBlog } from "@/lib/wordpress-blog";
+import { blogCategoryPath, blogPostPath, getWordPressBlog, getWordPressFeaturedMedia } from "@/lib/wordpress-blog";
 import { sanitizeWordPressHtml, wordPressText } from "@/lib/wordpress-content";
 import styles from "./page.module.css";
 
@@ -33,10 +34,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { post, category } = await resolvePage(params);
     const title = post ? wordPressText(post.title.rendered) : category ? wordPressText(category.name) : "Bài viết";
     const description = post ? wordPressText(post.excerpt.rendered) : category ? wordPressText(category.description) : "Những bài viết từ Là Vườn Coffee.";
+    const featured = post && await getWordPressFeaturedMedia(post.featured_media);
     const metadata = createMetadata({
         title: `${title} | ${database.site.name}`,
         description: description || database.site.description,
         path: post ? blogPostPath(post.slug) : category ? blogCategoryPath(category.slug) : "/bai-viet/",
+        image: featured?.src,
     });
     if (post) metadata.openGraph = { ...metadata.openGraph, type: "article" };
     return metadata;
@@ -46,6 +49,7 @@ export default async function BlogPage({ params }: Props) {
     const { posts, categories, post, category } = await resolvePage(params);
     const title = post ? wordPressText(post.title.rendered) : category ? wordPressText(category.name) : "Bài viết";
     const visiblePosts = category ? posts.filter((post) => post.categories.includes(category.id)) : posts;
+    const featured = post && await getWordPressFeaturedMedia(post.featured_media);
 
     return (
         <article className={styles.page}>
@@ -67,6 +71,7 @@ export default async function BlogPage({ params }: Props) {
                 </EditorialReveal>
                 {post ? (
                     <>
+                        {featured && <Image src={featured.src} alt={featured.alt} width={featured.width} height={featured.height} unoptimized sizes="(min-width: 768px) 720px, 100vw" className="mb-8 h-auto w-full" />}
                         <SkeletonHtml className={styles.body} html={sanitizeWordPressHtml(post.content.rendered)} />
                         <p className={styles.links}>
                             <Link href="/bai-viet/">Tất cả bài viết</Link>

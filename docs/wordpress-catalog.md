@@ -45,7 +45,7 @@ Hiện hỗ trợ **Simple product** công khai, không đặt mật khẩu, gi�
 | Giá | Giá hiện tại của Store API, gồm giá sale đang có hiệu lực tại lúc build |
 | Tagline | Mô tả ngắn |
 | Câu chuyện | Mô tả chính, chuyển sang text sạch |
-| Ảnh | Ảnh sản phẩm đầu tiên, mirror về Cloudflare |
+| Ảnh | Ảnh sản phẩm chính và bộ ảnh từ WooCommerce, kèm alt đã lưu trong Media Library. Ảnh được lưu cùng bản build. |
 | Khối lượng | Thuộc tính `Khối lượng` |
 | Xuất xứ | Thuộc tính `Xuất xứ` |
 | Sơ chế | Thuộc tính `Sơ chế` |

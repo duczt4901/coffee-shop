@@ -218,28 +218,28 @@ try {
                     await at(holdSample); assert.equal(await mapMatrix(), initial);
                 }
 
-                const footerTop = await page.locator('[data-footer-reveal]').evaluate(el => el.getBoundingClientRect().top + scrollY);
-                await at(footerTop - viewport.height * .6);
-                await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-site-footer]')).transform !== 'none');
-                const middle = await page.locator('[data-site-footer]').evaluate(el => ({ travel: new DOMMatrixReadOnly(getComputedStyle(el).transform).m42, height: el.getBoundingClientRect().height }));
-                assert(middle.travel < -1 && middle.travel > -middle.height * .5);
+                const coffeeTop = await page.locator('[data-footer-coffee]').evaluate(el => el.getBoundingClientRect().top + scrollY);
+                const backdrop = page.locator('[data-footer-coffee-media]');
+                const footer = page.locator('[data-site-footer]');
+                await at(coffeeTop - viewport.height * .6);
+                await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-footer-coffee-media]')).transform !== 'none');
+                const middle = await backdrop.evaluate(el => ({ travel: new DOMMatrixReadOnly(getComputedStyle(el).transform).m42, height: el.getBoundingClientRect().height }));
+                assert(middle.travel < -1);
+                assert.equal(await footer.evaluate(el => getComputedStyle(el).transform), 'none');
                 await at(Number.MAX_SAFE_INTEGER);
                 await capture(page, `${label}-footer`);
-                const footer = await page.locator('[data-site-footer]').evaluate(el => ({ travel: new DOMMatrixReadOnly(getComputedStyle(el).transform).m42, height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width }));
-                assert(Math.abs(footer.travel) < 1, 'short mobile footer must fully settle at the document end');
+                const travel = await backdrop.evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42);
+                const footerBounds = await footer.boundingBox();
+                assert(Math.abs(travel) < 1, 'The backdrop must fully settle at the document end');
                 assert.equal((await measure(page)).overflow, 0);
                 if (label !== 'desktop') {
-                    if (label === 'mobile') assert(footer.height < viewport.height);
-                    await page.locator('[data-site-footer]').screenshot({ path: path.join(evidence, `${label}-footer-detail.png`) });
+                    await footer.screenshot({ path: path.join(evidence, `${label}-footer-detail.png`) });
                 }
-                await page.locator('[data-site-footer] a').first().focus();
-                assert.equal(await page.locator('[data-site-footer]').evaluate(el => getComputedStyle(el).transform), 'none');
-                await page.evaluate(() => document.activeElement.blur());
                 await page.emulateMedia({ reducedMotion: 'reduce' }); await settle(page);
-                assert.equal(await page.locator('[data-site-footer]').evaluate(el => getComputedStyle(el).transform), 'none');
+                assert.equal(await backdrop.evaluate(el => getComputedStyle(el).transform), 'none');
                 await at(300); assert.equal(await heroOffset(), 0);
                 await context.close();
-                return { viewport, heroTravel, mapHold, gap, footer, middle };
+                return { viewport, heroTravel, mapHold, gap, footer: { ...footerBounds, travel }, middle };
             });
         }
     } else if (phase.endsWith('curtain-probe')) {
@@ -454,13 +454,17 @@ try {
         await page.evaluate(() => { const e = document.querySelector('[data-image-reveal]'); scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight * .5); });
         await page.waitForLoadState('networkidle'); await settle(page);
         const images = await page.locator('[data-image-reveal-layer]').evaluateAll(elements => elements.map(e => getComputedStyle(e).transform));
-        await page.evaluate(() => { const e = document.querySelector('[data-footer-reveal]'); scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight * .5); }); await page.waitForLoadState('networkidle'); await settle(page);
-        const footer = await page.locator('[data-site-footer]').evaluate(e => getComputedStyle(e).transform);
+        const coffee = page.locator('[data-footer-coffee]');
+        const hasCoffee = await coffee.count() > 0;
+        const area = hasCoffee ? coffee : page.locator('[data-footer-reveal]');
+        const backdrop = page.locator(hasCoffee ? '[data-footer-coffee-media]' : '[data-site-footer]');
+        await area.evaluate(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight * .5)); await page.waitForLoadState('networkidle'); await settle(page);
+        const footer = await backdrop.evaluate(e => getComputedStyle(e).transform);
         await capture(page, 'reduced-footer');
         await page.emulateMedia({ reducedMotion: 'no-preference' }); await settle(page);
-        const footerWithMotion = await page.locator('[data-site-footer]').evaluate(e => getComputedStyle(e).transform);
+        const footerWithMotion = await backdrop.evaluate(e => getComputedStyle(e).transform);
         await page.emulateMedia({ reducedMotion: 'reduce' }); await settle(page);
-        const footerAfterToggle = await page.locator('[data-site-footer]').evaluate(e => getComputedStyle(e).transform);
+        const footerAfterToggle = await backdrop.evaluate(e => getComputedStyle(e).transform);
         const result = { images, footer, footerWithMotion, footerAfterToggle, videoPaused: await page.locator('video').evaluate(e => e.paused) };
         if (phase !== 'baseline') { assert(images.every(value => value === 'none'), 'Reduced motion image transform must be none'); assert.equal(footer, 'none'); }
         if (phase !== 'baseline') { assert.notEqual(footerWithMotion, 'none', 'Normal footer parallax must remain'); assert.equal(footerAfterToggle, 'none', 'Changing preference must clear transform'); }

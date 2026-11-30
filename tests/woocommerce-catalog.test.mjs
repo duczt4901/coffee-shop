@@ -25,6 +25,8 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     const root = await workspace(t);
     const unavailable = { ...clone(), id: 19, slug: "het-hang", is_in_stock: false };
     const expensive = { ...clone(), id: 21, slug: "vuot-gioi-han", prices: { ...fixture.prices, price: String(Number.MAX_SAFE_INTEGER) } };
+    const withGallery = { ...clone(), images: [{ ...fixture.images[0], alt: "Mặt trước" }, { src: "https://cms.example/gallery.webp", alt: "Mặt sau &amp; nhãn" }] };
+    const galleryImage = await readFile(new URL("../public/images/products/trung-toan-arabica-200g.webp", import.meta.url));
     const hits = [];
     const result = await generateProducts({ root, baseUrl: "https://cms.example/index.php/wp-json/", fetch: async (input, init) => {
         const url = new URL(String(input));
@@ -32,9 +34,10 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
         assert.equal(init.redirect, "error");
         assert(!init.headers.Authorization);
         if (url.pathname === "/coffee.webp") return new Response(image, { headers: { "Content-Type": "image/webp" } });
+        if (url.pathname === "/gallery.webp") return new Response(galleryImage, { headers: { "Content-Type": "image/webp" } });
         assert.equal(url.pathname, "/index.php/wp-json/wc/store/v1/products");
         assert.equal(url.searchParams.get("orderby"), "menu_order");
-        return page(url.searchParams.get("page") === "2" ? [unavailable, expensive] : [fixture], 3, 2);
+        return page(url.searchParams.get("page") === "2" ? [unavailable, expensive] : [withGallery], 3, 2);
     } });
     assert.equal(hits.filter(hit => hit.includes("/wc/store/")).length, 2);
     assert.equal(result[0].tagline, "Đậm & thơm.");
@@ -45,6 +48,9 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     assert.equal(result[0].priceVnd, 123000);
     assert.equal(result[1].available, false);
     assert.deepEqual(await readFile(new URL(`public${result[0].image}`, root)), image);
+    assert.equal(result[0].imageAlt, "Mặt trước");
+    assert.equal(result[0].gallery[0].alt, "Mặt sau & nhãn");
+    assert.deepEqual(await readFile(new URL(`public${result[0].gallery[0].src}`, root)), galleryImage);
     const generated = await readFile(new URL("src/data/products.ts", root), "utf8");
     assert(!generated.includes("cms.example") && !generated.includes("wc/store/") && !generated.includes("UNSAFE_CATALOG_SCRIPT"));
     const products = typeScriptModuleURL(new URL("src/data/products.ts", root));

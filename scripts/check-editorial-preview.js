@@ -16,6 +16,7 @@ function collectEditorialSnapshot(options = {}) {
         reducedMotion: !!options.reducedMotion,
         revealTargets: document.querySelectorAll("main [data-reveal]").length,
         horizontalOverflow: document.documentElement.scrollWidth - innerWidth,
+        pageBackground: getComputedStyle(document.documentElement).backgroundColor,
         footer: getComputedStyle(document.querySelector("[data-site-footer]")).backgroundColor,
         footerWrapper: getComputedStyle(document.querySelector("[data-footer-reveal]")).backgroundColor,
         masks: masks.length,
@@ -69,7 +70,7 @@ if (require.main === module) {
         const label = `${result.path} ${result.width}×${result.height}`;
         assert(result.horizontalOverflow <= 1, `${label}: horizontal overflow`);
         if (result.revealTargets !== undefined) assert(result.revealTargets > 0, `${label}: missing page reveals`);
-        assert.equal(result.footer, "rgb(237, 232, 221)", `${label}: footer color`);
+        assert.equal(result.footer, result.pageBackground, `${label}: footer matches the site background`);
         assert.equal(result.footerWrapper, result.footer, `${label}: wrapper color`);
         assert.equal(result.invalidMasks + result.invalidWords, 0, `${label}: invalid text boxes`);
         assert.equal(result.splitProductDetails, 0, `${label}: product details should remain unsplit`);

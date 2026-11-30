@@ -57,7 +57,7 @@ const wooProductSchema = z.object({
         currency_code: z.literal("VND"),
         currency_minor_unit: z.literal(0),
     }),
-    images: z.array(z.object({ src: z.url() })).min(1),
+    images: z.array(z.object({ src: z.url(), alt: z.string().optional() })).min(1),
     categories: z.array(z.object({ name: z.string() })).min(1),
     attributes: z.array(z.object({ name: z.string(), terms: z.array(z.object({ name: z.string() })) })),
     is_in_stock: z.boolean(),
@@ -173,8 +173,9 @@ export function createWordPressClient(options: { baseUrl?: string; timeoutMs?: n
     }
 
     return {
-        getPage(pageId: number) {
-            return request(`wp/v2/pages/${positiveId(pageId)}`, contentPageSchema).then(({ data }) => data);
+        getPage(pageId: number, { seo = true } = {}) {
+            const schema = seo ? contentPageSchema : contentPageSchema.partial({ yoast_head_json: true });
+            return request(`wp/v2/pages/${positiveId(pageId)}`, schema).then(({ data }) => data);
         },
         getProducts(input: Pagination = {}) {
             return list("wc/store/v1/products", wooProductSchema, { ...pagination(input), orderby: "menu_order", order: "asc", catalog_visibility: "visible" });

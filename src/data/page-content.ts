@@ -37,7 +37,32 @@ export const homeContent = {
     "slides_title_1": "Từ VƯỜN",
     "slides_title_2": "và THU HÁI",
     "slides_title_3": "đến PHƠI SẤY",
-    "hero_slogan": "Chậm một chút, đậm một ngày."
+    "hero_slogan": "Chậm một chút, đậm một ngày.",
+    "home_benefits_label": "Quyền lợi khi mua trực tiếp:",
+    "home_benefits_details": "Quyền lợi khi mua trực tiếp",
+    "home_benefits_close": "Đóng",
+    "home_journey_title": "Hương vị bắt đầu ở vườn.",
+    "home_journey_intro": "Từ mùa hái ở Lâm Đồng đến lúc nước chạm vào cà phê, mỗi công đoạn đều góp phần tạo nên vị trong tách. Cùng theo dấu hạt qua vườn, giàn phơi và mẻ rang.",
+    "home_journey_cta": "Xem hành trình của hạt",
+    "home_journey_gallery": "Hành trình cà phê từ vườn đến tách",
+    "home_benefit_1_title": "Cà phê từ Lâm Đồng",
+    "home_benefit_1_description": "Các dòng Robusta và Arabica có thông tin xuất xứ, sơ chế và mức rang ngay trên trang sản phẩm.",
+    "home_benefit_2_title": "Miễn phí giao hàng từ {free_shipping}",
+    "home_benefit_2_description": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+    "home_benefit_3_title": "Thanh toán khi nhận hàng",
+    "home_benefit_3_description": "Đặt hàng COD, không cần thanh toán trước. Cửa hàng liên hệ xác nhận thông tin trước khi giao.",
+    "home_journey_1_title": "Vườn Lâm Đồng",
+    "home_journey_1_first": "Trong đầm gì đẹp bằng sen",
+    "home_journey_1_second": "Lá xanh, bông trắng lại chen nhị vàng.",
+    "home_journey_2_title": "Mùa thu hái",
+    "home_journey_2_first": "Rủ nhau đi cấy đi cày",
+    "home_journey_2_second": "Bây giờ khó nhọc, có ngày phong lưu.",
+    "home_journey_3_title": "Phơi dưới nắng",
+    "home_journey_3_first": "Ai ơi bưng bát cơm đầy",
+    "home_journey_3_second": "Dẻo thơm một hạt, đắng cay muôn phần.",
+    "home_journey_4_title": "Những tách cà phê",
+    "home_journey_4_first": "Nhiễu điều phủ lấy giá gương",
+    "home_journey_4_second": "Người trong một nước phải thương nhau cùng."
 };
 
 export const aboutContent = {
@@ -178,7 +203,7 @@ export const faqContent = {
     "faq_question_answer_23": "Tôi có thể đặt cà phê bằng cách nào?",
     "faq_question_answer_24": "Chọn cà phê, khối lượng và số lượng trên trang Sản phẩm, rồi dùng nút Liên hệ Zalo trong giỏ hàng để trao đổi với Là Vườn Coffee qua số 0356597539. Website hiện không nhận thanh toán trực tiếp.",
     "faq_question_answer_25": "Phí giao hàng được tính như thế nào?",
-    "faq_question_answer_26": "Đơn từ 500.000đ được miễn phí giao hàng. Với đơn dưới mức này, vui lòng liên hệ Zalo để được xác nhận phí trước khi gửi hàng.",
+    "faq_question_answer_26": "Đơn từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, vui lòng liên hệ Zalo để được xác nhận phí trước khi gửi hàng.",
     "faq_question_answer_27": "Tôi có thể thay đổi thông tin đơn hàng không?",
     "faq_question_answer_28": "Hãy liên hệ sớm và cung cấp thông tin đơn hàng cùng nội dung cần thay đổi. Chúng tôi sẽ kiểm tra tình trạng xử lý và phản hồi phương án phù hợp.",
     "faq_question_answer_29": "Tôi cần làm gì nếu sản phẩm nhận được có vấn đề?",
@@ -196,7 +221,77 @@ export const faqContent = {
     "faq_reveallink_1": "Trò chuyện với chúng tôi"
 };
 
-export const pageSeo: Record<string, {title?: string; description?: string; ogTitle?: string; ogDescription?: string; twitterTitle?: string; twitterDescription?: string}> = {
+export const siteContent = {
+    "site_name": "Là Vườn Coffee",
+    "site_short_name": "Là Vườn",
+    "site_title": "Là Vườn Coffee",
+    "site_description": "Website chính thức của Là Vườn Coffee.",
+    "site_nav_order": [
+        "about",
+        "story",
+        "products",
+        "wholesale"
+    ],
+    "site_nav_home": "Trang chủ",
+    "site_nav_about": "Về chúng tôi",
+    "site_nav_story": "Câu chuyện",
+    "site_nav_products": "Sản phẩm",
+    "site_nav_wholesale": "Hợp tác bán sỉ",
+    "site_nav_faq": "Câu hỏi thường gặp",
+    "site_nav_faq_short": "FAQ",
+    "site_nav_contact": "Liên hệ",
+    "site_drawer_products": "Tất cả sản phẩm",
+    "site_drawer_cart": "Giỏ hàng",
+    "site_drawer_contact": "Gửi lời nhắn",
+    "site_drawer_zalo": "Liên hệ Zalo ↗",
+    "site_phone": "0356597539",
+    "site_zalo_url": "",
+    "site_address_1": "Lorem Ipsum — Dolor Sit Amet",
+    "site_address_2": "123 Lorem Ipsum",
+    "site_address_3": "Consectetur Adipiscing Elit",
+    "site_email": "lorem@example.com",
+    "site_footer_explore": "Khám phá",
+    "site_footer_navigation": "Điều hướng",
+    "site_footer_contact": "Liên hệ",
+    "site_footer_copyright": "Là Vườn Coffee",
+    "site_footer_cta_products": "Sản phẩm",
+    "site_footer_cta_wholesale": "Hợp tác bán sỉ"
+};
+
+export const wholesaleContent = {
+    "wholesale_eyebrow": "Hợp tác bán sỉ cùng Là Vườn",
+    "wholesale_title_1": "Cà phê rang mộc",
+    "wholesale_title_2": "cho quán",
+    "wholesale_catalogue_cta": "Xem bảng giá sỉ",
+    "wholesale_quote_cta": "Nhận báo giá",
+    "wholesale_catalogue_title": "Catalogue và bảng giá sỉ",
+    "wholesale_catalogue_quote": "Báo giá theo sản lượng",
+    "wholesale_process_title": "Quy trình hợp tác",
+    "wholesale_faq_title": "Câu hỏi thường gặp",
+    "wholesale_faq_selection": [
+        "q31",
+        "q3",
+        "q9",
+        "q11"
+    ],
+    "wholesale_contact_title": "Tìm hạt phù hợp cho quán",
+    "wholesale_contact_intro": "Cho Vườn biết quán đang pha gì và dùng khoảng bao nhiêu kg mỗi tháng.",
+    "wholesale_contact_cta": "Nhận báo giá sỉ",
+    "wholesale_contact_zalo": "Nhắn Zalo",
+    "wholesale_step_1_title": "Gửi nhu cầu",
+    "wholesale_step_1_description": "Chia sẻ menu, thiết bị pha và số kg dự kiến mỗi tháng.",
+    "wholesale_step_2_title": "Chọn dòng hạt",
+    "wholesale_step_2_description": "Cùng Là Vườn tìm dòng hạt phù hợp với gu vị và cách pha tại quán.",
+    "wholesale_step_3_title": "Trao đổi về mẫu thử",
+    "wholesale_step_3_description": "Nếu có mẫu phù hợp, thử ngay với công thức và thiết bị của quán.",
+    "wholesale_step_4_title": "Chốt giá và lịch giao",
+    "wholesale_step_4_description": "Thống nhất mức giá theo sản lượng và thời điểm nhận hàng."
+};
+
+export const siteSettingsConfigured = true;
+export const defaultShareImage = "";
+
+export const pageSeo: Record<string, {title?: string; description?: string; ogTitle?: string; ogDescription?: string; twitterTitle?: string; twitterDescription?: string; image?: string}> = {
     "/": {
         "title": "Là Vườn Coffee",
         "description": "Website chính thức của Là Vườn Coffee.",
@@ -232,5 +327,9 @@ export const pageSeo: Record<string, {title?: string; description?: string; ogTi
         "description": "Giải đáp về cà phê, cách pha, bảo quản và đặt hàng tại Là Vườn Coffee.",
         "ogTitle": "Câu hỏi thường gặp | Là Vườn Coffee",
         "ogDescription": "Giải đáp về cà phê, cách pha, bảo quản và đặt hàng tại Là Vườn Coffee."
+    },
+    "/cung-cap/": {
+        "title": "Hợp tác bán sỉ - Là Vườn Coffee",
+        "ogTitle": "Hợp tác bán sỉ - Là Vườn Coffee"
     }
 };

@@ -1,108 +1,101 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLayoutEffect, useRef } from "react";
+import { LinkMarker } from "@/components/ui/LinkMarker";
+import { SkeletonImage } from "@/components/ui/SkeletonImage";
+import { CONTACT_ADDRESS, CONTACT_EMAIL, ZALO_PHONE, ZALO_URL } from "@/data/contact";
+import { siteContent as content } from "@/data/page-content";
+import { siteImages } from "@/data/page-images";
 import { enhanceWhenVisible } from "@/lib/enhance-when-visible";
-import { ContactForm } from "@/components/ui/ContactForm";
-import { ZALO_PHONE, ZALO_URL } from "@/data/contact";
+import { siteConfig } from "@/lib/site-config";
 import styles from "./SiteFooter.module.css";
-import { EditorialReveal, RevealLine, RevealLink } from "@/components/ui/EditorialReveal";
+
+const primaryLinks = siteConfig.header.headerItems;
+const siteLinks = [
+    { href: siteConfig.header.href, ariaLabel: content.site_nav_home },
+    ...primaryLinks,
+    { href: "/faq/", ariaLabel: content.site_nav_faq },
+    { href: "/lien-he/", ariaLabel: content.site_nav_contact },
+];
+
+const coffeeLinks = [
+    { href: "/san-pham/", label: content.site_footer_cta_products },
+    { href: "/cung-cap/", label: content.site_footer_cta_wholesale },
+];
 
 export function SiteFooter() {
-    const debossId = useId();
-    const wrapperRef = useRef<HTMLDivElement>(null);
+    const coffeeRef = useRef<HTMLElement>(null);
     const pathname = usePathname();
 
     useLayoutEffect(() => {
-        const wrapper = wrapperRef.current;
-        if (!wrapper) return;
-        return enhanceWhenVisible(wrapper, () => import("./footer-parallax-runtime").then(module => module.setupFooterParallax));
+        const coffee = coffeeRef.current;
+        if (!coffee) return;
+        return enhanceWhenVisible(coffee, () => import("./footer-parallax-runtime").then(module => module.setupFooterParallax));
     }, [pathname]);
 
     return (
-        <div ref={wrapperRef} data-footer-reveal className={`${styles.revealBoundary} relative overflow-clip bg-[#ede8dd]`}>
-            <footer
-                data-site-footer
-                className={`${styles.footer} relative flex flex-col justify-between gap-12 border-t-2 border-transparent bg-[#ede8dd] px-page pt-24 pb-12 text-foreground md:gap-16 md:pt-12`}
-            >
-                <RevealLine thickness={2} className="text-foreground/10" />
-                <div className={`${styles.contactRow} flex flex-col items-start justify-between gap-12 md:flex-row md:gap-10`}>
-                    <ContactForm />
+        <>
+            <div data-footer-reveal className={styles.revealBoundary}>
+                <footer data-site-footer className={styles.footer}>
+                    <div className={styles.columns}>
+                        <nav aria-labelledby="footer-explore-title" className={styles.explore}>
+                            <h2 id="footer-explore-title" className={styles.heading}>{content.site_footer_explore}</h2>
+                            <ul>
+                                {primaryLinks.map(({ href, ariaLabel }) => (
+                                    <li key={href}>
+                                        <Link href={href} aria-current={pathname === href ? "page" : undefined}>{ariaLabel}</Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
 
-                    <nav aria-label="Kết nối với Là Vườn" className={`${styles.connections} flex w-full min-w-0 flex-col gap-6 text-sm text-foreground md:w-60 md:shrink-0`}>
-                        <RevealLink href={ZALO_URL} variant="border" step={0}>
-                            Zalo · {ZALO_PHONE}
-                        </RevealLink>
-                        <RevealLink href="#" variant="border" step={1}>
-                            Facebook · ABC
-                        </RevealLink>
-                        <RevealLink href="#" variant="border" step={2}>
-                            Email · mail@email.com
-                        </RevealLink>
-                    </nav>
-                </div>
+                        <nav aria-labelledby="footer-menu-title" className={styles.menu}>
+                            <h2 id="footer-menu-title" className={styles.heading}>{content.site_footer_navigation}</h2>
+                            <ul>
+                                {siteLinks.map(({ href, ariaLabel }) => (
+                                    <li key={href}>
+                                        <Link href={href} aria-current={pathname === href ? "page" : undefined}>{ariaLabel}</Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
 
-                <EditorialReveal>
-                    <svg data-reveal="block" data-reveal-title className={styles.pressedMark} viewBox="0 0 1200 240" role="img" aria-label="Là Vườn Coffee" focusable="false">
-                        <defs>
-                            <filter id={debossId} x="-2%" y="-6%" width="104%" height="112%" colorInterpolationFilters="sRGB">
-                                <feOffset in="SourceAlpha" dy="1.2" result="down" />
-                                <feGaussianBlur in="down" stdDeviation="0.65" result="downSoft" />
-                                <feComposite in="SourceAlpha" in2="downSoft" operator="out" result="topEdge" />
-                                <feFlood floodColor="#000" floodOpacity="0.22" result="shade" />
-                                <feComposite in="shade" in2="topEdge" operator="in" result="innerShade" />
-                                <feOffset in="SourceAlpha" dy="-0.65" result="up" />
-                                <feGaussianBlur in="up" stdDeviation="0.35" result="upSoft" />
-                                <feComposite in="SourceAlpha" in2="upSoft" operator="out" result="bottomEdge" />
-                                <feFlood floodColor="#fff" floodOpacity="0.55" result="light" />
-                                <feComposite in="light" in2="bottomEdge" operator="in" result="innerLight" />
-                                <feOffset in="SourceAlpha" dy="0.6" result="lipDown" />
-                                <feComposite in="lipDown" in2="SourceAlpha" operator="out" result="lipEdge" />
-                                <feFlood floodColor="#fff" floodOpacity="0.9" result="lipLight" />
-                                <feComposite in="lipLight" in2="lipEdge" operator="in" result="lip" />
-                                <feMerge>
-                                    <feMergeNode in="lip" />
-                                    <feMergeNode in="SourceGraphic" />
-                                    <feMergeNode in="innerShade" />
-                                    <feMergeNode in="innerLight" />
-                                </feMerge>
-                            </filter>
-                        </defs>
-                        <text x="12" y="50%" dominantBaseline="central" textLength="1176" lengthAdjust="spacing" filter={`url(#${debossId})`}>
-                            Là Vườn Coffee
-                        </text>
-                    </svg>
-                </EditorialReveal>
-
-                <div className={`${styles.footerBottom} flex flex-col gap-8 text-sm text-foreground/60 md:flex-row md:flex-wrap md:items-end md:justify-between`}>
-                    <div className={`${styles.footerLinks} flex flex-wrap items-center justify-start gap-x-6 gap-y-3 md:gap-x-10`}>
-                        <RevealLink href="/ve-chung-toi/" variant="border" step={0}>
-                            Về chúng tôi
-                        </RevealLink>
-                        <RevealLink href="/san-pham/" variant="border" step={1}>
-                            Tất cả sản phẩm
-                        </RevealLink>
-                        <RevealLink href="/faq/" variant="border" step={2}>
-                            Câu hỏi thường gặp
-                        </RevealLink>
-                        <RevealLink href="/lien-he/" variant="border" step={3}>
-                            Liên hệ
-                        </RevealLink>
+                        <div className={styles.contact}>
+                            <h2 className={styles.heading}>{content.site_footer_contact}</h2>
+                            <address>
+                                {CONTACT_ADDRESS.length > 0 && <p>{CONTACT_ADDRESS.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</p>}
+                                <ul>
+                                    <li><a href={ZALO_URL}>Zalo · {ZALO_PHONE}</a></li>
+                                    {CONTACT_EMAIL && <li>Email · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>}
+                                </ul>
+                            </address>
+                        </div>
                     </div>
 
-                    <div className={`${styles.legal} flex flex-wrap items-center gap-x-6 gap-y-3 md:gap-10`}>
-                        <EditorialReveal>
-                            <span data-reveal="words">All Rights Reserved</span>
-                        </EditorialReveal>
-                        <EditorialReveal>
-                            <a href="#" className="relative border-b border-transparent hover:text-neutral-900">
-                                <RevealLine side="bottom" />
-                                <span data-reveal="words">Credits</span>
-                            </a>
-                        </EditorialReveal>
+                    <div className={styles.bottom}>
+                        <small>© {siteConfig.footer.copyright}</small>
                     </div>
+                </footer>
+            </div>
+
+            <nav ref={coffeeRef} aria-label="Mua cà phê và hợp tác bán sỉ" className={styles.coffee} data-footer-coffee data-reveal-skip data-image-reveal-skip>
+                <div className={styles.backdrop} data-footer-coffee-media>
+                    <SkeletonImage src={siteImages.site_image_footer} alt="" fill sizes="100vw" loading="lazy" className={styles.image} />
                 </div>
-            </footer>
-        </div>
+
+                <ul className={styles.coffeeLinks}>
+                    {coffeeLinks.map(({ href, label }) => (
+                        <li key={href}>
+                            <Link href={href} className={styles.coffeeLink} prefetch={false}>
+                                {label}
+                                <LinkMarker />
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
+        </>
     );
 }

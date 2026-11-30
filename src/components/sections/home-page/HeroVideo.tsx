@@ -1,5 +1,5 @@
 "use client";
-import { homeImages as images } from "@/data/page-images";
+import { homeImages as images, pageVideos } from "@/data/page-images";
 
 
 import { useEffect, useRef } from "react";
@@ -18,7 +18,7 @@ export function HeroVideo(): React.ReactElement {
         const updatePlayback = () => {
             const pageReady = !reveal || reveal.hidden || reveal.dataset.revealState !== "waiting";
             if (pageReady && inView && !document.hidden && !reducedMotion.matches) {
-                if (!video.getAttribute("src")) video.src = "/videos/coffee/coffee-cherry-sorting-hero.mp4";
+                if (!video.getAttribute("src")) video.src = pageVideos.home_video_hero;
                 void video.play().catch(() => {
                     /* Autoplay can be blocked by browser preferences. */
                 });

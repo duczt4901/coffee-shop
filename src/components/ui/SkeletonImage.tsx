@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { revealLoadedImage } from "@/lib/image-load-reveal";
 import imagePlaceholders from "@/data/image-placeholders.json";
 import responsiveImages from "@/data/responsive-images.json";
+import { pageImageAlt } from "@/data/page-images";
 
 export function SkeletonImage({ alt, className, onLoad, onError, placeholder, blurDataURL, ...props }: ImageProps) {
     const [settled, setSettled] = useState<{ src: ImageProps["src"]; failed: boolean } | null>(null);
@@ -17,7 +18,7 @@ export function SkeletonImage({ alt, className, onLoad, onError, placeholder, bl
         <Image
             data-image-reveal-skip={src?.startsWith("/images/products/") || undefined}
             {...props}
-            alt={alt}
+            alt={src && alt ? pageImageAlt[src] ?? alt : alt}
             placeholder={placeholder ?? (preview ? "blur" : "empty")}
             blurDataURL={preview}
             className={cn(className, !finished && !preview && "motion-safe:animate-pulse", (!finished || settled?.failed) && "bg-foreground/10")}

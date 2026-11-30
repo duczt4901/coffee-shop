@@ -29,10 +29,8 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
     assert.equal(new Set(items.map(item => item.slug)).size, items.length, "Duplicate WooCommerce product slug");
 
     const assets = new Map();
-    const products = [];
-    for (const item of items) {
-        const attribute = name => wordPressText(item.attributes.find(attr => attr.name === name)?.terms.map(term => term.name).join(", ") ?? "");
-        const imageUrl = new URL(item.images[0].src);
+    async function mirrorImage(src, item) {
+        const imageUrl = new URL(src);
         assert(imageUrl.origin === new URL(baseUrl).origin && !imageUrl.username && !imageUrl.password && !imageUrl.hash, `Untrusted image origin for ${item.slug}`);
         const response = await send(imageUrl, { headers: { Accept: "image/webp,image/png,image/jpeg", Connection: "close" }, redirect: "error", signal: AbortSignal.timeout(15000) });
         assert(response.ok, `Image for ${item.slug} returned HTTP ${response.status}`);
@@ -51,6 +49,23 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
         const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
         const image = `/images/products/wp-${item.id}-${digest}.${extension}`;
         assets.set(image, bytes);
+        return image;
+    }
+
+    const products = [];
+    for (const item of items) {
+        const attribute = name => wordPressText(item.attributes.find(attr => attr.name === name)?.terms.map(term => term.name).join(", ") ?? "");
+        const [primary, ...rest] = item.images;
+        const image = await mirrorImage(primary.src, item);
+        const imageAlt = wordPressText(primary.alt ?? "");
+        const known = new Set([primary.src]);
+        const gallery = [];
+        for (const photo of rest) {
+            if (known.has(photo.src)) continue;
+            known.add(photo.src);
+            const src = await mirrorImage(photo.src, item);
+            if (src !== image && !gallery.some(photo => photo.src === src)) gallery.push({ src, alt: wordPressText(photo.alt ?? "") });
+        }
         const product = productSchema.parse({
             slug: item.slug,
             name: wordPressText(item.name),
@@ -59,6 +74,8 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
             sizeLabel: attribute("Khối lượng"),
             priceVnd: Number(item.prices.price),
             image,
+            ...(imageAlt ? { imageAlt } : {}),
+            ...(gallery.length ? { gallery } : {}),
             accent: attribute("Màu nền"),
             origin: attribute("Xuất xứ"),
             process: attribute("Sơ chế"),

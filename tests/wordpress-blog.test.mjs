@@ -11,6 +11,7 @@ async function loadBlog(fixture = {}) {
         const fixture = ${JSON.stringify({ configured: true, posts: [[]], categories: [[]], ...fixture })};
         export const calls = [];
         export const isWordPressConfigured = () => fixture.configured;
+        export class WordPressApiError extends Error {}
         async function page(kind, options) {
             calls.push({ kind, ...options });
             if (fixture.error === kind) throw new Error('CMS unavailable');
@@ -25,6 +26,7 @@ async function loadBlog(fixture = {}) {
     const blog = await importTypeScript(new URL("../src/lib/wordpress-blog.ts", import.meta.url), {
         react: moduleURL("export const cache = (fn) => fn;"),
         "./wordpress": wordpressURL,
+        "./wordpress-content": typeScriptModuleURL(new URL("../src/lib/wordpress-content.ts", import.meta.url), { "sanitize-html": import.meta.resolve("sanitize-html") }),
     });
     return { ...blog, calls: (await import(wordpressURL)).calls };
 }

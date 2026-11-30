@@ -5,8 +5,9 @@ import editorialStyles from "@/app/ve-chung-toi/page.module.css";
 import { BrandMark } from "@/components/layout/BrandIntro";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { ZALO_URL } from "@/data/contact";
-import { faqContent } from "@/data/page-content";
-import { storyImages } from "@/data/page-images";
+import { faqContent, wholesaleContent as content } from "@/data/page-content";
+import { wholesaleImages as images } from "@/data/page-images";
+import { withFreeShippingAmount } from "@/lib/commerce";
 import { createMetadata } from "@/lib/metadata";
 import { WholesaleCatalogue } from "./WholesaleCatalogue";
 import styles from "./page.module.css";
@@ -18,30 +19,30 @@ export const metadata = createMetadata({
 });
 
 const steps = [
-    { title: "Gửi nhu cầu", description: "Chia sẻ menu, thiết bị pha và số kg dự kiến mỗi tháng.", illustration: "gui-nhu-cau-solid-light.webp" },
-    { title: "Chọn dòng hạt", description: "Cùng Là Vườn tìm dòng hạt phù hợp với gu vị và cách pha tại quán.", illustration: "chon-dong-hat-solid-light.webp" },
-    { title: "Trao đổi về mẫu thử", description: "Nếu có mẫu phù hợp, thử ngay với công thức và thiết bị của quán.", illustration: "trao-doi-mau-thu-solid-light.webp", branded: true },
-    { title: "Chốt giá và lịch giao", description: "Thống nhất mức giá theo sản lượng và thời điểm nhận hàng.", illustration: "chot-gia-lich-giao-solid-light.webp" },
+    { title: content.wholesale_step_1_title, description: content.wholesale_step_1_description, illustration: images.wholesale_image_step_1 },
+    { title: content.wholesale_step_2_title, description: content.wholesale_step_2_description, illustration: images.wholesale_image_step_2 },
+    { title: content.wholesale_step_3_title, description: content.wholesale_step_3_description, illustration: images.wholesale_image_step_3, branded: true },
+    { title: content.wholesale_step_4_title, description: content.wholesale_step_4_description, illustration: images.wholesale_image_step_4 },
 ];
 
-const questions = [
-    [faqContent.faq_question_answer_31, faqContent.faq_question_answer_32],
-    [faqContent.faq_question_answer_3, faqContent.faq_question_answer_4],
-    [faqContent.faq_question_answer_9, faqContent.faq_question_answer_10],
-    [faqContent.faq_question_answer_11, faqContent.faq_question_answer_12],
-];
+const faqFields: Record<string, string> = faqContent;
+const questions = content.wholesale_faq_selection.map(id => ({
+    id,
+    question: faqFields[`faq_question_answer_${id.slice(1)}`],
+    answer: withFreeShippingAmount(faqFields[`faq_question_answer_${Number(id.slice(1)) + 1}`]),
+})).filter(({ question, answer }) => question && answer);
 
 export default function WholesalePage() {
     return (
         <article className={editorialStyles.page}>
             <EditorialHero
-                image={storyImages.story_image_coffee_drying_beds_aerial}
-                eyebrow="Hợp tác bán sỉ cùng Là Vườn"
-                title={<>Cà phê rang mộc{" "}<br />cho quán</>}
+                image={images.wholesale_image_hero}
+                eyebrow={content.wholesale_eyebrow}
+                title={<>{content.wholesale_title_1}{content.wholesale_title_2 && <> <br />{content.wholesale_title_2}</>}</>}
                 actions={
                     <div className={styles.actions}>
-                        <RevealLink href="#bang-gia-si">Xem bảng giá sỉ</RevealLink>
-                        <RevealLink href="#nhan-bao-gia" className={styles.heroSecondary}>Nhận báo giá</RevealLink>
+                        <RevealLink href="#bang-gia-si">{content.wholesale_catalogue_cta}</RevealLink>
+                        <RevealLink href="#nhan-bao-gia" className={styles.heroSecondary}>{content.wholesale_quote_cta}</RevealLink>
                     </div>
                 }
             >
@@ -50,18 +51,18 @@ export default function WholesalePage() {
                 <section className={styles.process} aria-labelledby="wholesale-process-title">
                     <EditorialReveal>
                         <header className={editorialStyles.centerCopy}>
-                            <h2 id="wholesale-process-title" data-reveal="words">Quy trình hợp tác</h2>
+                            <h2 id="wholesale-process-title" data-reveal="words">{content.wholesale_process_title}</h2>
                         </header>
                     </EditorialReveal>
                     <EditorialReveal>
                         <ol className={styles.steps} role="list">
                             {steps.map(({ title, description, illustration, branded }, index) => (
-                                <li key={title} className={styles.step} data-reveal-step={index}>
+                                <li key={index} className={styles.step} data-reveal-step={index}>
                                     <div data-reveal="block" className={styles.stepContent}>
                                         <h3>{title}</h3>
                                         <div className={styles.stepArtwork}>
                                             <Image
-                                                src={`/images/wholesale/${illustration}`}
+                                                src={illustration}
                                                 alt=""
                                                 width={640}
                                                 height={480}
@@ -80,25 +81,25 @@ export default function WholesalePage() {
                     </EditorialReveal>
                 </section>
 
-                <section className={styles.faq} aria-labelledby="wholesale-faq-title">
+                {questions.length > 0 && <section className={styles.faq} aria-labelledby="wholesale-faq-title">
                     <EditorialReveal>
                         <header className={styles.sectionHeading}>
-                            <h2 id="wholesale-faq-title" data-reveal="words">Câu hỏi thường gặp</h2>
+                            <h2 id="wholesale-faq-title" data-reveal="words">{content.wholesale_faq_title}</h2>
                         </header>
                     </EditorialReveal>
-                    {questions.map(([question, answer], index) => (
-                        <FaqItem key={question} id={`wholesale-faq-${index}`} question={question} answer={answer} />
+                    {questions.map(({ id, question, answer }) => (
+                        <FaqItem key={id} id={`wholesale-faq-${id}`} question={question} answer={answer} />
                     ))}
-                </section>
+                </section>}
 
                 <section id="nhan-bao-gia" className={styles.contact} aria-labelledby="wholesale-contact-title">
                     <EditorialReveal>
                         <div className={editorialStyles.centerCopy}>
-                            <h2 id="wholesale-contact-title" data-reveal="words">Tìm hạt phù hợp cho quán</h2>
-                            <p data-reveal="lines">Cho Vườn biết quán đang pha gì và dùng khoảng bao nhiêu kg mỗi tháng.</p>
+                            <h2 id="wholesale-contact-title" data-reveal="words">{content.wholesale_contact_title}</h2>
+                            <p data-reveal="lines">{content.wholesale_contact_intro}</p>
                             <div className={styles.actions}>
-                                <RevealLink href="/lien-he/">Nhận báo giá sỉ</RevealLink>
-                                <RevealLink href={ZALO_URL} className={styles.contactSecondary}>Nhắn Zalo</RevealLink>
+                                <RevealLink href="/lien-he/">{content.wholesale_contact_cta}</RevealLink>
+                                <RevealLink href={ZALO_URL} className={styles.contactSecondary}>{content.wholesale_contact_zalo}</RevealLink>
                             </div>
                         </div>
                     </EditorialReveal>

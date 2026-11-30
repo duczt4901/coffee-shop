@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
               title: `${product.name} | Là Vườn Coffee`,
               description: product.tagline,
               path: `/san-pham/${product.slug}/`,
+              image: product.image,
           })
         : {};
 }
@@ -81,6 +82,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
     return (
         <article className="bg-background text-foreground">
             <ProductPurchase key={product.slug} product={product} details={productDetails} />
+
+            {!!product.gallery?.length && (
+                <section className="px-page pb-16" aria-labelledby="product-gallery-title">
+                    <h2 id="product-gallery-title" className="mb-5 font-cormorant text-3xl">Ảnh sản phẩm</h2>
+                    <ul className="grid grid-cols-2 gap-4 md:grid-cols-3" role="list">
+                        {product.gallery.map(({ src, alt }) => (
+                            <li key={src} className="relative aspect-square">
+                                <Image src={src} alt={alt} fill sizes="(min-width: 768px) 30vw, 45vw" className="object-contain" />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             {/*
             <section className="px-page py-20 md:py-32" aria-labelledby="product-details-title">

@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { lockScroll } from "@/lib/scroll-lock";
 import { siteConfig as database } from "@/lib/site-config";
+import { siteContent } from "@/data/page-content";
+import { siteImages } from "@/data/page-images";
 import { observeScroll } from "@/lib/native-motion";
 import { CartLink } from "@/components/commerce/CartLink";
 import { useEnhancedDisclosure } from "@/components/ui/useEnhancedDisclosure";
@@ -20,7 +22,7 @@ export function SiteHeader() {
     const toggleRef = useRef<HTMLElement>(null);
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
     const [position, setPosition] = useState({ overHero: home, blurred: false });
-    const links = [...database.header.headerItems, { href: "/faq/", ariaLabel: "FAQ" }];
+    const links = [...database.header.headerItems, { href: "/faq/", ariaLabel: siteContent.site_nav_faq_short }];
     const close = () => {
         if (!enhanced && detailsRef.current) detailsRef.current.open = false;
         setOpen(false);
@@ -153,7 +155,7 @@ export function SiteHeader() {
                     </details>
                 </div>
                 <Link href="/" aria-label={database.site.name} className={styles.logo} inert={nativeOpen || undefined}>
-                    <Image data-image-reveal-skip src="/images/brand/lavuon-wordmark.svg" alt={database.site.name} width={500} height={350} priority />
+                    <Image data-image-reveal-skip src={siteImages.site_image_logo || "/images/brand/lavuon-wordmark.svg"} alt={database.site.name} width={500} height={350} priority />
                 </Link>
                 <div className={styles.actions} inert={nativeOpen || undefined}>
                     <CartLink />

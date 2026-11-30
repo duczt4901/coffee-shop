@@ -1,5 +1,6 @@
 import { cache } from "react";
-import { isWordPressConfigured, wordpress } from "./wordpress";
+import { isWordPressConfigured, WordPressApiError, wordpress } from "./wordpress";
+import { wordPressText } from "./wordpress-content";
 
 export const getWordPressBlog = cache(async () => {
     if (!isWordPressConfigured()) return null;
@@ -28,3 +29,18 @@ export const getWordPressBlog = cache(async () => {
 
 export const blogPostPath = (slug: string) => `/bai-viet/${encodeURIComponent(slug)}/`;
 export const blogCategoryPath = (slug: string) => `/bai-viet/chuyen-muc/${encodeURIComponent(slug)}/`;
+
+export const getWordPressFeaturedMedia = cache(async (id: number) => {
+    if (!id) return null;
+    const media = await wordpress.getMediaItem(id).catch(error => {
+        if (error instanceof WordPressApiError && error.status === 404) return null;
+        throw error;
+    });
+    if (!media || media.id !== id) return null;
+    const url = new URL(media.source_url);
+    const base = new URL(process.env.WORDPRESS_API_BASE_URL!);
+    if (url.origin !== base.origin || url.username || url.password || url.hash) return null;
+    const { width, height } = media.media_details ?? {};
+    if (!width || !height || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) return null;
+    return { src: url.href, alt: wordPressText(media.alt_text), width, height };
+});

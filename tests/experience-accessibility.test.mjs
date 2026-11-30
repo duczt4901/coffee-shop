@@ -39,20 +39,23 @@ function footer(reduced, { width = 1280, height = 800, nativeCSS = false } = {})
         },
         "@/lib/scroll-viewport": { getScrollViewportHeight: () => height },
     }, { CSS: { supports: () => nativeCSS } });
-    const style = { removeProperty(name) { delete this[name]; } };
+    const style = {
+        setProperty(name, value) { this[name] = value; },
+        removeProperty(name) { delete this[name]; },
+    };
     const stop = setupFooterParallax({
-        querySelector: () => ({ style }),
+        style,
         getBoundingClientRect: () => { measurements++; return { top, height }; },
     });
-    return { style, stop, subscribers: () => updates.size, measurements: () => measurements, listeners: () => changes.size,
+    return { remaining: () => style["--coffee-parallax-remaining"], stop, subscribers: () => updates.size, measurements: () => measurements, listeners: () => changes.size,
         move(value) { top = value; updates.forEach((update) => update()); },
         motion(value) { reduced = value; changes.forEach((change) => change()); },
     };
 }
 
-test("reduced motion leaves footer static and performs no geometry work", () => {
+test("reduced motion leaves the footer backdrop static and performs no geometry work", () => {
     const mounted = footer(true);
-    assert.equal(mounted.style.transform, undefined);
+    assert.equal(mounted.remaining(), undefined);
     assert.equal(mounted.subscribers(), 0);
     mounted.move(100);
     assert.equal(mounted.measurements(), 0);
@@ -60,21 +63,21 @@ test("reduced motion leaves footer static and performs no geometry work", () => 
     assert.equal(mounted.listeners(), 0);
 });
 
-test("footer retains its normal range and cleans up when reduced motion changes", () => {
+test("footer parallax shares entry progress and cleans up when reduced motion changes", () => {
     const mounted = footer(false);
-    assert.equal(mounted.style.transform, "translateY(-25%)");
+    assert.equal(mounted.remaining(), "0.5");
     mounted.move(200);
-    assert.equal(mounted.style.transform, "translateY(-12.5%)");
+    assert.equal(mounted.remaining(), "0.25");
     mounted.motion(true);
-    assert.equal(mounted.style.transform, undefined);
+    assert.equal(mounted.remaining(), undefined);
     assert.equal(mounted.subscribers(), 0);
     const reads = mounted.measurements();
     mounted.move(0);
     assert.equal(mounted.measurements(), reads);
     mounted.motion(false);
-    assert.equal(mounted.style.transform, "translateY(0%)");
+    assert.equal(mounted.remaining(), "0");
     mounted.stop();
-    assert.equal(mounted.style.transform, undefined);
+    assert.equal(mounted.remaining(), undefined);
     assert.equal(mounted.subscribers(), 0);
     assert.equal(mounted.listeners(), 0);
 });
@@ -82,15 +85,15 @@ test("footer retains its normal range and cleans up when reduced motion changes"
 test("mobile footer fallback has the same depth without a desktop breakpoint", () => {
     const mounted = footer(false, { width: 390, height: 844 });
     mounted.move(422);
-    assert.equal(mounted.style.transform, "translateY(-25%)");
+    assert.equal(mounted.remaining(), "0.5");
     mounted.move(0);
-    assert.equal(mounted.style.transform, "translateY(0%)");
+    assert.equal(mounted.remaining(), "0");
     mounted.stop();
 });
 
 test("native footer timeline does not register JavaScript scroll work", () => {
     const mounted = footer(false, { width: 390, nativeCSS: true });
-    assert.equal(mounted.style.transform, undefined);
+    assert.equal(mounted.remaining(), undefined);
     assert.equal(mounted.subscribers(), 0);
     assert.equal(mounted.measurements(), 0);
     assert.equal(mounted.listeners(), 0);
@@ -100,6 +103,8 @@ test("FAQ keeps native disclosures and category headings without misleading summ
     const Pass = ({ children }) => children;
     const { FaqContent } = load("src/app/faq/FaqContent.tsx", {
         react: React, "react/jsx-runtime": jsxRuntime,
+        "@/lib/commerce": load("src/lib/commerce.ts", { "../data/products": { products: [] } }),
+        "@/lib/smooth-scroll": { getSmoothScroll: () => undefined },
         "@/components/ui/EditorialReveal": { EditorialReveal: Pass, RevealLink: ({ href, children }) => React.createElement("a", { href }, children) },
         "@/components/ui/Dropdown": { Dropdown: () => null },
         "@/components/ui/useEnhancedDisclosure": { useEnhancedDisclosure: () => ({ detailsRef: {}, panelRef: {}, enhanced: false, open: false, nativeOpen: false, setOpen() {} }) },

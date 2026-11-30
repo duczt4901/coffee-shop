@@ -26,39 +26,48 @@
       },
       "bag_reveallink_1": {
         "label": "RevealLink: Xem sản phẩm",
-        "default": "Xem sản phẩm"
+        "default": "Xem sản phẩm",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "origin_em_1": {
         "label": "em: trong",
-        "default": "trong"
+        "default": "trong",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "origin_p_1": {
         "label": "p: đầm",
-        "default": "đầm"
+        "default": "đầm",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "origin_em_2": {
         "label": "em: gì đẹp bằng",
-        "default": "gì đẹp bằng"
+        "default": "gì đẹp bằng",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "origin_b_1": {
         "label": "b: sen",
-        "default": "sen"
+        "default": "sen",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "origin_em_3": {
         "label": "em: lá xanh",
-        "default": "lá xanh"
+        "default": "lá xanh",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "origin_span_1": {
         "label": "span: bông trắng",
-        "default": "bông trắng"
+        "default": "bông trắng",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "origin_span_2": {
         "label": "span: lại chen",
-        "default": "lại chen"
+        "default": "lại chen",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "origin_em_4": {
         "label": "em: nhị vàng",
-        "default": "nhị vàng"
+        "default": "nhị vàng",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "process_p_1": {
         "label": "p: Chi chi chành chành",
@@ -114,47 +123,201 @@
       },
       "featured_p_1": {
         "label": "p: Bầu ơi thương lấy bí cùng",
-        "default": "Bầu ơi thương lấy bí cùng"
+        "default": "Bầu ơi thương lấy bí cùng",
+        "instructions": "Nội dung này được hiển thị ở trang Câu chuyện."
       },
       "featured_em_1": {
         "label": "em: tuy rằng",
-        "default": "tuy rằng"
+        "default": "tuy rằng",
+        "instructions": "Nội dung này được hiển thị ở trang Câu chuyện."
       },
       "featured_h2_1": {
         "label": "h2: khác giống",
-        "default": "khác giống"
+        "default": "khác giống",
+        "instructions": "Nội dung này được hiển thị ở trang Câu chuyện."
       },
       "featured_em_2": {
         "label": "em: nhưng",
-        "default": "nhưng"
+        "default": "nhưng",
+        "instructions": "Nội dung này được hiển thị ở trang Câu chuyện."
       },
       "featured_h2_2": {
         "label": "h2: chung một giàn",
-        "default": "chung một giàn"
+        "default": "chung một giàn",
+        "instructions": "Nội dung này được hiển thị ở trang Câu chuyện."
       },
       "featured_reveallink_1": {
         "label": "RevealLink: Khám phá",
-        "default": "Khám phá"
+        "default": "Khám phá",
+        "instructions": "Nội dung này được hiển thị ở trang Câu chuyện."
       },
       "featured_em_3": {
         "label": "em: cà phê của chúng tôi",
-        "default": "cà phê của chúng tôi"
+        "default": "cà phê của chúng tôi",
+        "instructions": "Nội dung này được hiển thị ở trang Câu chuyện."
       },
       "slides_title_1": {
         "label": "title: Từ VƯỜN",
-        "default": "Từ VƯỜN"
+        "default": "Từ VƯỜN",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "slides_title_2": {
         "label": "title: và THU HÁI",
-        "default": "và THU HÁI"
+        "default": "và THU HÁI",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "slides_title_3": {
         "label": "title: đến PHƠI SẤY",
-        "default": "đến PHƠI SẤY"
+        "default": "đến PHƠI SẤY",
+        "instructions": "Khối này hiện đang tắt trên Trang chủ."
       },
       "hero_slogan": {
         "label": "Hero: khẩu hiệu",
         "default": "Chậm một chút, đậm một ngày."
+      },
+      "home_benefits_label": {
+        "label": "Quyền lợi · Tiêu đề thanh",
+        "default": "Quyền lợi khi mua trực tiếp:",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_benefits_details": {
+        "label": "Quyền lợi · Tiêu đề hộp nội dung",
+        "default": "Quyền lợi khi mua trực tiếp",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_benefits_close": {
+        "label": "Quyền lợi · Nút đóng",
+        "default": "Đóng",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_journey_title": {
+        "label": "Hành trình · Tiêu đề",
+        "default": "Hương vị bắt đầu ở vườn.",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_journey_intro": {
+        "label": "Hành trình · Giới thiệu",
+        "default": "Từ mùa hái ở Lâm Đồng đến lúc nước chạm vào cà phê, mỗi công đoạn đều góp phần tạo nên vị trong tách. Cùng theo dấu hạt qua vườn, giàn phơi và mẻ rang.",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "home_journey_cta": {
+        "label": "Hành trình · Nút xem câu chuyện",
+        "default": "Xem hành trình của hạt",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_journey_gallery": {
+        "label": "Hành trình · Nhãn bộ ảnh",
+        "default": "Hành trình cà phê từ vườn đến tách",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_benefit_1_title": {
+        "label": "Quyền lợi · Mục 1 · Tiêu đề",
+        "default": "Cà phê từ Lâm Đồng",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_benefit_1_description": {
+        "label": "Quyền lợi · Mục 1 · Nội dung",
+        "default": "Các dòng Robusta và Arabica có thông tin xuất xứ, sơ chế và mức rang ngay trên trang sản phẩm.",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "home_benefit_2_title": {
+        "label": "Quyền lợi · Mục 2 · Tiêu đề",
+        "default": "Miễn phí giao hàng từ {free_shipping}",
+        "allowMissing": true,
+        "required": true,
+        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng."
+      },
+      "home_benefit_2_description": {
+        "label": "Quyền lợi · Mục 2 · Nội dung",
+        "default": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+        "allowMissing": true,
+        "type": "textarea",
+        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng."
+      },
+      "home_benefit_3_title": {
+        "label": "Quyền lợi · Mục 3 · Tiêu đề",
+        "default": "Thanh toán khi nhận hàng",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_benefit_3_description": {
+        "label": "Quyền lợi · Mục 3 · Nội dung",
+        "default": "Đặt hàng COD, không cần thanh toán trước. Cửa hàng liên hệ xác nhận thông tin trước khi giao.",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "home_journey_1_title": {
+        "label": "Hành trình · Ảnh 1 · Tiêu đề",
+        "default": "Vườn Lâm Đồng",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_journey_1_first": {
+        "label": "Hành trình · Ảnh 1 · Dòng 1",
+        "default": "Trong đầm gì đẹp bằng sen",
+        "allowMissing": true
+      },
+      "home_journey_1_second": {
+        "label": "Hành trình · Ảnh 1 · Dòng 2",
+        "default": "Lá xanh, bông trắng lại chen nhị vàng.",
+        "allowMissing": true
+      },
+      "home_journey_2_title": {
+        "label": "Hành trình · Ảnh 2 · Tiêu đề",
+        "default": "Mùa thu hái",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_journey_2_first": {
+        "label": "Hành trình · Ảnh 2 · Dòng 1",
+        "default": "Rủ nhau đi cấy đi cày",
+        "allowMissing": true
+      },
+      "home_journey_2_second": {
+        "label": "Hành trình · Ảnh 2 · Dòng 2",
+        "default": "Bây giờ khó nhọc, có ngày phong lưu.",
+        "allowMissing": true
+      },
+      "home_journey_3_title": {
+        "label": "Hành trình · Ảnh 3 · Tiêu đề",
+        "default": "Phơi dưới nắng",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_journey_3_first": {
+        "label": "Hành trình · Ảnh 3 · Dòng 1",
+        "default": "Ai ơi bưng bát cơm đầy",
+        "allowMissing": true
+      },
+      "home_journey_3_second": {
+        "label": "Hành trình · Ảnh 3 · Dòng 2",
+        "default": "Dẻo thơm một hạt, đắng cay muôn phần.",
+        "allowMissing": true
+      },
+      "home_journey_4_title": {
+        "label": "Hành trình · Ảnh 4 · Tiêu đề",
+        "default": "Những tách cà phê",
+        "allowMissing": true,
+        "required": true
+      },
+      "home_journey_4_first": {
+        "label": "Hành trình · Ảnh 4 · Dòng 1",
+        "default": "Nhiễu điều phủ lấy giá gương",
+        "allowMissing": true
+      },
+      "home_journey_4_second": {
+        "label": "Hành trình · Ảnh 4 · Dòng 2",
+        "default": "Người trong một nước phải thương nhau cùng.",
+        "allowMissing": true
       }
     }
   },
@@ -502,7 +665,9 @@
       },
       "contact_email_1": {
         "label": "email: lorem@example.com",
-        "default": "lorem@example.com"
+        "default": "lorem@example.com",
+        "type": "email",
+        "instructions": "Giá trị chuyển tiếp. Khi trang Thông tin website được kích hoạt, sửa địa chỉ và email chính tại trang đó."
       },
       "contact_label_2": {
         "label": "label: Hợp tác bán sỉ",
@@ -510,7 +675,8 @@
       },
       "contact_email_2": {
         "label": "email: ipsum@example.com",
-        "default": "ipsum@example.com"
+        "default": "ipsum@example.com",
+        "type": "email"
       },
       "contact_label_3": {
         "label": "label: Tuyển dụng",
@@ -518,7 +684,8 @@
       },
       "contact_email_3": {
         "label": "email: dolor@example.com",
-        "default": "dolor@example.com"
+        "default": "dolor@example.com",
+        "type": "email"
       },
       "contact_label_4": {
         "label": "label: Các yêu cầu khác",
@@ -526,7 +693,8 @@
       },
       "contact_email_4": {
         "label": "email: amet@example.com",
-        "default": "amet@example.com"
+        "default": "amet@example.com",
+        "type": "email"
       },
       "contact_h1_1": {
         "label": "h1: Thông tin liên hệ",
@@ -542,15 +710,18 @@
       },
       "contact_address_1": {
         "label": "address: Lorem Ipsum — Dolor Sit Amet",
-        "default": "Lorem Ipsum — Dolor Sit Amet"
+        "default": "Lorem Ipsum — Dolor Sit Amet",
+        "instructions": "Giá trị chuyển tiếp. Khi trang Thông tin website được kích hoạt, sửa địa chỉ và email chính tại trang đó."
       },
       "contact_address_2": {
         "label": "address: 123 Lorem Ipsum",
-        "default": "123 Lorem Ipsum"
+        "default": "123 Lorem Ipsum",
+        "instructions": "Giá trị chuyển tiếp. Khi trang Thông tin website được kích hoạt, sửa địa chỉ và email chính tại trang đó."
       },
       "contact_address_3": {
         "label": "address: Consectetur Adipiscing Elit",
-        "default": "Consectetur Adipiscing Elit"
+        "default": "Consectetur Adipiscing Elit",
+        "instructions": "Giá trị chuyển tiếp. Khi trang Thông tin website được kích hoạt, sửa địa chỉ và email chính tại trang đó."
       },
       "contact_h2_2": {
         "label": "h2: Điện thoại",
@@ -693,7 +864,10 @@
       },
       "faq_question_answer_26": {
         "label": "question_answer: Đơn từ 500.000đ được miễn phí giao hàng. Với đơn dưới mức này, vu",
-        "default": "Đơn từ 500.000đ được miễn phí giao hàng. Với đơn dưới mức này, vui lòng liên hệ Zalo để được xác nhận phí trước khi gửi hàng."
+        "default": "Đơn từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, vui lòng liên hệ Zalo để được xác nhận phí trước khi gửi hàng.",
+        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng.",
+        "token": "{free_shipping}",
+        "legacyToken": "500.000đ"
       },
       "faq_question_answer_27": {
         "label": "question_answer: Tôi có thể thay đổi thông tin đơn hàng không?",
@@ -754,6 +928,357 @@
       "faq_reveallink_1": {
         "label": "RevealLink: Trò chuyện với chúng tôi",
         "default": "Trò chuyện với chúng tôi"
+      }
+    }
+  },
+  "site": {
+    "idEnv": "WORDPRESS_SITE_PAGE_ID",
+    "defaultId": 293,
+    "title": "Thông tin website",
+    "fields": {
+      "site_name": {
+        "label": "Tên thương hiệu",
+        "default": "Là Vườn Coffee",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_short_name": {
+        "label": "Tên thương hiệu ngắn",
+        "default": "Là Vườn",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_title": {
+        "label": "Tiêu đề SEO mặc định",
+        "default": "Là Vườn Coffee",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_description": {
+        "label": "Mô tả SEO mặc định",
+        "default": "Website chính thức của Là Vườn Coffee.",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_nav_order": {
+        "label": "Menu chính · Chọn mục và kéo để sắp xếp",
+        "default": [
+          "about",
+          "story",
+          "products",
+          "wholesale"
+        ],
+        "allowMissing": true,
+        "choices": {
+          "about": "Về chúng tôi",
+          "story": "Câu chuyện",
+          "products": "Sản phẩm",
+          "wholesale": "Hợp tác bán sỉ"
+        },
+        "required": true
+      },
+      "site_nav_home": {
+        "label": "Menu · Trang chủ",
+        "default": "Trang chủ",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_nav_about": {
+        "label": "Menu · Về chúng tôi",
+        "default": "Về chúng tôi",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_nav_story": {
+        "label": "Menu · Câu chuyện",
+        "default": "Câu chuyện",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_nav_products": {
+        "label": "Menu · Sản phẩm",
+        "default": "Sản phẩm",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_nav_wholesale": {
+        "label": "Menu · Hợp tác bán sỉ",
+        "default": "Hợp tác bán sỉ",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_nav_faq": {
+        "label": "Menu · Câu hỏi thường gặp",
+        "default": "Câu hỏi thường gặp",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_nav_faq_short": {
+        "label": "Header · Nhãn FAQ ngắn",
+        "default": "FAQ",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_nav_contact": {
+        "label": "Menu · Liên hệ",
+        "default": "Liên hệ",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_drawer_products": {
+        "label": "Menu mở rộng · Tất cả sản phẩm",
+        "default": "Tất cả sản phẩm",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_drawer_cart": {
+        "label": "Menu mở rộng · Giỏ hàng",
+        "default": "Giỏ hàng",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_drawer_contact": {
+        "label": "Menu mở rộng · Liên hệ",
+        "default": "Gửi lời nhắn",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_drawer_zalo": {
+        "label": "Menu mở rộng · Nút Zalo",
+        "default": "Liên hệ Zalo ↗",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_phone": {
+        "label": "Điện thoại công khai",
+        "default": "0356597539",
+        "allowMissing": true,
+        "type": "phone",
+        "required": true
+      },
+      "site_zalo_url": {
+        "label": "Đường dẫn Zalo (https://zalo.me/…) · Để trống dùng số điện thoại",
+        "default": "",
+        "allowMissing": true,
+        "type": "zalo"
+      },
+      "site_address_1": {
+        "label": "Địa chỉ · Dòng 1",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_address_2": {
+        "label": "Địa chỉ · Dòng 2",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_address_3": {
+        "label": "Địa chỉ · Dòng 3",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_email": {
+        "label": "Email liên hệ chung",
+        "default": "",
+        "allowMissing": true,
+        "type": "email"
+      },
+      "site_footer_explore": {
+        "label": "Footer · Tiêu đề cột Khám phá",
+        "default": "Khám phá",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_footer_navigation": {
+        "label": "Footer · Tiêu đề cột Điều hướng",
+        "default": "Điều hướng",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_footer_contact": {
+        "label": "Footer · Tiêu đề cột Liên hệ",
+        "default": "Liên hệ",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_footer_copyright": {
+        "label": "Footer · Nội dung bản quyền",
+        "default": "Là Vườn Coffee",
+        "allowMissing": true
+      },
+      "site_footer_cta_products": {
+        "label": "Ảnh dưới footer · Nút Sản phẩm",
+        "default": "Sản phẩm",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_footer_cta_wholesale": {
+        "label": "Ảnh dưới footer · Nút Hợp tác bán sỉ",
+        "default": "Hợp tác bán sỉ",
+        "allowMissing": true,
+        "required": true
+      }
+    }
+  },
+  "wholesale": {
+    "idEnv": "WORDPRESS_WHOLESALE_PAGE_ID",
+    "defaultId": 296,
+    "path": "/cung-cap/",
+    "title": "Hợp tác bán sỉ",
+    "fields": {
+      "wholesale_eyebrow": {
+        "label": "Hero · Dòng giới thiệu",
+        "default": "Hợp tác bán sỉ cùng Là Vườn",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_title_1": {
+        "label": "Hero · Tiêu đề dòng 1",
+        "default": "Cà phê rang mộc",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_title_2": {
+        "label": "Hero · Tiêu đề dòng 2",
+        "default": "cho quán",
+        "allowMissing": true
+      },
+      "wholesale_catalogue_cta": {
+        "label": "Hero · Nút xem bảng giá",
+        "default": "Xem bảng giá sỉ",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_quote_cta": {
+        "label": "Hero · Nút nhận báo giá",
+        "default": "Nhận báo giá",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_catalogue_title": {
+        "label": "Catalogue · Tiêu đề",
+        "default": "Catalogue và bảng giá sỉ",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_catalogue_quote": {
+        "label": "Catalogue · Nhãn báo giá",
+        "default": "Báo giá theo sản lượng",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_process_title": {
+        "label": "Quy trình · Tiêu đề",
+        "default": "Quy trình hợp tác",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_faq_title": {
+        "label": "Hỏi đáp · Tiêu đề",
+        "default": "Câu hỏi thường gặp",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_faq_selection": {
+        "label": "Hỏi đáp · Chọn câu từ FAQ và kéo để sắp xếp",
+        "default": [
+          "q31",
+          "q3",
+          "q9",
+          "q11"
+        ],
+        "allowMissing": true,
+        "choices": {
+          "q1": "Câu 1 · Là Vườn Coffee có những dòng cà phê nào?",
+          "q3": "Câu 2 · Robusta và Arabica khác nhau thế nào?",
+          "q5": "Câu 3 · Cà phê có nguồn gốc từ đâu?",
+          "q7": "Câu 4 · Tôi nên bắt đầu với loại cà phê nào?",
+          "q9": "Câu 5 · Cà phê nào phù hợp để pha phin?",
+          "q11": "Câu 6 · Tôi có thể dùng cà phê này cho máy espresso không?",
+          "q13": "Câu 7 · Nên chọn cà phê hạt hay cà phê xay?",
+          "q15": "Câu 8 · Vì sao cà phê của tôi quá đắng hoặc quá nhạt?",
+          "q17": "Câu 9 · Nên bảo quản cà phê như thế nào?",
+          "q19": "Câu 10 · Có nên để cà phê trong tủ lạnh không?",
+          "q21": "Câu 11 · Cà phê dùng được trong bao lâu?",
+          "q23": "Câu 12 · Tôi có thể đặt cà phê bằng cách nào?",
+          "q25": "Câu 13 · Phí giao hàng được tính như thế nào?",
+          "q27": "Câu 14 · Tôi có thể thay đổi thông tin đơn hàng không?",
+          "q29": "Câu 15 · Tôi cần làm gì nếu sản phẩm nhận được có vấn đề?",
+          "q31": "Câu 16 · Tôi muốn tìm cà phê cho quán, có thể liên hệ ở đâu?",
+          "q33": "Câu 17 · Tôi cần tư vấn thêm về sản phẩm thì sao?"
+        }
+      },
+      "wholesale_contact_title": {
+        "label": "Liên hệ · Tiêu đề",
+        "default": "Tìm hạt phù hợp cho quán",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_contact_intro": {
+        "label": "Liên hệ · Giới thiệu",
+        "default": "Cho Vườn biết quán đang pha gì và dùng khoảng bao nhiêu kg mỗi tháng.",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "wholesale_contact_cta": {
+        "label": "Liên hệ · Nút báo giá",
+        "default": "Nhận báo giá sỉ",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_contact_zalo": {
+        "label": "Liên hệ · Nút Zalo",
+        "default": "Nhắn Zalo",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_step_1_title": {
+        "label": "Quy trình · Bước 1 · Tiêu đề",
+        "default": "Gửi nhu cầu",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_step_1_description": {
+        "label": "Quy trình · Bước 1 · Nội dung",
+        "default": "Chia sẻ menu, thiết bị pha và số kg dự kiến mỗi tháng.",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "wholesale_step_2_title": {
+        "label": "Quy trình · Bước 2 · Tiêu đề",
+        "default": "Chọn dòng hạt",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_step_2_description": {
+        "label": "Quy trình · Bước 2 · Nội dung",
+        "default": "Cùng Là Vườn tìm dòng hạt phù hợp với gu vị và cách pha tại quán.",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "wholesale_step_3_title": {
+        "label": "Quy trình · Bước 3 · Tiêu đề",
+        "default": "Trao đổi về mẫu thử",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_step_3_description": {
+        "label": "Quy trình · Bước 3 · Nội dung",
+        "default": "Nếu có mẫu phù hợp, thử ngay với công thức và thiết bị của quán.",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "wholesale_step_4_title": {
+        "label": "Quy trình · Bước 4 · Tiêu đề",
+        "default": "Chốt giá và lịch giao",
+        "allowMissing": true,
+        "required": true
+      },
+      "wholesale_step_4_description": {
+        "label": "Quy trình · Bước 4 · Nội dung",
+        "default": "Thống nhất mức giá theo sản lượng và thời điểm nhận hàng.",
+        "allowMissing": true,
+        "type": "textarea"
       }
     }
   }
