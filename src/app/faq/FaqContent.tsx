@@ -5,7 +5,7 @@ import { withFreeShippingAmount } from "@/lib/commerce";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { getSmoothScroll } from "@/lib/smooth-scroll";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useEnhancedDisclosure } from "@/components/ui/useEnhancedDisclosure";
@@ -61,7 +61,7 @@ const categories = [
     },
 ];
 
-export function FaqItem({ question, answer, id }: { question: string; answer: string; id: string }) {
+export function FaqItem({ question, answer, id }: { question: string; answer: ReactNode; id: string }) {
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
     const expanded = !enhanced || open;
 
@@ -97,7 +97,7 @@ export function FaqItem({ question, answer, id }: { question: string; answer: st
                     className={`${styles.answer} ${expanded ? "" : styles.collapsed}`}
                 >
                     <div>
-                        <p>{answer}</p>
+                        {typeof answer === "string" ? <p>{answer}</p> : answer}
                     </div>
                 </div>
             </details>

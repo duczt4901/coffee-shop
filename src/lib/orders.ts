@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { getProduct } from "../data/products";
-import { getShipping, MAX_QUANTITY } from "./commerce";
+import { cartItemKey, getPurchasableProduct, getShipping, MAX_QUANTITY } from "./commerce";
 
 export const orderSchema = z.object({
     checkoutId: z.string().uuid(),
@@ -18,7 +17,7 @@ export const orderSchema = z.object({
         address: z.string().trim().min(5).max(300),
     }),
     items: z
-        .array(z.object({ slug: z.string().min(1).max(100), quantity: z.number().int().min(1).max(MAX_QUANTITY) }))
+        .array(z.object({ slug: z.string().min(1).max(100), variationId: z.number().int().positive().optional(), quantity: z.number().int().min(1).max(MAX_QUANTITY) }))
         .min(1)
         .max(20),
     notes: z.string().trim().max(1000).default(""),
@@ -28,13 +27,14 @@ export type OrderInput = z.infer<typeof orderSchema>;
 
 export function priceOrder(items: OrderInput["items"], shippingFee?: string) {
     const seen = new Set<string>();
-    const lines = items.map(({ slug, quantity }) => {
-        const product = getProduct(slug);
-        if (!product?.available || seen.has(slug)) throw new Error("Sản phẩm không hợp lệ hoặc đã hết hàng. Vui lòng cập nhật giỏ hàng.");
-        seen.add(slug);
+    const lines = items.map(({ slug, variationId, quantity }) => {
+        const product = getPurchasableProduct({ slug, variationId });
+        const key = cartItemKey({ slug, variationId });
+        if (!product || seen.has(key)) throw new Error("Sản phẩm không hợp lệ hoặc đã hết hàng. Vui lòng cập nhật giỏ hàng.");
+        seen.add(key);
         const lineTotal = product.priceVnd * quantity;
         if (!Number.isSafeInteger(lineTotal)) throw new Error("Giá trị đơn hàng vượt giới hạn cho phép.");
-        return { slug, quantity, name: product.name, sizeLabel: product.sizeLabel, unitPrice: product.priceVnd, lineTotal };
+        return { slug, ...(variationId === undefined ? {} : { variationId }), quantity, name: product.name, sizeLabel: product.sizeLabel, unitPrice: product.priceVnd, lineTotal };
     });
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
     const shipping = getShipping(subtotal, shippingFee);

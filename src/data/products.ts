@@ -10,6 +10,26 @@ export const products: Product[] = [
         "tagline": "Đậm, tròn vị với hậu vị chocolate và hạt rang.",
         "sizeLabel": "200 g",
         "priceVnd": 119000,
+        "variations": [
+            {
+                "id": 424,
+                "sizeLabel": "200 g",
+                "priceVnd": 119000,
+                "available": true
+            },
+            {
+                "id": 425,
+                "sizeLabel": "500 g",
+                "priceVnd": 219000,
+                "available": true
+            },
+            {
+                "id": 426,
+                "sizeLabel": "1000 g",
+                "priceVnd": 389000,
+                "available": true
+            }
+        ],
         "image": "/images/products/wp-17-ec01471d8bdf885f.webp",
         "accent": "#c85b3c",
         "origin": "Lâm Đồng, Việt Nam",
@@ -17,7 +37,6 @@ export const products: Product[] = [
         "varieties": "Robusta",
         "altitude": "900–1.100 m",
         "roast": "Rang đậm cho phin và espresso",
-        "story": "Hạt Robusta được chọn từ những mùa thu hoạch chín, cho cấu trúc dày, vị ngọt tự nhiên và một tách cà phê Việt Nam thật rõ nét.",
         "available": true
     },
     {
@@ -27,6 +46,26 @@ export const products: Product[] = [
         "tagline": "Thanh, ngọt và thơm với sắc trái cây chín.",
         "sizeLabel": "200 g",
         "priceVnd": 119000,
+        "variations": [
+            {
+                "id": 421,
+                "sizeLabel": "200 g",
+                "priceVnd": 119000,
+                "available": true
+            },
+            {
+                "id": 422,
+                "sizeLabel": "500 g",
+                "priceVnd": 249000,
+                "available": true
+            },
+            {
+                "id": 423,
+                "sizeLabel": "1000 g",
+                "priceVnd": 449000,
+                "available": true
+            }
+        ],
         "image": "/images/products/wp-19-486973825e12fc46.webp",
         "accent": "#187a70",
         "origin": "Cầu Đất, Lâm Đồng",
@@ -34,7 +73,6 @@ export const products: Product[] = [
         "varieties": "Catimor, Typica",
         "altitude": "1.400–1.600 m",
         "roast": "Rang vừa cho pour over và espresso",
-        "story": "Khí hậu mát của cao nguyên làm chậm quá trình chín, giúp hạt phát triển hương hoa, vị quả chín và độ chua trong trẻo.",
         "available": true
     },
     {
@@ -42,8 +80,28 @@ export const products: Product[] = [
         "name": "Là Vườn Coffee Robusta Large Pack",
         "category": "Robusta",
         "tagline": "Gói lớn cho nhịp pha đều đặn mỗi ngày.",
-        "sizeLabel": "500 g",
-        "priceVnd": 219000,
+        "sizeLabel": "200 g",
+        "priceVnd": 0,
+        "variations": [
+            {
+                "id": 427,
+                "sizeLabel": "200 g",
+                "priceVnd": 0,
+                "available": false
+            },
+            {
+                "id": 428,
+                "sizeLabel": "500 g",
+                "priceVnd": 0,
+                "available": false
+            },
+            {
+                "id": 429,
+                "sizeLabel": "1000 g",
+                "priceVnd": 0,
+                "available": false
+            }
+        ],
         "image": "/images/products/wp-21-5890cd039da23288.webp",
         "accent": "#6bbbd4",
         "origin": "Di Linh, Lâm Đồng",
@@ -51,8 +109,7 @@ export const products: Product[] = [
         "varieties": "Robusta tuyển chọn",
         "altitude": "1.000–1.200 m",
         "roast": "Rang vừa đậm cho phin",
-        "story": "Một profile cân bằng cho thói quen uống cà phê hằng ngày: hương caramel, thân vị chắc và dư vị êm kéo dài.",
-        "available": true,
+        "available": false,
         "badge": "BEST SELLER"
     },
     {
@@ -69,10 +126,16 @@ export const products: Product[] = [
         "varieties": "Robusta",
         "altitude": "800–1.000 m",
         "roast": "Rang đậm cho phin và cà phê sữa",
-        "story": "Hạt được rang để giữ chất đậm quen thuộc, vị cacao và độ ngọt lâu, phù hợp cho gia đình hoặc quầy pha chế nhỏ.",
         "available": true
     }
 ];
+
+export const productDescriptions: Record<string, string> = {
+    "trung-toan-coffee-robusta": "<p>Hạt Robusta được chọn từ những mùa thu hoạch chín, cho cấu trúc dày, vị ngọt tự nhiên và một tách cà phê Việt Nam thật rõ nét.</p>",
+    "trung-toan-coffee-arabica": "<p>Khí hậu mát của cao nguyên làm chậm quá trình chín, giúp hạt phát triển hương hoa, vị quả chín và độ chua trong trẻo.</p>",
+    "trung-toan-coffee-robusta-500g": "<p>Một profile cân bằng cho thói quen uống cà phê hằng ngày: hương caramel, thân vị chắc và dư vị êm kéo dài.</p>",
+    "trung-toan-coffee-robusta-1000g": "<p>Hạt được rang để giữ chất đậm quen thuộc, vị cacao và độ ngọt lâu, phù hợp cho gia đình hoặc quầy pha chế nhỏ.</p>"
+};
 
 export function getProduct(slug: string): Product | undefined {
     return products.find((product) => product.slug === slug);

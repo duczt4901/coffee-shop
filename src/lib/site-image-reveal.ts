@@ -91,7 +91,7 @@ export function setupSiteImageReveal(root: HTMLElement) {
                     continue;
                 }
                 // A split layout can become full-bleed at its mobile breakpoint.
-                if (bounds.left <= 1 && bounds.right >= page.clientWidth - 1) {
+                if (!frame.hasAttribute("data-image-reveal-full-bleed") && bounds.left <= 1 && bounds.right >= page.clientWidth - 1) {
                     shown.add(image);
                     untrack(image);
                     continue;

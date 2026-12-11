@@ -1,0 +1,131 @@
+.heroBrand {
+    align-self: center;
+    padding: 1rem var(--page-gutter);
+    color: var(--background);
+}
+
+.sectionStack {
+    --home-section-gap: var(--section-space-large);
+    --home-gallery-gap: 0.625rem;
+    --home-feature-ratio: 4 / 5;
+    --home-feature-height: max(0px, calc(var(--stable-viewport-height) - 2 * var(--home-gallery-gap)));
+
+    display: grid;
+    row-gap: var(--home-section-gap);
+    padding-block: var(--home-section-gap) calc(1.5 * var(--home-section-gap));
+}
+
+.introLayout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--about-space);
+    max-inline-size: 98rem;
+    margin-inline: auto;
+    padding-inline: var(--page-gutter);
+}
+
+.introCopy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--about-gap);
+    min-inline-size: 0;
+}
+
+.editorialOpening .introPhoto {
+    aspect-ratio: var(--home-feature-ratio);
+}
+
+.editorialOpening .storyDivider {
+    margin-block: calc((var(--home-section-gap) + var(--section-space)) / 2);
+}
+
+.journeyGallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(0.625rem, 2vw, 2rem);
+    padding-inline: var(--page-gutter);
+}
+
+.journeyCaption {
+    margin-block-start: 1.375rem;
+    text-align: start;
+}
+
+.journeyCaption h3 {
+    margin-block-end: 0.75rem;
+    font-size: clamp(1.25rem, 1.05rem + 0.5vw, 1.5rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+
+.journeyVerse {
+    display: block;
+    font-style: italic;
+    font-size: clamp(0.8125rem, 0.75rem + 0.2vw, 0.9375rem);
+    font-weight: 300;
+    line-height: 1.5;
+}
+
+.journeyHeader {
+    display: grid;
+    gap: var(--about-gap);
+    max-inline-size: 98rem;
+    margin-inline: auto;
+    padding: 0 var(--page-gutter) var(--section-space);
+}
+
+.journeySummary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.5rem;
+    max-inline-size: 31rem;
+}
+
+.featuredCoffee {
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.featuredShelf {
+    padding-inline: var(--page-gutter);
+}
+
+@media (max-width: 64rem) {
+    .introLayout { gap: calc(var(--about-gap) * 2); }
+}
+
+@media (max-width: 45rem) {
+    .introLayout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3rem;
+    }
+}
+
+@media (min-width: 48rem) {
+    .editorialOpening .introPhoto {
+        max-block-size: var(--home-feature-height);
+    }
+
+    .journeyGallery {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .journeyGallery > :nth-child(even) {
+        margin-block-start: var(--about-gap);
+    }
+
+    .journeyGallery > :nth-child(odd) > .journeyCaption {
+        padding-block-start: var(--about-gap);
+    }
+
+    .journeyHeader {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+        align-items: start;
+        column-gap: var(--about-space);
+    }
+}

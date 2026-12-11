@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { importTypeScript, typeScriptModuleURL } from "../scripts/lib/import-typescript.mjs";
 
@@ -6,23 +7,117 @@ const products = typeScriptModuleURL(new URL("../src/data/products.ts", import.m
 const commerce = typeScriptModuleURL(new URL("../src/lib/commerce.ts", import.meta.url), { "../data/products": products });
 const orders = typeScriptModuleURL(new URL("../src/lib/orders.ts", import.meta.url), {
     zod: import.meta.resolve("zod"),
-    "../data/products": products,
     "./commerce": commerce,
 });
+const wooOrders = typeScriptModuleURL(new URL("../worker/woocommerce-order.ts", import.meta.url), {
+    zod: import.meta.resolve("zod"),
+    "../src/lib/orders": orders,
+});
+const protection = typeScriptModuleURL(new URL("../worker/checkout-protection.ts", import.meta.url));
+const seed = JSON.parse(readFileSync(new URL("../public/data/vietnam-addresses.json", import.meta.url), "utf8"));
+const addresses = typeScriptModuleURL(new URL("../src/lib/vietnam-addresses.ts", import.meta.url));
+const addressWorker = typeScriptModuleURL(new URL("../worker/address-catalog.ts", import.meta.url), {
+    "../src/lib/vietnam-addresses": addresses,
+    "../public/data/vietnam-addresses.json": `data:text/javascript,export const version=${JSON.stringify(seed.version)}`,
+});
+const { refreshAddressCatalog } = await import(addressWorker);
 const { default: worker } = await importTypeScript(new URL("../worker/index.ts", import.meta.url), {
     "../src/lib/orders": orders,
     "../src/lib/commerce": commerce,
+    "./woocommerce-order": wooOrders,
+    "./checkout-protection": protection,
+    "../src/lib/vietnam-addresses": addresses,
+    "./address-catalog": addressWorker,
 });
 
-test("enabled checkout cron reads pending orders and tolerates an unconfigured database", async () => {
-    let databaseAccessed = false;
-    await worker.scheduled({}, {
-        DB: { prepare(query) {
-            assert.match(query, /email_status = 'pending'/);
-            databaseAccessed = true;
-            return { async all() { return { results: [] }; } };
-        } },
+test("landing and catalog routes work without WooCommerce or a rate limiter", async () => {
+    const env = {
+        ASSETS: { async fetch(request) { return new Response(new URL(request.url).pathname); } },
+    };
+    for (const path of ["/", "/san-pham/"]) {
+        const response = await worker.fetch(new Request(`https://lavuon.example${path}`), env);
+        assert.equal(response.status, 200);
+        assert.equal(await response.text(), path);
+    }
+});
+
+function addressStore(version = seed.version, value = JSON.stringify(seed)) {
+    const store = {
+        entry: { metadata: { version }, value },
+        writes: 0,
+        async getWithMetadata(key) {
+            assert.equal(key, "current");
+            return store.entry;
+        },
+        async put(key, value, { metadata }) {
+            assert.equal(key, "current");
+            store.writes++;
+            store.entry = { value, metadata };
+        },
+    };
+    return store;
+}
+
+const nextVersion = new Date(Date.parse(seed.version) + 86_400_000).toISOString().slice(0, 10);
+const addressFiles = {
+    "meta.json": { built: nextVersion, files: { tinh: { rows: 2 }, xa: { rows: 2 } } },
+    "tinh.json": { ngay: nextVersion, dong: [
+        { ma_tinh: "01", ten_day_du: "Thành phố Hà Nội", so_don_vi_cap_xa: 1 },
+        { ma_tinh: "79", ten_day_du: "Thành phố Hồ Chí Minh", so_don_vi_cap_xa: 1 },
+    ] },
+    "xa.json": { ngay: nextVersion, dong: [
+        { ma_xa: "00004", ten: "Phường Ba Đình", ma_tinh: "01" },
+        { ma_xa: "26734", ten: "Phường Sài Gòn", ma_tinh: "79" },
+    ] },
+};
+const serveAddresses = files => async url => {
+    const file = files[new URL(url).pathname.split("/").at(-1)];
+    return file ? Response.json(file) : new Response(null, { status: 503 });
+};
+
+test("address sync publishes a complete new catalogue once and serves it without upstream requests", async () => {
+    const store = addressStore();
+    await refreshAddressCatalog(store, serveAddresses(addressFiles));
+    assert.equal(store.writes, 1);
+    assert.deepEqual(JSON.parse(store.entry.value), {
+        version: nextVersion,
+        provinces: [["01", "Thành phố Hà Nội"], ["79", "Thành phố Hồ Chí Minh"]],
+        wards: { "01": [["00004", "Phường Ba Đình"]], "79": [["26734", "Phường Sài Gòn"]] },
     });
-    assert.equal(databaseAccessed, true);
-    await worker.scheduled({}, {});
+    await refreshAddressCatalog(store, async url => {
+        assert.match(url, /meta\.json$/);
+        return Response.json(addressFiles["meta.json"]);
+    });
+    assert.equal(store.writes, 1);
+    const response = await worker.fetch(new Request("https://lavuon.example/data/vietnam-addresses.json"), {
+        ADDRESS_CATALOG: store,
+        ASSETS: { fetch() { throw new Error("Unexpected fallback"); } },
+    });
+    assert.equal(await response.text(), store.entry.value);
+});
+
+test("address sync retains the last good catalogue after an outage, incomplete data or a version mismatch", async () => {
+    const store = addressStore();
+    const original = store.entry;
+    const invalidCatalogues = [
+        {},
+        { ...addressFiles, "xa.json": { ...addressFiles["xa.json"], dong: addressFiles["xa.json"].dong.slice(0, 1) } },
+        { ...addressFiles, "xa.json": { ...addressFiles["xa.json"], ngay: seed.version } },
+        { ...addressFiles, "xa.json": { ...addressFiles["xa.json"], dong: [{ ma_xa: "00004", ten: "Phường mới", ma_tinh: "00" }, addressFiles["xa.json"].dong[1]] } },
+    ];
+    for (const files of invalidCatalogues) {
+        await assert.rejects(refreshAddressCatalog(store, serveAddresses(files)));
+        assert.equal(store.entry, original);
+    }
+    assert.equal(store.writes, 0);
+});
+
+test("address route serves its bundled fallback when no update exists or KV is unavailable", async () => {
+    for (const store of [undefined, addressStore("2000-01-01"), { async getWithMetadata() { throw new Error("Unavailable"); } }]) {
+        const response = await worker.fetch(new Request("https://lavuon.example/data/vietnam-addresses.json"), {
+            ADDRESS_CATALOG: store,
+            ASSETS: { fetch: async () => Response.json(seed) },
+        });
+        assert.equal((await response.json()).version, seed.version);
+    }
 });

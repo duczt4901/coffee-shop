@@ -11,6 +11,7 @@ for (const args of [
         "commonjs",
         "--moduleResolution",
         "node",
+        "--resolveJsonModule",
         "--target",
         "es2022",
         "--esModuleInterop",

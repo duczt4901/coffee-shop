@@ -56,6 +56,7 @@ export function CoffeeParallaxScene({ ref }: { ref: Ref<CoffeeParallaxHandle> })
     const aspect = {
         "--frame-ratio": layers.desktop.products.frameWidth / layers.desktop.products.frameHeight,
         "--mobile-frame-ratio": layers.mobile.products.frameWidth / layers.mobile.products.frameHeight,
+        "--mobile-product-height": layers.mobile.products.displayHeight / 100,
     } as CSSProperties;
 
     return (

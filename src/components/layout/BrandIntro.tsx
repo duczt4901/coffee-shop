@@ -19,15 +19,15 @@ export function BrandMark() {
     );
 }
 
-export function BrandIntro({ heading = false, slogan = "Chậm một chút, đậm một ngày." }: { heading?: boolean; slogan?: string }) {
+export function BrandIntro({ heading = false, headingId, slogan = "Chậm một chút, đậm một ngày.", className = "" }: { heading?: boolean; headingId?: string; slogan?: string; className?: string }) {
     const Slogan = heading ? "h1" : "p";
     return (
-        <div className={styles.intro}>
+        <div data-hero-brand={heading || undefined} className={`${styles.intro} ${className}`}>
             <BrandMark />
             <p data-brand-line data-brand-text data-reveal-skip className={styles.name}>
                 {database.site.name}
             </p>
-            <Slogan data-brand-line data-brand-text className={styles.slogan}>
+            <Slogan id={headingId} data-brand-line data-brand-text className={styles.slogan}>
                 {slogan}
             </Slogan>
         </div>

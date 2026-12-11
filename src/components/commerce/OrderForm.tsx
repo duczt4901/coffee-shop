@@ -5,8 +5,9 @@ import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from "r
 import { Button } from "@/components/ui/Button";
 import { RevealLine } from "@/components/ui/EditorialReveal";
 import { LinkMarker } from "@/components/ui/LinkMarker";
-import { formatPrice, FREE_SHIPPING_THRESHOLD, getCartLines, type CartItem } from "@/lib/commerce";
+import { cartItemKey, formatPrice, FREE_SHIPPING_THRESHOLD, getCartLines, type CartItem } from "@/lib/commerce";
 import { openCartDrawer } from "./cart-drawer";
+import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
 
 type Receipt = { orderNumber: string; subtotal: number; shippingFee: number | null; total: number | null };
@@ -119,14 +120,7 @@ export function OrderForm({ order, informationId }: { order: ReturnType<typeof u
                         Email (không bắt buộc)
                         <input id={`${informationId}-email`} name="email" type="email" autoComplete="email" maxLength={254} />
                     </label>
-                    <label htmlFor={`${informationId}-city`} className={styles.field}>
-                        Tỉnh / Thành phố *
-                        <input id={`${informationId}-city`} name="city" required autoComplete="shipping address-level1" minLength={2} maxLength={100} />
-                    </label>
-                    <label htmlFor={`${informationId}-ward`} className={styles.field}>
-                        Phường / Xã *
-                        <input id={`${informationId}-ward`} name="ward" required autoComplete="shipping address-level2" minLength={2} maxLength={100} />
-                    </label>
+                    <ShippingAddressFields id={informationId} />
                     <label htmlFor={`${informationId}-address`} className={`${styles.field} ${styles.wide}`}>
                         Số nhà, tên đường *
                         <input id={`${informationId}-address`} name="address" required autoComplete="shipping street-address" minLength={5} maxLength={300} />
@@ -153,7 +147,7 @@ export function OrderForm({ order, informationId }: { order: ReturnType<typeof u
                 <h2 data-reveal-step={0}>Đơn hàng của bạn</h2>
                 <dl>
                     {lines.map((line, index) => (
-                        <div key={line.slug} data-reveal-step={index + 1} className={styles.summaryRow}>
+                        <div key={cartItemKey(line)} data-reveal-step={index + 1} className={styles.summaryRow}>
                             <RevealLine side="bottom" className="text-foreground/15" />
                             <dt>
                                 {line.product.name}

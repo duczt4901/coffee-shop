@@ -1,41 +1,72 @@
-.gallery {
-    --gallery-gap: 0.625rem;
+@reference "../../../styles/globals.css";
+
+.processingSection {
+    @apply relative z-1 bg-background px-page py-2.5 md:pb-0;
+}
+
+.sectionHeading {
+    @apply flex flex-col items-center justify-center pb-section-large text-center md:px-6;
+}
+
+.sectionKicker,
+.storyKicker,
+.storyTitle {
+    font-family: var(--font-cormorant-upright), Georgia, serif;
+}
+
+.sectionKicker,
+.storyKicker {
+    @apply text-[clamp(0.8rem,1vw,1rem)] italic;
+}
+
+.sectionKicker { @apply mb-8; }
+
+.sectionTitle {
+    @apply text-[clamp(1.5rem,1rem+4.7vw,3.75rem)] font-medium uppercase leading-none tracking-[-0.06em] md:text-[clamp(3.75rem,8.5vw,10rem)];
+}
+
+.sectionTitle em { @apply font-normal lowercase; }
+
+.galleryGrid {
+    --gallery-gap: var(--home-gallery-gap);
 
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--gallery-gap);
 }
 
-.feature {
+.stickyPhoto {
     position: relative;
     align-self: start;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: var(--home-feature-ratio);
     overflow: hidden;
 }
 
-.details {
+.galleryDetails {
     display: grid;
     min-inline-size: 0;
     gap: var(--gallery-gap);
 }
 
-.imagePair {
+.photoPair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--gallery-gap);
 }
 
-.image {
+.photoFrame {
     position: relative;
     aspect-ratio: 2 / 3;
     overflow: hidden;
 }
 
-.narrative {
+.photoImage { @apply object-cover object-center; }
+
+.processingStory {
     min-inline-size: 0;
 }
 
-.copy {
+.storyLayout {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -43,7 +74,24 @@
     padding-block: var(--section-space);
 }
 
-.sample {
+.storyCopy {
+    @apply flex flex-1 flex-col items-center justify-center gap-4 text-center;
+}
+
+.storyTitle {
+    @apply text-[clamp(2rem,2.4vw,3rem)] font-medium leading-[1.05] tracking-[-0.04em];
+}
+
+.storyDescription,
+.quoteText {
+    @apply body-copy;
+}
+
+.sampleFeature {
+    @apply flex flex-1 flex-col items-center justify-center gap-10;
+}
+
+.samplePhoto {
     position: relative;
     inline-size: min(70vw, 20rem);
     max-inline-size: 100%;
@@ -51,17 +99,26 @@
     overflow: hidden;
 }
 
-@media (min-width: 48rem) {
-    .gallery {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+.quoteFigure {
+    @apply flex flex-col items-center justify-center px-[clamp(1.5rem,8vw,8rem)] py-section-large text-center;
 }
 
+.quoteCredit {
+    @apply mt-10 flex flex-col text-[0.95rem] uppercase;
+}
+
+.quoteCredit > span { @apply mt-[0.2rem] italic normal-case; }
+
 @media (min-width: 48rem) {
-    .feature {
+    .galleryGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        min-block-size: var(--home-feature-height);
+    }
+
+    .stickyPhoto {
         position: sticky;
-        inset-block-start: calc(var(--site-header-height) + var(--gallery-gap));
+        inset-block-start: calc(var(--visible-header-height) + var(--gallery-gap));
         aspect-ratio: auto;
-        block-size: calc(var(--content-viewport-height) - 2 * var(--gallery-gap));
+        block-size: max(0px, calc(var(--content-viewport-height) - 2 * var(--gallery-gap)));
     }
 }

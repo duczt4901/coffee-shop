@@ -113,7 +113,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.12em;
-    font-family: var(--font-cormorant-upright), Georgia, serif;
     font-size: clamp(2.75rem, 3.3vw, 4.75rem);
     line-height: 1.1;
     letter-spacing: -0.035em;
@@ -138,7 +137,8 @@
 .navLink {
     position: relative;
     display: block;
-    white-space: nowrap;
+    font-family: var(--font-cormorant-upright), Georgia, serif;
+    overflow-wrap: anywhere;
 }
 .underline {
     position: absolute;
@@ -148,17 +148,15 @@
     height: 0.45em;
     overflow: visible;
     pointer-events: none;
-    opacity: 0;
     clip-path: inset(-0.1em 100% -0.1em 0);
+    transition: clip-path 500ms ease-out;
 }
 .underline path {
     stroke-width: 0.04875em;
 }
 .navLink:hover .underline,
 .navLink:focus-visible .underline {
-    opacity: 1;
     clip-path: inset(-0.1em 0 -0.1em 0);
-    transition: clip-path 500ms ease-out;
 }
 .menuSecondary {
     display: grid;
@@ -199,7 +197,7 @@
         padding-top: 7rem;
     }
     .menuLinks {
-        font-size: clamp(2.75rem, 11vw, 4rem);
+        font-size: clamp(2rem, 11vw, 4rem);
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -207,8 +205,7 @@
     .backdrop,
     .drawer,
     .menuItem > a,
-    .navLink:hover .underline,
-    .navLink:focus-visible .underline {
+    .underline {
         transition: none;
     }
 }

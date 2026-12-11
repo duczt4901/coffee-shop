@@ -2,18 +2,22 @@
 
 WordPress quản lý chữ và ảnh; React giữ bố cục, liên kết, hiệu ứng và thứ bậc heading. `pnpm build` lấy dữ liệu, tải ảnh được chọn về asset cục bộ, lưu snapshot `src/data/page-content.ts` và `src/data/page-images.ts` rồi xuất HTML. Khách truy cập không cần kết nối WordPress để đọc các trang này.
 
-Đã cấu hình ACF 6.8.11, Yoast và 179 field trên 6 Pages; build với CMS thật đã qua ngày 18/11/2026. Chưa cấu hình webhook tự rebuild hoặc deploy production.
+Manifest quản lý 251 field chữ và thiết lập, 51 field ảnh và 1 field video trên 8 Pages. Nhóm ACF quản lý nội dung trang, Yoast quản lý SEO, WooCommerce quản lý từng sản phẩm và WordPress Posts quản lý bài viết. Các nhãn thao tác, trạng thái lỗi và quy tắc thanh toán thuộc giao diện hoặc cấu hình ứng dụng.
 
-| Trang website | WordPress Page ID |
-| --- | --- |
-| `/` | 24 — Trang chủ |
-| `/ve-chung-toi/` | 28 — Về chúng tôi |
-| `/cau-chuyen/` | 31 — Câu chuyện |
-| `/san-pham/` | 34 — Sản phẩm |
-| `/lien-he/` | 37 — Liên hệ |
-| `/faq/` | 40 — Câu hỏi thường gặp |
-| `/cung-cap/` | 296 — Hợp tác bán sỉ |
-| Toàn site | 293 — Thông tin website |
+Tại `/thanh-toan/`, thông báo gửi quá nhanh, dịch vụ tạm gián đoạn và giá hoặc biến thể vừa đổi lấy từ trường `error` của `POST /api/orders`. Đây là phản hồi kỹ thuật của Worker và bộ nối WooCommerce. Mã đơn hiển thị lấy từ trường `orderNumber` sau khi WooCommerce lưu đơn. Trong WooCommerce → Đơn hàng, plugin ghi nhãn thanh toán `payment_method_title` và nhãn phí giao hàng `method_title` của dòng shipping. Với phí chờ xác nhận, dòng shipping dùng nhãn đã có trong luồng COD và biên nhận để trống tổng thanh toán.
+
+Tại `/san-pham/[slug]/`, tên và giá trong modal mua lấy từ WooCommerce. Danh sách khối lượng trên trang và trong modal dùng `variations[].id`, `sizeLabel`, `priceVnd` và `available` từ snapshot catalog. Tình trạng mua được do biến thể WooCommerce cung cấp lúc build. Biến thể hết hàng được làm mờ, khóa chọn và có nhãn “Tạm hết hàng”. Hai CTA ở nội dung chính và thanh mua cố định mở cùng một modal. Các nhãn thao tác, số lượng, tạm tính, phản hồi giới hạn và lỗi trong modal thuộc giao diện. Phản hồi thêm thành công chuyển từ dòng dưới CTA sang toast toàn site kèm nút mở giỏ hàng.
+
+| Vị trí | WordPress Page ID | Chữ và thiết lập | Ảnh/video |
+| --- | --- | ---: | ---: |
+| `/` | 24 — Trang chủ | 50 | 19 ảnh, 1 video |
+| `/ve-chung-toi/` và khối giới thiệu ở Trang chủ | 28 — Về chúng tôi | 17 | 8 |
+| `/cau-chuyen/` | 31 — Câu chuyện | 36 | 7 |
+| `/san-pham/` và nội dung chung trên `/san-pham/[slug]/` | 34 — Sản phẩm | 14 | 4 |
+| `/lien-he/` | 37 — Liên hệ | 14 | 2 |
+| `/faq/` | 40 — Câu hỏi thường gặp | 45 | 2 |
+| `/cung-cap/` | 296 — Hợp tác bán sỉ | 33 | 6 |
+| Toàn site | 293 — Thông tin website | 42 | 3 |
 
 ## Cài đặt lại nhóm field trên CMS khác
 
@@ -22,7 +26,7 @@ Hai Page và các nhóm field đã được tạo trên WordPress La Vườn. Kh
 1. Tạo hoặc dùng lại hai Page công khai **Thông tin website** và **Hợp tác bán sỉ**. Lấy ID từ `post=…` trong URL màn hình Edit. Đây là các trang nguồn dữ liệu của frontend.
 2. Đặt `WORDPRESS_SITE_PAGE_ID` và `WORDPRESS_WHOLESALE_PAGE_ID` trong `.env.local` nếu CMS dùng ID khác, sau đó chạy `pnpm export:fields`. La Vườn dùng mặc định 293 và 296. Với URL CMS khác và ID để trống, lệnh chỉ xuất các nhóm cho sáu trang cũ.
 3. Nhập cả `wordpress/acf-page-fields.json` và `wordpress/acf-page-images.json` qua **ACF → Tools → Import Field Groups**. Khóa của các field hiện có được giữ lại. Kiểm tra **Show in REST API** cho các nhóm mới.
-4. Mở hai Page mới. Điền địa chỉ và email công khai trong **Thông tin website**, chọn các mục menu cần hiển thị, rồi lưu cả hai Page. Địa chỉ và email chính trên Page Liên hệ chỉ phục vụ quá trình chuyển tiếp. Sau khi kích hoạt **Thông tin website**, xóa một giá trị ở trang này sẽ ẩn thông tin tương ứng ở cả footer và Liên hệ.
+4. Mở hai Page mới. Điền số điện thoại, Zalo, địa chỉ và email công khai trong **Thông tin website**, chọn các mục menu cần hiển thị, rồi lưu cả hai Page. Xóa một giá trị địa chỉ hoặc email công khai ở trang này sẽ ẩn thông tin tương ứng ở cả footer và Liên hệ.
 5. Chạy `pnpm sync:pages` để xác minh dữ liệu, rồi build/deploy. Nếu đổi ID, đặt cùng hai biến trong môi trường build Cloudflare và GitHub Actions.
 
 ## Sửa nội dung
@@ -34,9 +38,104 @@ Hai Page và các nhóm field đã được tạo trên WordPress La Vườn. Kh
 
 Các phần heading có chữ nghiêng hoặc xuống dòng được chia thành nhiều field để giữ nguyên thiết kế. Field chữ chỉ nhận văn bản. Field tùy chọn cho phép để trống. Các field mới dùng giá trị mặc định khi nhóm cũ chưa trả về key. Build sẽ báo lỗi nếu thiếu field cũ, email có định dạng sai, nhóm ACF của một Page đã cấu hình chưa có dữ liệu, hoặc API lỗi.
 
-**Trang chủ** có các field cho thanh Quyền lợi, phần Hành trình, ảnh và video hero. Khối giới thiệu đầu trang đọc từ **Về chúng tôi**. Tiêu đề và mô tả `featured_*` trên WordPress hiện phục vụ trang **Câu chuyện**, còn nút sản phẩm dùng chung. Field thuộc section đang tắt có ghi chú trong ACF.
+**Trang chủ** có các field cho thanh Quyền lợi, phần Hành trình, ảnh và video hero. Nút “Hành trình của hạt” dùng `home_journey_cta` và dẫn tới trang Câu chuyện. Khối giới thiệu đầu trang đọc từ **Về chúng tôi**. Tiêu đề và mô tả `featured_*` trên WordPress hiện phục vụ trang **Câu chuyện**, còn nút sản phẩm dùng chung.
+
+Thanh Quyền lợi cao hơn và vẫn dùng các field `home_benefit_*` ngay dưới hero. Ảnh ba túi dùng `home_image_scene_products`. Lớp chuyển sắc nối ảnh với đoạn `bag_h2_1` và `bag_p_1`, sau đó là khoảng nghỉ trước danh sách bốn sản phẩm WooCommerce.
+
+| Trang nguồn | Key | Vị trí và cấu trúc trên `/` |
+| --- | --- | --- |
+| Trang chủ (24) | `hero_slogan`, `home_benefits_details`, `home_benefit_*` | Slogan là heading chính `home-title` và đặt tên cho vùng hero. Ngay dưới hero, nhãn Quyền lợi đặt trên danh sách nút và giữ tiêu đề tương ứng trong hộp chi tiết. Các dấu nhận diện khối nằm trong [quy ước DOM](component-naming.md). |
+| Về chúng tôi (28) | `about_h2_7`, `about_h2_8`, `about_p_5`, `about_p_6`, `about_cta_2`, `about_image_ripe_coffee_cherries` | Ảnh, đoạn giới thiệu và nút sang Sản phẩm nằm cùng khối giới thiệu sau Quyền lợi. |
+| Trang chủ (24) | `home_journey_*`, `home_image_lam_dong_coffee_farm_panorama`, `home_image_coffee_cherry_harvest`, `home_image_sun_dried_coffee_cherries`, `home_image_journey_drinks` | Tiêu đề, lời dẫn, nút sang Câu chuyện và bốn ảnh có chú thích thuộc cùng khối Hành trình. |
+| Trang chủ (24), WooCommerce | `process_*`, `bag_h2_1`, `bag_p_1`, `featured_reveallink_1`, `featured_em_3` và thông tin sản phẩm | Sau Hành trình là Quy trình. Tiếp theo, tiêu đề dưới cảnh ba túi dẫn vào danh sách bốn sản phẩm và nút xem danh mục. |
+| Trang chủ (24) | `process_p_1`, `process_p_2`, `process_h3_1`, `process_h3_2`, `bag_span_1`–`bag_span_3` | Hai nhãn và tiêu đề phụ trong khối Quy trình, cùng hai cụm chữ trong cảnh ba túi, dùng Cormorant. |
+| Trang chủ (24) | `home_image_coffee_parchment_drying`, `home_image_coffee_harvest_bucket`, `home_image_raised_coffee_drying_beds`, `home_image_coffee_processing_stages`, `home_image_coffee_beans_winnowing`, `home_image_coffee_drying_raking` | Sáu ảnh trong khối Quy trình, gồm ảnh lớn, hai cặp ảnh và ảnh mẫu. Ảnh hiển thị khi tải xong, với chuyển động parallax theo cuộn trang. |
+
+Các đoạn nội dung dài trên web dùng kiểu chữ của lời dẫn Hành trình, với chữ căn trái và khoảng cách dòng `1.7`. Các key và vị trí biên tập vẫn theo bảng dưới đây.
+
+| Trang nguồn | Key | Vị trí dàn chữ |
+| --- | --- | --- |
+| Trang chủ (24) | `home_journey_intro`, `process_p_3`, `process_blockquote_1`, `bag_p_1`, `home_benefit_1_description`–`home_benefit_3_description` | Lời dẫn Hành trình, đoạn văn và trích dẫn trong Quy trình, đoạn dưới cảnh ba túi, nội dung hộp Quyền lợi và mô tả dưới nút mua. |
+| Về chúng tôi (28), Câu chuyện (31) | `about_p_*`, `story_p_*`, `story_lede_1`, `story_lede_5` | Đoạn giới thiệu trên Trang chủ và Về chúng tôi, lời dẫn và thân bài Câu chuyện. `story_p_1` cũng dùng ở khối Cao nguyên trên trang chi tiết sản phẩm. |
+| Sản phẩm (34), WooCommerce | `products_p_1`, Store API `description` | Đoạn dẫn danh mục, đoạn văn và danh sách trong mô tả sản phẩm. |
+| FAQ (40), Liên hệ (37) | Các key câu trả lời `faq_question_answer_*`, `contact_intro_1` | Câu trả lời trong FAQ và các accordion dùng chung, đoạn mở trang Liên hệ. |
+| Hợp tác bán sỉ (296) | `wholesale_benefit_*_description`, `wholesale_step_*_description`, `wholesale_standards_intro`, `wholesale_contact_intro` | Mô tả lợi ích và quy trình, giới thiệu thông số và lời mời liên hệ. |
+| Bài viết WordPress | REST API `excerpt.rendered`, `content.rendered` | Mô tả trong danh sách và nội dung bài viết. |
 
 **Hợp tác bán sỉ** có field riêng cho hero, catalogue, bốn bước và phần liên hệ. Chọn các câu muốn hiển thị từ FAQ trong field **Hỏi đáp**. Bỏ chọn toàn bộ để ẩn phần này. Đổi câu hỏi và câu trả lời tại trang FAQ. Dùng `{free_shipping}` trong nội dung Quyền lợi hoặc FAQ để hiển thị ngưỡng miễn phí giao hàng từ quy tắc đặt hàng. Tên, giá, thuộc tính, tình trạng bán và ảnh theo sản phẩm sửa trong WooCommerce.
+
+| Trang nguồn | Key | Vị trí trên `/cung-cap/` |
+| --- | --- | --- |
+| Hợp tác bán sỉ (296) | `wholesale_benefits_title`, `wholesale_benefit_1_title` đến `wholesale_benefit_4_title` và các key `_description` tương ứng | “Vì sao hợp tác cùng Là Vườn?” ngay trước Quy trình. Bốn hàng có ảnh vuông và phần chữ đổi bên qua từng hàng trên desktop. Trên mobile, ảnh nằm trên phần chữ. |
+| Câu chuyện (31), Sản phẩm (34), Trang chủ (24) | `story_image_lam_dong_coffee_farm`, `story_image_coffee_roast_levels`, `products_image_coffee_drinks_assortment`, `home_image_scene_products` | Bốn ảnh của khối lợi ích theo thứ tự. Alt lấy từ Media Library hoặc mô tả mặc định của giao diện. |
+| Hợp tác bán sỉ (296) | `wholesale_process_title`, `wholesale_step_*`, `wholesale_image_step_1` đến `wholesale_image_step_4` | “Quy trình hợp tác” trên nền nâu đậm, với bốn thẻ có nền nâu sáng hơn và không có viền. Tiêu đề và hàng bước tách nhau bằng khoảng trống lớn hơn trên desktop. Ảnh nằm giữa mỗi bước và rộng bằng một nửa nội dung, tối đa `9rem`. |
+| Hợp tác bán sỉ (296) và WooCommerce | `wholesale_standards_title`, `wholesale_standards_intro`; các thuộc tính `Xuất xứ`, `Giống`, `Sơ chế`, `Độ cao`, `Mức rang`, `Khối lượng` | “Thông tin từng dòng hạt” ngay sau Quy trình và trước FAQ. Tiêu đề và giới thiệu nằm trên danh sách thông số có đường kẻ ngang, chia hai cột trên desktop và một cột trên mobile. Khách có thể đối chiếu các mục này trên từng trang sản phẩm. |
+
+CMS chưa có các key mới của khối lợi ích và thông tin hạt sẽ dùng nội dung mặc định trong manifest. Nhập lại nhóm **Coffee-shop · Hợp tác bán sỉ** từ `wordpress/acf-page-fields.json` để biên tập các field mới trên Page 296.
+
+**Footer toàn site** lấy nội dung từ **Thông tin website** (Page 293). Cột Khám phá lấy các mục menu chính từ `site_nav_order`. Ở cột giữa, “Điều hướng” (`site_footer_navigation`) hiển thị `site_nav_home`, `site_nav_faq` và `site_nav_contact`. Khối “Liên hệ” (`site_footer_contact`) nằm dưới biểu mẫu tư vấn ở cột phải, dùng số điện thoại, Zalo, email và địa chỉ dùng chung. Các nhãn cột dùng Lexend Deca 400, các liên kết Khám phá và tiêu đề tư vấn `site_contact_title` dùng Cormorant.
+
+**Điều hướng chính trong menu bên trái** dùng Cormorant cho các liên kết do `site_nav_order` chọn. Nhãn lấy từ `site_nav_about`, `site_nav_story`, `site_nav_products` và `site_nav_wholesale` trên Page 293.
+
+Ở cột phải, tiêu đề “Cùng Vườn chọn hạt phù hợp.” dùng `site_contact_title`. Biểu mẫu dùng `site_contact_name`, `site_contact_phone`, `site_contact_submit` và các field lời nhắn Zalo `site_contact_message_*`, `site_contact_draft_hint`, `site_contact_copy`, `site_contact_copied`, `site_contact_copy_manual`, `site_contact_zalo`. Nút “Nhận tư vấn” dùng chung cho cả luồng soạn tin Zalo và gửi đến endpoint. Khối tư vấn độc lập trước footer đã được gỡ. Hai field `site_contact_description` và `site_contact_call` được giữ trong ACF để lưu nội dung cũ. Bố cục mới dùng các field có sẵn và tự lấy giá trị mặc định từ manifest khi CMS cũ thiếu key.
+
+**Thông tin liên hệ dùng chung** sửa ở [Thông tin website (Page 293)](https://lavuon.cu.ma/wp-admin/post.php?post=293&action=edit). `site_phone` cấp số hiện trên menu, footer và trang Liên hệ. `site_zalo_url` cấp link cho những vị trí đó, form và trang Hợp tác bán sỉ. Để trống link này thì dùng số điện thoại. `site_email` và `site_address_1` đến `site_address_3` dùng ở Liên hệ và footer. Email riêng theo đầu mối dùng `contact_email_2` đến `contact_email_4` ở Page Liên hệ. Dữ liệu mẫu Lorem Ipsum và email `@example.com`, `@example.net`, `@example.org` không hiển thị. Build của CMS cũ chưa cấu hình Page Thông tin website vẫn có thể đọc email và địa chỉ từ key cũ của Page Liên hệ.
+
+**Địa chỉ giao hàng ở `/thanh-toan/`** lấy danh mục tỉnh và xã/phường/đặc khu từ [Địa Chỉ Việt](https://diachiviet.com/du-lieu-mo/). Nhãn chọn địa chỉ, tùy chọn nhập tay và ghi nguồn thuộc giao diện checkout. WooCommerce nhận và lưu tên tỉnh vào `city`, tên phường/xã vào `address_2` và địa chỉ chi tiết vào `address_1`. Các đơn đã lưu giữ thông tin giao hàng tại lúc đặt.
+
+**Miễn phí giao hàng** dùng `home_benefit_2_title` từ Trang chủ (Page 24) ở thanh Quyền lợi. Trang chi tiết sản phẩm dùng phần mô tả `home_benefit_2_description` dưới các nút mua. Dải thông báo từng dùng tiêu đề này dưới header đã được gỡ khỏi giao diện.
+
+Ở **Về chúng tôi** (Page 28), “Mộc mạc từ hạt, chân thành từ tâm” (`about_h2_5`, `about_h2_6`, `about_p_4`) và icon đứng trên bộ ba ảnh nguồn gốc. Ảnh giữa dùng `about_image_coffee_beans_winnowing`. “Vị của đất lành, tình của người làm” (`about_h2_3`, `about_h2_4`, `about_p_3`) đứng trên cặp ảnh kế tiếp. Khối “Chậm một chút, đậm một ngày” (`about_h2_1`, `about_h2_2`, `about_p_1`, `about_cta_1`) đứng cuối trang.
+
+### Bố cục Câu chuyện và chi tiết sản phẩm
+
+| Trang nguồn | Key | Vị trí hiển thị |
+| --- | --- | --- |
+| Sản phẩm (34) | `products_h1_1`, `products_p_1`, `products_h2_2`, `products_h2_3`, `products_li_1` đến `products_li_3`, `products_reveallink_1`, `products_image_coffee_drinks_assortment` | Phần mở và khối “Tìm hương vị của riêng bạn” trên `/san-pham/`. Khối này đứng ngay sau danh sách WooCommerce. |
+| WooCommerce → Sản phẩm → từng sản phẩm | Store API `prices.price` (`priceVnd`), `name`, `images`, `is_in_stock`, `is_purchasable`, `short_description`, `variations`, `parent` và thuộc tính `Khối lượng` | Trên `/san-pham/[slug]/`, tên và ảnh lấy từ sản phẩm cha. Mục Khối lượng dưới tên dùng thuộc tính của sản phẩm đơn hoặc các biến thể thuộc chính sản phẩm đó. Khi chọn khối lượng, giá một gói cập nhật ngay trên nút Mua ngay ở cả hai vị trí. Thanh mua hàng trên desktop hiển thị khối lượng đã chọn cạnh tên. Trang chi tiết và hộp Mua ngay thao tác một gói mỗi lần. Các nhãn Số lượng và Tạm tính đã được gỡ tại hai vị trí này. Giỏ hàng và đơn COD dùng ID biến thể đã chọn. Mô tả ngắn dùng cho SEO. Các nhãn thao tác do giao diện quản lý. Xem [cách nhập biến thể và giá WooCommerce](wordpress-catalog.md#nhập-sản-phẩm-trong-woocommerce). |
+| WooCommerce | Thuộc tính Xuất xứ, Sơ chế, Giống, Độ cao, Mức rang, Khối lượng | Bảng thuộc tính hiển thị dưới ghi chú mua hàng, ngay trước “Thông tin”. Dòng khối lượng liệt kê các quy cách của sản phẩm đang xem. |
+| Giao diện trang `/san-pham/[slug]/` | Heading `product-information-title` | Tiêu đề trên phần mô tả và accordion là “Thông tin”. Dòng tiêu đề trước bảng thuộc tính đã được bỏ. |
+| Sản phẩm (34) và WooCommerce | `products_returns_title` và Mô tả sản phẩm (Store API `description`) | Mô tả chính, gồm nội dung định dạng và ảnh từ Media Library, hiển thị sau bảng thông số và phía trên accordion. Nhãn “Đổi trả và hỗ trợ” dùng giá trị mặc định nếu CMS cũ chưa có key. |
+| FAQ (40) và Trang chủ (24) | `faq_title_4`, `home_benefit_2_description`, `home_benefit_3_title`, `home_benefit_3_description` | Hai mục có biểu tượng ngay dưới nút Thêm vào giỏ hàng và Mua ngay, trước bảng thông số. Mục giao nhận dùng tiêu đề FAQ và mô tả giao hàng của Trang chủ. Mục thanh toán khi nhận hàng dùng tiêu đề và mô tả từ Trang chủ. Mức miễn phí điền vào `{free_shipping}` từ quy tắc đặt hàng. |
+| Sản phẩm (34), Trang chủ (24), Thông tin website (293) và WooCommerce | `products_h2_2`, `products_h2_3`, `featured_reveallink_1`, `featured_em_3`, `site_nav_products`, Store API `name`, `images`, `prices.price` và thuộc tính `Khối lượng` | Breadcrumb nằm ngay trên tên và thẳng hàng với cột tên sản phẩm. Liên kết về danh mục dùng `site_nav_products`, mục hiện tại dùng tên WooCommerce. Trước “Cao nguyên”, trang chi tiết dùng lại bốn thẻ sản phẩm của Trang chủ, căn trái, với CTA về danh mục dùng hai key `featured_*`. Tên, ảnh, khối lượng và giá của thẻ lấy từ WooCommerce. |
+| FAQ (40), Trang chủ (24) và Thông tin website (293) | `faq_title_3`, `faq_question_answer_18`, `faq_title_4`, `faq_question_answer_26`, `home_benefit_3_description`, `faq_question_answer_30`, `site_nav_contact` | Các mục mở rộng trong khối “Thông tin” ở trang chi tiết sản phẩm dùng chung nội dung bảo quản, giao hàng, thanh toán COD và hướng dẫn liên hệ khi hàng có vấn đề. Hàng tiêu đề có đệm `1rem`, với dấu cộng hoặc trừ đứng ngay trước nhãn. Ngưỡng miễn phí giao hàng lấy từ quy tắc đặt hàng qua `{free_shipping}`. |
+| Sản phẩm (34) và Câu chuyện (31) | `products_gallery_title`, `products_origin_title`, `products_story_cta`, `products_drying_caption`, `products_harvest_caption`, `story_p_1` | Tiêu đề bộ ảnh, “Cao nguyên”, nút sang Câu chuyện và hai chú thích ảnh trên `/san-pham/[slug]/`. Ảnh dùng `products_image_coffee_cherry_harvest` và `products_image_sun_dried_coffee_cherries`. Đoạn giới thiệu Cao nguyên dùng chung nội dung Gieo trồng từ trang Câu chuyện. |
+| Câu chuyện (31) | `story_chapter_1`, `story_h1_*`, `story_em_1`, `story_eyebrow_1`, `story_lede_1`, `story_image_lam_dong_coffee_farm` | Phần mở căn giữa với biểu tượng Là Vườn dùng chung. Một ảnh vùng trồng tỷ lệ 3:1 nằm dưới phần chữ, tràn mép trên màn hình hẹp và chừa lề nhỏ trên desktop. Ảnh này có hiệu ứng mở khi xuất hiện. Alt lấy từ Media Library hoặc mô tả mặc định “Vùng trồng cà phê trên cao nguyên”. |
+| Câu chuyện (31) | `story_eyebrow_2`, `story_h2_1`, `story_em_2`, `story_lede_2`, `story_p_1`, `story_strong_1`, `story_span_1`, `story_image_lam_dong_coffee_farm_panorama` | Chặng Gieo trồng đặt ảnh cạnh nội dung. Số năm nằm cuối khối chữ. |
+| Câu chuyện (31) | `story_eyebrow_3`, `story_h2_2`, `story_em_3`, `story_lede_3`, `story_p_2`, `story_strong_2`, `story_span_2`, `story_image_coffee_harvest_bucket` | Chặng Thu hái với ảnh nằm trên nội dung. Số ngày nằm cuối khối chữ. |
+| Câu chuyện (31) | `story_eyebrow_4`, `story_h2_3`, `story_em_4`, `story_p_3`, `story_p_4`, `story_image_coffee_drying_beds_aerial` | Chặng Sơ chế cạnh Thu hái trên desktop và tiếp nối trên màn hình hẹp. |
+| Câu chuyện (31) | `story_eyebrow_5`, `story_h2_4`, `story_h2_5`, `story_em_5`, `story_lede_4`, `story_p_5`, `story_image_coffee_roast_levels` | Chặng Rang & Pha trên nền màu đất nhạt, chữ và ảnh đặt cạnh nhau trên desktop. |
+| Câu chuyện (31) | `story_eyebrow_6`, `story_h2_6`, `story_em_6`, `story_lede_5`, `story_brewingnote_1`, `story_image_coffee_drinks_assortment` | Chặng Trong Tách dùng chữ căn giữa trên ảnh ngang, chú thích dưới ảnh, rồi đến cụm sản phẩm. |
+
+Các chặng Câu chuyện cuộn theo luồng trang. Sáu ảnh kể chuyện dịch nhẹ trong khung theo vị trí cuộn. Bỏ các số trang trí 00–05 từng được khai báo trong React. Alt vẫn ưu tiên Media Library, với mô tả mặc định theo ảnh trong React. Bố cục sử dụng các field hiện có, vì vậy không cần thao tác trên ACF hoặc WooCommerce.
+
+Tiêu đề dùng chữ đứng, ghép cả phần chữ từ `story_em_*` của Page 31. Cụm sản phẩm cuối trang dùng chữ đứng cho `featured_p_1`, `featured_em_1`, `featured_em_2` và `featured_em_3` từ Trang chủ (24).
+
+Ô “Chọn tất cả” ghim ở đầu vùng cuộn của giỏ hàng và dùng nhãn có sẵn trong frontend. Ô chọn từng sản phẩm hiển thị cạnh ảnh. Tên trợ năng của ô lấy tên và dung lượng từ WooCommerce. Chữ “Chọn thanh toán” từng hiển thị trong frontend không có field ACF.
+
+Ở cột tổng kết bên phải giỏ hàng, đã bỏ câu “Đơn hàng được miễn phí giao hàng.” khi tổng tiền đã chọn đạt ngưỡng. Câu này thuộc frontend. Mức miễn phí vẫn lấy từ quy tắc đặt hàng.
+
+### Field đã ngừng dùng trên giao diện
+
+| Trang nguồn | Key | Vị trí cũ |
+| --- | --- | --- |
+| Trang chủ (24) | `home_benefits_label` | Dòng “Quyền lợi khi mua trực tiếp:” trên thanh Quyền lợi. Tiêu đề hộp nội dung vẫn dùng `home_benefits_details`. |
+| Trang chủ (24) | `bag_reveallink_1`, `origin_*`, `slides_title_*` | Nút cũ của cảnh ba túi, lời dẫn bản đồ và nhãn slideshow đang tắt. |
+| Về chúng tôi (28) | `about_eyebrow_4` | Dòng “Mang một chút Vườn về nhà” ở khối Giới thiệu trên Trang chủ. |
+| Về chúng tôi (28) | `about_eyebrow_1`, `about_eyebrow_2`, `about_eyebrow_3` | Chữ nhỏ ở hero, đoạn “Là Vườn — một lời nhắc sống chậm” và dòng “Từ vùng đất, đến từng tách nhỏ”. |
+| Về chúng tôi (28) | `about_p_2` | Đoạn “Một khu vườn cần nắng, cần mưa và cần thời gian…”. Vị trí này dùng divider trang trí chung với Trang chủ. |
+| Về chúng tôi (28) | `about_cta_3`, `about_image_lam_dong_coffee_farm_panorama` | Nút “Trò chuyện cùng Là Vườn” và ảnh toàn cảnh tràn ngang ngay trước khối “Hẹn nhau một tách”. |
+| Về chúng tôi (28) | `about_h2_9`, `about_p_7` | Tiêu đề và đoạn văn của “Hẹn nhau một tách”, được thay bằng khối “Chậm một chút, đậm một ngày”. |
+| Về chúng tôi (28) | `about_image_coffee_cherry_harvest`, `about_image_lam_dong_coffee_farm`, `about_image_coffee_parchment_drying` | Các ảnh nổi quanh “Chậm một chút, đậm một ngày”. |
+| Câu chuyện (31) | `story_coordinates_1`, `story_image_ripe_coffee_cherries`, `story_image_coffee_drying_raking`, `story_processlist_1`, `story_roastnote_1` | Tọa độ, hai ảnh phụ phần mở và ghi chú cuối hai chặng. |
+| Sản phẩm (34) | `products_h2_1`, `products_title_1` đến `products_title_4`, `products_textlink_1`, `products_image_lam_dong_coffee_farm_panorama`, `products_image_coffee_parchment_drying` | Cặp ảnh và khối Hành trình đã bỏ giữa danh sách sản phẩm và “Tìm hương vị của riêng bạn”. Hai ảnh thu hái và phơi vẫn dùng trên trang chi tiết. |
+| Sản phẩm (34) | `products_details_title`, `products_info_title` | Hai tiêu đề “Về sản phẩm” và “Chi tiết sản phẩm” đã bỏ trên trang chi tiết. |
+| Liên hệ (37) | `contact_email_1`, `contact_address_1` đến `contact_address_3` | Bản sao địa chỉ và email chung trước khi chuyển nguồn về Page 293. |
+| Thông tin website (293) | `site_contact_prepare` | Nhãn “Soạn tin nhắn Zalo”, nay dùng chung `site_contact_submit`. |
+
+Các key trong bảng đã được bỏ khỏi manifest và file xuất ACF. Bản build bỏ qua field cũ WordPress còn trả về, ngoại trừ đường đọc địa chỉ và email cho CMS chưa cấu hình Page Thông tin website.
+
+Ba field ảnh dùng chung vẫn hoạt động. `about_image_coffee_harvest_bucket` còn dùng trong bộ ảnh nguồn gốc, `about_image_coffee_drinks_assortment` còn dùng làm nền hero trang Về chúng tôi và `about_image_ripe_coffee_cherries` còn hiển thị trên Trang chủ.
 
 ## Sửa ảnh
 

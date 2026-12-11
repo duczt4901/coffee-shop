@@ -55,7 +55,6 @@
     border-bottom: 1px solid var(--line);
 }
 .header h2 {
-    font-family: var(--font-cormorant-upright), Georgia, serif;
     font-size: 2.5rem;
     line-height: 1;
 }
@@ -71,6 +70,7 @@
     cursor: pointer;
 }
 .body {
+    --select-all-height: 2.75rem;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -79,23 +79,35 @@
     padding: 0 1.5rem;
 }
 .body::-webkit-scrollbar { display: none; }
+.body:has(.selectAll) { scroll-padding-block-start: var(--select-all-height); }
 .selectAll {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-block-size: 2.75rem;
+    min-block-size: var(--select-all-height);
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    background: var(--background);
     font-size: 0.875rem;
     cursor: pointer;
 }
 .selectAll input {
     inline-size: 1.125rem;
     block-size: 1.125rem;
+    margin: 0;
     accent-color: var(--foreground);
 }
-.body [data-cart-item] { grid-template-columns: 5rem minmax(0, 1fr); gap: 1rem; padding-block: 1.25rem; }
+.body [data-cart-item] {
+    grid-template-columns: 2.75rem clamp(3.5rem, 13vw, 5rem) minmax(0, 1fr);
+    gap: 1rem 0.5rem;
+    padding-block: 1.25rem;
+}
 .body [data-cart-item] > a { aspect-ratio: 1; }
 .body [data-cart-item] > a img { height: auto; aspect-ratio: 1; }
-.body [data-cart-item] > :last-child { grid-column: 2; padding: 0; }
+.body [data-cart-item] > :last-child { grid-column: 3; padding: 0; }
 .summary { padding: 1.5rem 1.5rem max(1.5rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .subtotal { display: flex; justify-content: space-between; gap: 1rem; }
 .subtotal strong { font-weight: 500; }

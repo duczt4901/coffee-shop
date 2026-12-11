@@ -25,7 +25,11 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     const root = await workspace(t);
     const unavailable = { ...clone(), id: 19, slug: "het-hang", is_in_stock: false };
     const expensive = { ...clone(), id: 21, slug: "vuot-gioi-han", prices: { ...fixture.prices, price: String(Number.MAX_SAFE_INTEGER) } };
-    const withGallery = { ...clone(), images: [{ ...fixture.images[0], alt: "Mặt trước" }, { src: "https://cms.example/gallery.webp", alt: "Mặt sau &amp; nhãn" }] };
+    const withGallery = {
+        ...clone(),
+        description: `${fixture.description}<figure><img src="/gallery.webp" srcset="/another.webp 2x" alt="Ảnh chi tiết" onerror="UNSAFE_CATALOG_SCRIPT()"><figcaption>Nhãn cà phê</figcaption></figure><img src="https://external.example/not-allowed.webp">`,
+        images: [{ ...fixture.images[0], alt: "Mặt trước" }, { src: "https://cms.example/gallery.webp", alt: "Mặt sau &amp; nhãn" }],
+    };
     const galleryImage = await readFile(new URL("../public/images/products/trung-toan-arabica-200g.webp", import.meta.url));
     const hits = [];
     const result = await generateProducts({ root, baseUrl: "https://cms.example/index.php/wp-json/", fetch: async (input, init) => {
@@ -41,7 +45,6 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     } });
     assert.equal(hits.filter(hit => hit.includes("/wc/store/")).length, 2);
     assert.equal(result[0].tagline, "Đậm & thơm.");
-    assert.equal(result[0].story, "Câu chuyện sản phẩm.");
     assert.equal(result[0].origin, "Lâm Đồng, Việt Nam");
     assert.equal(result[0].varieties, "Catimor, Typica");
     assert.equal(result[0].badge, "BEST SELLER");
@@ -50,10 +53,15 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     assert.deepEqual(await readFile(new URL(`public${result[0].image}`, root)), image);
     assert.equal(result[0].imageAlt, "Mặt trước");
     assert.equal(result[0].gallery[0].alt, "Mặt sau & nhãn");
+    assert.equal(hits.filter(hit => hit === "/gallery.webp").length, 1);
     assert.deepEqual(await readFile(new URL(`public${result[0].gallery[0].src}`, root)), galleryImage);
     const generated = await readFile(new URL("src/data/products.ts", root), "utf8");
     assert(!generated.includes("cms.example") && !generated.includes("wc/store/") && !generated.includes("UNSAFE_CATALOG_SCRIPT"));
     const products = typeScriptModuleURL(new URL("src/data/products.ts", root));
+    const { productDescriptions } = await import(products);
+    const description = productDescriptions[fixture.slug];
+    assert.match(description, /^<p>Câu chuyện sản phẩm\.<\/p><figure><img src="\/images\/products\/wp-17-[a-f0-9]+\.webp" alt="Ảnh chi tiết" width="\d+" height="\d+" loading="lazy" \/><figcaption>Nhãn cà phê<\/figcaption><\/figure>$/);
+    assert.ok(description.includes(result[0].gallery[0].src));
     const commerce = typeScriptModuleURL(new URL("../src/lib/commerce.ts", import.meta.url), { "../data/products": products });
     const { priceOrder } = await importTypeScript(new URL("../src/lib/orders.ts", import.meta.url), { zod: import.meta.resolve("zod"), "../data/products": products, "./commerce": commerce });
     assert.equal(priceOrder([{ slug: fixture.slug, quantity: 2 }], "30000").total, 276000);
@@ -80,6 +88,51 @@ test("query-style REST base works and a new price replaces the snapshot only on 
     assert.equal(await readFile(new URL("src/data/products.ts", root), "utf8"), before);
     const next = await generateProducts({ root, baseUrl: "https://cms.example/?rest_route=/", fetch: send });
     assert.equal(next[0].priceVnd, 149000);
+});
+
+test("four product pages keep their own weights and price each variation through checkout", async t => {
+    const root = await workspace(t);
+    const weights = [{ id: 101, value: "200-g", name: "200 g", price: 123000 }, { id: 102, value: "500-g", name: "500 g", price: 235000 }, { id: 103, value: "1-kg", name: "1 kg", price: 420000 }];
+    const variable = {
+        ...clone(), type: "variable",
+        attributes: [{ name: "Khối lượng", has_variations: true, terms: weights.map(({ name, value }) => ({ name, slug: value, default: value === "200-g" })) }, ...fixture.attributes.slice(1)],
+        variations: weights.map(({ id, value }) => ({ id, attributes: [{ name: "Khối lượng", value }] })),
+    };
+    const parents = [variable, ...[18, 19, 20].map(id => ({ ...clone(), id, slug: `ca-phe-${id}` }))];
+    const variants = weights.map(({ id, price }) => ({
+        id, parent: variable.id, type: "variation", prices: { ...fixture.prices, price: String(price) },
+        is_in_stock: id !== 103, is_purchasable: true, is_password_protected: false,
+    }));
+    const result = await generateProducts({ root, baseUrl: "https://cms.example/wp-json/", fetch: async input => {
+        const url = new URL(String(input));
+        if (url.pathname === "/coffee.webp") return new Response(image, { headers: { "Content-Type": "image/webp" } });
+        if (url.searchParams.get("type") !== "variation") return page(parents);
+        assert.equal(url.searchParams.get("parent[]"), String(variable.id));
+        return page(variants);
+    } });
+    assert.deepEqual(result.map(item => item.slug), parents.map(item => item.slug));
+    assert.deepEqual(result[0].variations, weights.map(({ id, name, price }) => ({ id, sizeLabel: name, priceVnd: price, available: id !== 103 })));
+    assert.equal(result[1].variations, undefined);
+
+    const products = typeScriptModuleURL(new URL("src/data/products.ts", root));
+    const commerce = typeScriptModuleURL(new URL("../src/lib/commerce.ts", import.meta.url), { "../data/products": products });
+    const { getCartLines, getCheckoutHref, getCheckoutItems, readCart } = await import(commerce);
+    const { orderSchema, priceOrder } = await importTypeScript(new URL("../src/lib/orders.ts", import.meta.url), { zod: import.meta.resolve("zod"), "../data/products": products, "./commerce": commerce });
+    const first = { slug: variable.slug, variationId: 101, quantity: 1 };
+    const second = { slug: variable.slug, variationId: 102, quantity: 2 };
+    const legacy = { slug: parents[1].slug, quantity: 1 };
+    const invalid = { slug: parents[1].slug, variationId: 101, quantity: 1 };
+    const outOfStock = { ...first, variationId: 103 };
+    const cart = readCart(JSON.stringify([first, second, legacy, invalid, outOfStock, { slug: variable.slug, quantity: 1 }]));
+    assert.deepEqual(cart, [first, second, legacy]);
+    assert.deepEqual(getCartLines(cart).map(({ product, lineTotal }) => [product.sizeLabel, lineTotal]), [["200 g", 123000], ["500 g", 470000], ["200 g", 123000]]);
+    const requested = new URL(getCheckoutHref([second]), "https://example.test").searchParams.getAll("item");
+    assert.deepEqual(getCheckoutItems(cart, requested), [second]);
+    const ordered = orderSchema.shape.items.parse([first, second]);
+    assert.deepEqual(priceOrder(ordered).lines.map(({ variationId, unitPrice }) => [variationId, unitPrice]), [[101, 123000], [102, 235000]]);
+    assert.throws(() => priceOrder([first, first]), /hết hàng/);
+    assert.throws(() => priceOrder([invalid]), /hết hàng/);
+    assert.throws(() => priceOrder([outOfStock]), /hết hàng/);
 });
 
 test("CMS, validation and media failures preserve the complete previous snapshot", async t => {

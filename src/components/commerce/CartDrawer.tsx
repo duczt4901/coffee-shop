@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { formatPrice, FREE_SHIPPING_THRESHOLD, getCheckoutHref } from "@/lib/commerce";
+import { cartItemKey, formatPrice, FREE_SHIPPING_THRESHOLD, getCheckoutHref } from "@/lib/commerce";
 import { CartItems } from "./CartItems";
 import { useCart } from "./useCart";
 import styles from "./CartDrawer.module.css";
@@ -14,13 +14,18 @@ export function CartDrawer() {
     const pathname = usePathname();
     const cart = useCart();
     const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
-    const selected = cart.lines.filter(line => !excluded.has(line.slug));
+    const selected = cart.lines.filter(line => !excluded.has(cartItemKey(line)));
     const subtotal = selected.reduce((sum, line) => sum + line.lineTotal, 0);
+    const checkoutHint = selected.length === 0
+        ? "Chọn sản phẩm bạn muốn thanh toán."
+        : subtotal < FREE_SHIPPING_THRESHOLD
+          ? `Thêm ${formatPrice(FREE_SHIPPING_THRESHOLD - subtotal)} để được miễn phí giao hàng.`
+          : null;
     const allSelected = selected.length === cart.lines.length;
-    const select = (slug: string, checked: boolean) => setExcluded(current => {
+    const select = (key: string, checked: boolean) => setExcluded(current => {
         const next = new Set(current);
-        if (checked) next.delete(slug);
-        else next.add(slug);
+        if (checked) next.delete(key);
+        else next.add(key);
         return next;
     });
     useEffect(() => {
@@ -63,7 +68,7 @@ export function CartDrawer() {
                             type="checkbox"
                             checked={allSelected}
                             ref={input => { if (input) input.indeterminate = !allSelected && selected.length > 0; }}
-                            onChange={event => setExcluded(new Set(event.currentTarget.checked ? [] : cart.lines.map(line => line.slug)))}
+                            onChange={event => setExcluded(new Set(event.currentTarget.checked ? [] : cart.lines.map(cartItemKey)))}
                         />
                         Chọn tất cả
                     </label>
@@ -73,7 +78,7 @@ export function CartDrawer() {
             {cart.ready && cart.lines.length > 0 && (
                 <div className={styles.summary}>
                     <p className={styles.subtotal}><span>Tạm tính</span><strong>{formatPrice(subtotal)}</strong></p>
-                    <p className={styles.note}>{selected.length === 0 ? "Chọn sản phẩm bạn muốn thanh toán." : subtotal >= FREE_SHIPPING_THRESHOLD ? "Đơn hàng được miễn phí giao hàng." : `Thêm ${formatPrice(FREE_SHIPPING_THRESHOLD - subtotal)} để được miễn phí giao hàng.`}</p>
+                    {checkoutHint && <p className={styles.note}>{checkoutHint}</p>}
                     {selected.length > 0 ? (
                         <Button href={getCheckoutHref(selected)} fullWidth onClick={() => void close()}>Tiến hành thanh toán</Button>
                     ) : <Button fullWidth disabled>Tiến hành thanh toán</Button>}

@@ -1,11 +1,22 @@
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/layout/BrandIntro";
 import { ImmersivePage } from "@/components/layout/ImmersivePage";
-import { EditorialReveal } from "@/components/ui/EditorialReveal";
+import { EditorialReveal, RevealLine } from "@/components/ui/EditorialReveal";
 import { ImageReveal } from "@/components/ui/ImageReveal";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import type { ImageRevealDirection } from "@/lib/site-image-reveal";
 import styles from "./page.module.css";
+
+export function EditorialDivider({ className = "" }: { className?: string }) {
+    return (
+        <div className={className ? `${styles.ornamentRule} ${className}` : styles.ornamentRule} aria-hidden="true">
+            <RevealLine className={styles.ruleLine} />
+            <div data-reveal="block" className={styles.ornament}>
+                <BrandMark />
+            </div>
+        </div>
+    );
+}
 
 export function EditorialPhoto({ src, alt, className = "", sizes, from, as: Frame = "figure" }: {
     src: string;
@@ -26,7 +37,7 @@ export function EditorialPhoto({ src, alt, className = "", sizes, from, as: Fram
 
 export function EditorialHero({ image, eyebrow, title, actions, children }: {
     image: string;
-    eyebrow: string;
+    eyebrow?: string;
     title: ReactNode;
     actions?: ReactNode;
     children: ReactNode;
@@ -40,7 +51,7 @@ export function EditorialHero({ image, eyebrow, title, actions, children }: {
                         <div data-reveal="block" className={styles.ornament}>
                             <BrandMark />
                         </div>
-                        <p className={styles.eyebrow}>{eyebrow}</p>
+                        {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
                         <h1>{title}</h1>
                         {actions}
                     </div>

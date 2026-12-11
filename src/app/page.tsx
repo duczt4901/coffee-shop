@@ -5,35 +5,36 @@ import type { ReactElement } from "react";
 import { ImmersivePage } from "@/components/layout/ImmersivePage";
 import { CoffeeBagExperience } from "@/components/experience/CoffeeBagExperience";
 import { createMetadata } from "@/lib/metadata";
-// import { CoffeeOriginSection } from "@/components/sections/home-page/CoffeeOriginSection";
 import { BenefitsSection } from "@/components/sections/home-page/BenefitsSection";
 import { ProcessGallerySection } from "@/components/sections/home-page/ProcessGallerySection";
 import { HeroVideo, FeaturedProducts } from "@/components/sections/home-page";
 import { BrandIntro } from "@/components/layout/BrandIntro";
 import { HomeOpeningSections } from "./HomeOpeningSections";
-import styles from "./page.module.css";
+import styles from "./HomePage.module.css";
 
 export const metadata: Metadata = createMetadata({
     path: "/",
 });
 
 export default function HomePage(): ReactElement {
+    const titleId = "home-title";
     return (
-        <>
-            <ImmersivePage extendBackdrop backdrop={<HeroVideo />} heroContent={<div data-hero-brand className={styles.heroBrand}><BrandIntro heading slogan={homeContent.hero_slogan} /></div>}>
-                <BenefitsSection />
-                <div className={styles.homeSections}>
-                    <HomeOpeningSections />
-                    {/* <CoffeeOriginSection /> */}
-                    <ProcessGallerySection />
-                    <section className="bg-background font-cormorant text-foreground" aria-labelledby="product-title">
-                        <CoffeeBagExperience />
-                        <div className="px-page pb-section-large">
-                            <FeaturedProducts limit={4} />
-                        </div>
-                    </section>
-                </div>
-            </ImmersivePage>
-        </>
+        <ImmersivePage
+            pageName="home"
+            extendBackdrop
+            backdrop={<HeroVideo />}
+            heroLabelledBy={titleId}
+            heroContent={<BrandIntro heading headingId={titleId} slogan={homeContent.hero_slogan} className={styles.heroBrand} />}
+        >
+            <BenefitsSection />
+            <div className={styles.sectionStack}>
+                <HomeOpeningSections />
+                <ProcessGallerySection />
+                <section data-section="featured-coffee" className={styles.featuredCoffee} aria-labelledby="product-title">
+                    <CoffeeBagExperience />
+                    <FeaturedProducts limit={4} className={styles.featuredShelf} />
+                </section>
+            </div>
+        </ImmersivePage>
     );
 }

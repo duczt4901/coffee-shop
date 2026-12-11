@@ -1,0 +1,49 @@
+export interface CheckoutProtectionEnv {
+    ORDER_RATE_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
+}
+
+const unavailable = () =>
+    Response.json(
+        { error: "Cửa hàng chưa thể nhận đơn lúc này. Vui lòng thử lại sau." },
+        { status: 503, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
+    );
+
+export async function protectCheckout(request: Request, env: CheckoutProtectionEnv, submit: () => Promise<Response>) {
+    const started = performance.now();
+
+    function finish(response: Response, outcome: string) {
+        const entry = {
+            event: "checkout_order_request",
+            outcome,
+            status: response.status,
+            durationMs: Math.round(performance.now() - started),
+        };
+        if (response.status >= 500) console.error(entry);
+        else console.info(entry);
+        return response;
+    }
+
+    if (env.ORDER_RATE_LIMITER) {
+        let success: boolean;
+        try {
+            ({ success } = await env.ORDER_RATE_LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" }));
+        } catch {
+            return finish(unavailable(), "rate_limiter_unavailable");
+        }
+        if (!success) {
+            const response = Response.json(
+                { error: "Bạn đã gửi nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau." },
+                { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60", "X-Content-Type-Options": "nosniff" } },
+            );
+            return finish(response, "rate_limited");
+        }
+    } else if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname)) {
+        return finish(unavailable(), "rate_limiter_unconfigured");
+    }
+
+    try {
+        return finish(await submit(), "order_response");
+    } catch {
+        return finish(unavailable(), "order_failure");
+    }
+}

@@ -9,6 +9,7 @@ import { siteConfig as database } from "@/lib/site-config";
 import { siteContent } from "@/data/page-content";
 import { siteImages } from "@/data/page-images";
 import { observeScroll } from "@/lib/native-motion";
+import { getScrollViewportHeight } from "@/lib/scroll-viewport";
 import { CartLink } from "@/components/commerce/CartLink";
 import { useEnhancedDisclosure } from "@/components/ui/useEnhancedDisclosure";
 import { SiteMenu } from "./SiteMenu";
@@ -21,7 +22,7 @@ export function SiteHeader() {
     const headerRef = useRef<HTMLElement>(null);
     const toggleRef = useRef<HTMLElement>(null);
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
-    const [position, setPosition] = useState({ overHero: home, blurred: false });
+    const [position, setPosition] = useState({ overHero: home, blurred: false, hidden: false });
     const links = [...database.header.headerItems, { href: "/faq/", ariaLabel: siteContent.site_nav_faq_short }];
     const close = () => {
         if (!enhanced && detailsRef.current) detailsRef.current.open = false;
@@ -30,19 +31,33 @@ export function SiteHeader() {
     const menu = <SiteMenu ref={panelRef} enhanced={enhanced} open={open} pathname={pathname} links={links} onClose={close} />;
 
     useLayoutEffect(() => {
-        if (!home) return;
         const header = headerRef.current;
-        const hero = document.querySelector("[data-hero]");
-        if (!header || !hero) return;
-        const blurAfter = 5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        if (!header) return;
+        const root = document.documentElement;
+        const hero = home ? document.querySelector("[data-hero]") : null;
+        const blurAfter = hero ? 5 * parseFloat(getComputedStyle(root).fontSize) : 0;
+        const scrollPosition = () => Math.max(0, Math.min(window.scrollY, root.scrollHeight - window.innerHeight));
+        let lastY = scrollPosition();
+        let hidden = false;
         return observeScroll(() => {
-            const overHero = hero.getBoundingClientRect().bottom > header.getBoundingClientRect().bottom;
-            const blurred = overHero && window.scrollY > blurAfter;
+            const y = scrollPosition();
+            const hideAt = getScrollViewportHeight() * 0.8;
+            const headerHeight = header.offsetHeight;
+            // Ignore trackpad jitter and mobile overscroll when deciding which way to slide.
+            const delta = y - lastY;
+            if (y < hideAt || lastY < hideAt || Math.abs(delta) >= 4) {
+                hidden = y >= hideAt && delta > 0;
+                lastY = y;
+            }
+            const overHero = hero !== null && hero.getBoundingClientRect().bottom > headerHeight;
+            const blurred = overHero && y > blurAfter;
             setPosition((previous) => (
-                previous.overHero === overHero && previous.blurred === blurred ? previous : { overHero, blurred }
+                previous.overHero === overHero && previous.blurred === blurred && previous.hidden === hidden
+                    ? previous
+                    : { overHero, blurred, hidden }
             ));
         });
-    }, [home]);
+    }, [home, pathname]);
 
     useEffect(() => {
         if (!nativeOpen) return;
@@ -125,6 +140,7 @@ export function SiteHeader() {
             data-site-header
             data-over-hero={home && position.overHero}
             data-blurred={home && position.blurred}
+            data-scroll-hidden={position.hidden}
             data-menu-open={open}
             data-menu-enhanced={enhanced}
             className={styles.header}

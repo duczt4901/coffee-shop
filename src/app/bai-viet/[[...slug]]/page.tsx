@@ -24,8 +24,9 @@ async function resolvePage(params: Props["params"]) {
     const blog = await getWordPressBlog();
     if (!blog) notFound();
     const { slug = [] } = await params;
-    const post = slug.length === 1 ? blog.posts.find((post) => post.slug === slug[0]) : undefined;
-    const category = slug.length === 2 && slug[0] === "chuyen-muc" ? blog.categories.find((term) => term.slug === slug[1]) : undefined;
+    const matchesSlug = (known: string, requested: string) => known === requested || encodeURIComponent(known) === requested;
+    const post = slug.length === 1 ? blog.posts.find((post) => matchesSlug(post.slug, slug[0])) : undefined;
+    const category = slug.length === 2 && slug[0] === "chuyen-muc" ? blog.categories.find((term) => matchesSlug(term.slug, slug[1])) : undefined;
     if (slug.length > 0 && !post && !category) notFound();
     return { ...blog, post, category };
 }

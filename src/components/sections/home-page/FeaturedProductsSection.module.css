@@ -1,0 +1,46 @@
+@reference "../../../styles/globals.css";
+
+.catalogSection {
+    @apply flex flex-col px-page pb-section-large;
+}
+
+.sectionHeading {
+    @apply flex flex-col items-center justify-center px-3 py-section-large text-center md:px-6;
+}
+
+.sectionKicker { @apply mb-8 text-[clamp(0.8rem,1vw,1rem)] italic; }
+
+.sectionTitle {
+    @apply text-[clamp(2.75rem,14vw,3.75rem)] font-medium uppercase leading-none tracking-[-0.06em] md:text-[clamp(3.75rem,8.5vw,10rem)];
+}
+
+.sectionTitle em { @apply font-normal lowercase; }
+
+.productShelf { @apply flex flex-col items-center gap-20; }
+.productShelf.alignStart { @apply items-start text-left; }
+
+.productGrid {
+    @apply grid grid-cols-2 gap-x-3 gap-y-8 self-stretch sm:gap-x-5 sm:gap-y-12 lg:grid-cols-4;
+}
+
+.productMedia {
+    @apply relative flex aspect-4/5 items-center justify-center overflow-hidden bg-[#ede8dd];
+}
+
+.productImage { @apply h-auto w-2/3 object-contain transition-transform duration-120; }
+
+@media (hover: hover) {
+    .productCard:hover .productImage { scale: 1.02; }
+}
+
+.productBadge {
+    @apply absolute bottom-4 left-4 bg-[#b64d4e] px-1.5 py-0.5 text-xs font-medium uppercase leading-none text-white;
+}
+
+.productDetails { @apply pt-4 sm:pt-7; }
+
+.productName {
+    @apply text-[clamp(1rem,1.2vw,1.2rem)] font-semibold leading-tight tracking-[-0.02em] text-neutral-800;
+}
+
+.productPrice { @apply mt-1 text-[clamp(1rem,1.2vw,1.2rem)] text-neutral-400; }

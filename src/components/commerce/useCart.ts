@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { getCartLines, MAX_QUANTITY, readCart, type CartItem } from "@/lib/commerce";
+import { cartItemKey, getCartLines, MAX_QUANTITY, readCart, type CartItem } from "@/lib/commerce";
 
 const KEY = "coffee-shop-cart-v1";
 const listeners = new Set<() => void>();
@@ -53,32 +53,36 @@ export function useCart() {
         lines,
         count: items.reduce((sum, item) => sum + item.quantity, 0),
         subtotal: lines.reduce((sum, line) => sum + line.lineTotal, 0),
-        add(slug: string, quantity = 1, { exact = false } = {}) {
+        add(slug: string, quantity = 1, { exact = false, variationId }: { exact?: boolean; variationId?: number } = {}) {
+            const selection = { slug, variationId };
+            const key = cartItemKey(selection);
             const before = readCart(snapshot());
-            const next = readCart(JSON.stringify([...before, { slug, quantity }]));
-            const previousQuantity = before.find((item) => item.slug === slug)?.quantity ?? 0;
-            const nextQuantity = next.find((item) => item.slug === slug)?.quantity ?? 0;
+            const next = readCart(JSON.stringify([...before, { ...selection, quantity }]));
+            const previousQuantity = before.find((item) => cartItemKey(item) === key)?.quantity ?? 0;
+            const nextQuantity = next.find((item) => cartItemKey(item) === key)?.quantity ?? 0;
             const added = nextQuantity - previousQuantity;
-            if (exact && added !== quantity) return { added: 0, count: before.reduce((sum, item) => sum + item.quantity, 0) };
+            if (exact && added !== quantity) return { added: 0, count: before.reduce((sum, item) => sum + item.quantity, 0), persisted: !storageUnavailable };
             write(next);
-            return { added, count: next.reduce((sum, item) => sum + item.quantity, 0) };
+            return { added, count: next.reduce((sum, item) => sum + item.quantity, 0), persisted: !storageUnavailable };
         },
-        update(slug: string, quantity: number) {
+        update(slug: string, quantity: number, variationId?: number) {
             if (!Number.isInteger(quantity)) return;
+            const key = cartItemKey({ slug, variationId });
             write(
                 readCart(snapshot()).flatMap((item) =>
-                    item.slug !== slug ? [item] : quantity > 0 ? [{ slug, quantity: Math.min(MAX_QUANTITY, quantity) }] : [],
+                    cartItemKey(item) !== key ? [item] : quantity > 0 ? [{ ...item, quantity: Math.min(MAX_QUANTITY, quantity) }] : [],
                 ),
             );
         },
-        remove(slug: string) {
-            write(readCart(snapshot()).filter((item) => item.slug !== slug));
+        remove(slug: string, variationId?: number) {
+            const key = cartItemKey({ slug, variationId });
+            write(readCart(snapshot()).filter((item) => cartItemKey(item) !== key));
         },
         removeOrdered(ordered: CartItem[]) {
-            const quantities = new Map(ordered.map(({ slug, quantity }) => [slug, quantity]));
-            write(readCart(snapshot()).flatMap(({ slug, quantity }) => {
-                const remaining = quantity - (quantities.get(slug) ?? 0);
-                return remaining > 0 ? [{ slug, quantity: remaining }] : [];
+            const quantities = new Map(ordered.map(item => [cartItemKey(item), item.quantity]));
+            write(readCart(snapshot()).flatMap(item => {
+                const remaining = item.quantity - (quantities.get(cartItemKey(item)) ?? 0);
+                return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
             }));
         },
     };

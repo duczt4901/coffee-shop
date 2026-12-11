@@ -1,231 +1,118 @@
-"use client";
-import { storyImages as images } from "@/data/page-images";
-
-import { storyContent as content } from "@/data/page-content";
-
-import { useLayoutEffect, useRef, type ReactElement } from "react";
-import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
-import { observeMotion, observeScroll } from "@/lib/native-motion";
+import type { ReactNode } from "react";
+import { BrandMark } from "@/components/layout/BrandIntro";
 import { FeaturedProductsSection } from "@/components/sections/home-page";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
+import { ImageReveal } from "@/components/ui/ImageReveal";
+import { SkeletonImage } from "@/components/ui/SkeletonImage";
+import { storyContent as content } from "@/data/page-content";
+import { storyImages as images } from "@/data/page-images";
+import { EditorialDivider } from "../ve-chung-toi/EditorialHero";
 import styles from "./page.module.css";
 
-export default function StoryPage(): ReactElement {
-    const rootRef = useRef<HTMLDivElement>(null);
-
-    useLayoutEffect(() => {
-        const root = rootRef.current;
-        if (!root) return;
-
-        return observeMotion("(min-width: 1001px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)", () => {
-            const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-story-card]"));
-            const stack = cards[0].parentElement!;
-            const stop = observeScroll(() => {
-                const firstPinnedCard = cards[1];
-                const viewport = firstPinnedCard.offsetHeight;
-                const top = stack.getBoundingClientRect().top - parseFloat(getComputedStyle(firstPinnedCard).insetBlockStart);
-                let nextTop = cards[0].offsetHeight;
-                cards.slice(1, -1).forEach((card, index) => {
-                    nextTop += card.offsetHeight;
-                    const progress = Math.max(0, Math.min(1, 1 - (top + nextTop) / viewport));
-                    card.style.transform = `scale(${1 - progress * 0.25}) rotate(${progress * (index % 2 === 0 ? 5 : -5)}deg)`;
-                    card.style.setProperty("--after-opacity", String(progress));
-                });
-            });
-            return () => {
-                stop();
-                cards.forEach((card) => {
-                    card.style.removeProperty("transform");
-                    card.style.removeProperty("--after-opacity");
-                });
-            };
-        });
-    }, []);
-
+export default function StoryPage() {
     return (
-        <div ref={rootRef} className={styles.storyRoot} data-story-page>
-            <div className={styles.cardStack}>
-                <section data-story-card className={`${styles.card} ${styles.introCard}`}>
-                    <CardIndex>00</CardIndex>
-                    <div className={`${styles.container} px-page`}>
-                        <p className={styles.eyebrow}>{content.story_eyebrow_1}</p>
-                        <EditorialReveal>
-                            <div data-story-intro className={styles.introTitle}>
-                                <p data-reveal="block" className={styles.chapter}>
-                                    {content.story_chapter_1}
-                                </p>
-                                <h1 data-reveal="words">
-                                    {content.story_h1_1} <em>{content.story_em_1}</em>
-                                    <br /> {content.story_h1_2}
-                                </h1>
-                                <p data-reveal="lines" className={styles.lede}>
-                                    {content.story_lede_1}
-                                </p>
-                            </div>
-                        </EditorialReveal>
-                        <div className={`${styles.visual} ${styles.introVisual}`}>
-                            <StoryImage src={images.story_image_lam_dong_coffee_farm} alt="Vùng trồng cà phê trên cao nguyên" />
-                        </div>
-                        <p className={styles.coordinates}>{content.story_coordinates_1}</p>
+        <article className={styles.page} data-story-page>
+            <section className={styles.opening} aria-labelledby="story-title">
+                <EditorialReveal>
+                    <div className={styles.intro} data-story-intro>
+                        <div className={styles.ornament} data-reveal="block" aria-hidden="true"><BrandMark /></div>
+                        <p className={styles.eyebrow} data-reveal="block">{content.story_chapter_1}</p>
+                        <h1 id="story-title" data-reveal="words">
+                            {content.story_h1_1} {content.story_em_1} {content.story_h1_2}
+                        </h1>
+                        <p className={styles.introTheme} data-reveal="lines">{content.story_eyebrow_1}</p>
+                        <p className={styles.introLede} data-reveal="lines">{content.story_lede_1}</p>
+                    </div>
+                </EditorialReveal>
+                <StoryPhoto className={styles.openingPhoto} src={images.story_image_lam_dong_coffee_farm} alt="Vùng trồng cà phê trên cao nguyên" sizes="(width > 768px) 96.67vw, 100vw" opening />
+            </section>
+
+            <section className={`${styles.shell} ${styles.split}`} aria-labelledby="story-origin-title">
+                <StoryPhoto className={styles.splitPhoto} src={images.story_image_lam_dong_coffee_farm_panorama} alt="Vườn cà phê Lâm Đồng" sizes="(min-width: 768px) 48vw, 100vw" />
+                <div className={styles.copy}>
+                    <StoryHeading id="story-origin-title" label={content.story_eyebrow_2}>
+                        {content.story_h2_1} {content.story_em_2}
+                    </StoryHeading>
+                    <p className={styles.lead}>{content.story_lede_2}</p>
+                    <p>{content.story_p_1}</p>
+                    <p className={styles.fact}><strong>{content.story_strong_1}</strong> {content.story_span_1}</p>
+                </div>
+            </section>
+
+            <div className={styles.shell}><EditorialDivider /></div>
+
+            <div className={`${styles.shell} ${styles.chapters}`}>
+                <section className={styles.chapter} aria-labelledby="story-harvest-title">
+                    <StoryPhoto className={styles.chapterPhoto} src={images.story_image_coffee_harvest_bucket} alt="Người thu hái những quả cà phê chín" sizes="(min-width: 768px) 48vw, 100vw" />
+                    <div className={styles.copy}>
+                        <StoryHeading id="story-harvest-title" label={content.story_eyebrow_3}>
+                            {content.story_h2_2} {content.story_em_3}
+                        </StoryHeading>
+                        <p className={styles.lead}>{content.story_lede_3}</p>
+                        <p>{content.story_p_2}</p>
+                        <p className={styles.fact}><strong>{content.story_strong_2}</strong> {content.story_span_2}</p>
                     </div>
                 </section>
-
-                <section data-story-card className={`${styles.card} ${styles.originCard}`}>
-                    <CardIndex>01</CardIndex>
-                    <div className={`${styles.container} ${styles.originLayout} px-page`}>
-                        <div className={`${styles.visual} ${styles.portraitVisual}`}>
-                            <StoryImage src={images.story_image_lam_dong_coffee_farm_panorama} alt="Vườn cà phê Lâm Đồng" />
-                        </div>
-                        <EditorialReveal>
-                            <div className={styles.copy}>
-                                <p data-reveal="block" className={styles.eyebrow}>
-                                    {content.story_eyebrow_2}
-                                </p>
-                                <h2 data-reveal="words">
-                                    {content.story_h2_1} <em>{content.story_em_2}</em>
-                                </h2>
-                                <p data-reveal="lines" className={styles.lede}>
-                                    {content.story_lede_2}
-                                </p>
-                                <p data-reveal="lines">{content.story_p_1}</p>
-                            </div>
-                        </EditorialReveal>
-                        <p className={styles.fact}>
-                            <strong>{content.story_strong_1}</strong>
-                            <span>{content.story_span_1}</span>
-                        </p>
-                    </div>
-                </section>
-
-                <section data-story-card className={`${styles.card} ${styles.harvestCard}`}>
-                    <CardIndex>02</CardIndex>
-                    <div className={`${styles.container} ${styles.harvestLayout} px-page`}>
-                        <EditorialReveal>
-                            <div className={styles.copy}>
-                                <p data-reveal="block" className={styles.eyebrow}>
-                                    {content.story_eyebrow_3}
-                                </p>
-                                <h2 data-reveal="words">
-                                    {content.story_h2_2} <em>{content.story_em_3}</em>
-                                </h2>
-                                <p data-reveal="lines" className={styles.lede}>
-                                    {content.story_lede_3}
-                                </p>
-                                <p data-reveal="lines">{content.story_p_2}</p>
-                            </div>
-                        </EditorialReveal>
-                        <div className={`${styles.visual} ${styles.harvestVisual}`}>
-                            <StoryImage src={images.story_image_coffee_harvest_bucket} alt="Người thu hái những quả cà phê chín" />
-                        </div>
-                        <div className={`${styles.visual} ${styles.harvestInset}`}>
-                            <StoryImage src={images.story_image_ripe_coffee_cherries} alt="Quả cà phê chín đỏ trên cành" />
-                        </div>
-                        <p className={styles.fact}>
-                            <strong>{content.story_strong_2}</strong>
-                            <span>{content.story_span_2}</span>
-                        </p>
-                    </div>
-                </section>
-
-                <section data-story-card className={`${styles.card} ${styles.processingCard}`}>
-                    <CardIndex>03</CardIndex>
-                    <div className={`${styles.container} ${styles.processingLayout} px-page`}>
-                        <EditorialReveal>
-                            <div className={styles.processingHeading}>
-                                <p data-reveal="block" className={styles.eyebrow}>
-                                    {content.story_eyebrow_4}
-                                </p>
-                                <h2 data-reveal="words">
-                                    {content.story_h2_3} <em>{content.story_em_4}</em>
-                                </h2>
-                            </div>
-                        </EditorialReveal>
-                        <div className={`${styles.visual} ${styles.processingVisual}`}>
-                            <StoryImage src={images.story_image_coffee_drying_beds_aerial} alt="Những mẻ cà phê được phơi thành từng luống" />
-                        </div>
-                        <div className={`${styles.visual} ${styles.processingInset}`}>
-                            <StoryImage src={images.story_image_coffee_drying_raking} alt="Cà phê đang được đảo đều khi phơi" />
-                        </div>
-                        <EditorialReveal>
-                            <div className={styles.processingCopy}>
-                                <p data-reveal="lines">{content.story_p_3}</p>
-                                <p data-reveal="lines">{content.story_p_4}</p>
-                            </div>
-                        </EditorialReveal>
-                        <p className={styles.processList}>{content.story_processlist_1}</p>
-                    </div>
-                </section>
-
-                <section data-story-card className={`${styles.card} ${styles.roastingCard}`}>
-                    <CardIndex>04</CardIndex>
-                    <div className={`${styles.container} ${styles.roastLayout} px-page`}>
-                        <EditorialReveal>
-                            <div className={styles.roastHeading}>
-                                <p data-reveal="block" className={styles.eyebrow}>
-                                    {content.story_eyebrow_5}
-                                </p>
-                                <h2 data-reveal="words">
-                                    {content.story_h2_4} <em>{content.story_em_5}</em> {content.story_h2_5}
-                                </h2>
-                            </div>
-                        </EditorialReveal>
-                        <div className={`${styles.visual} ${styles.roastVisual}`}>
-                            <StoryImage src={images.story_image_coffee_roast_levels} alt="Các cấp độ rang của hạt cà phê" />
-                        </div>
-                        <EditorialReveal>
-                            <div className={styles.roastCopy}>
-                                <p data-reveal="lines" className={styles.lede}>
-                                    {content.story_lede_4}
-                                </p>
-                                <p data-reveal="lines">{content.story_p_5}</p>
-                            </div>
-                        </EditorialReveal>
-                        <p className={styles.roastNote}>{content.story_roastnote_1}</p>
-                    </div>
-                </section>
-
-                <section data-story-card className={`${styles.card} ${styles.brewingCard}`}>
-                    <CardIndex>05</CardIndex>
-                    <div className={`${styles.container} ${styles.brewingLayout} px-page`}>
-                        <EditorialReveal>
-                            <div className={styles.brewingCopy}>
-                                <p data-reveal="block" className={styles.eyebrow}>
-                                    {content.story_eyebrow_6}
-                                </p>
-                                <h2 data-reveal="words">
-                                    {content.story_h2_6} <em>{content.story_em_6}</em>
-                                </h2>
-                                <p data-reveal="lines" className={styles.lede}>
-                                    {content.story_lede_5}
-                                </p>
-                            </div>
-                        </EditorialReveal>
-                        <div className={`${styles.visual} ${styles.brewingVisual}`}>
-                            <StoryImage src={images.story_image_coffee_drinks_assortment} alt="Những tách cà phê đã hoàn thiện" />
-                        </div>
-                        <p className={styles.brewingNote}>{content.story_brewingnote_1}</p>
+                <section className={styles.chapter} aria-labelledby="story-processing-title">
+                    <StoryPhoto className={styles.chapterPhoto} src={images.story_image_coffee_drying_beds_aerial} alt="Những mẻ cà phê được phơi thành từng luống" sizes="(min-width: 768px) 48vw, 100vw" />
+                    <div className={styles.copy}>
+                        <StoryHeading id="story-processing-title" label={content.story_eyebrow_4}>
+                            {content.story_h2_3} {content.story_em_4}
+                        </StoryHeading>
+                        <p>{content.story_p_3}</p>
+                        <p>{content.story_p_4}</p>
                     </div>
                 </section>
             </div>
-            <div className="bg-background text-foreground">
-                <FeaturedProductsSection />
+
+            <section className={styles.roast} aria-labelledby="story-roast-title">
+                <div className={`${styles.shell} ${styles.split}`}>
+                    <div className={styles.copy}>
+                        <StoryHeading id="story-roast-title" label={content.story_eyebrow_5}>
+                            {content.story_h2_4} {content.story_em_5} {content.story_h2_5}
+                        </StoryHeading>
+                        <p className={styles.lead}>{content.story_lede_4}</p>
+                        <p>{content.story_p_5}</p>
+                    </div>
+                    <StoryPhoto className={styles.splitPhoto} src={images.story_image_coffee_roast_levels} alt="Các cấp độ rang của hạt cà phê" sizes="(min-width: 768px) 48vw, 100vw" />
+                </div>
+            </section>
+
+            <section className={`${styles.shell} ${styles.brew}`} aria-labelledby="story-brew-title">
+                <div className={`${styles.copy} ${styles.centerCopy}`}>
+                    <StoryHeading id="story-brew-title" label={content.story_eyebrow_6}>
+                        {content.story_h2_6} {content.story_em_6}
+                    </StoryHeading>
+                    <p>{content.story_lede_5}</p>
+                </div>
+                <figure>
+                    <StoryPhoto className={styles.brewPhoto} src={images.story_image_coffee_drinks_assortment} alt="Những tách cà phê đã hoàn thiện" sizes="100vw" />
+                    <figcaption className={styles.caption}>{content.story_brewingnote_1}</figcaption>
+                </figure>
+            </section>
+
+            <FeaturedProductsSection />
+        </article>
+    );
+}
+
+function StoryHeading({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+    return (
+        <EditorialReveal>
+            <div className={styles.heading}>
+                <p className={styles.eyebrow} data-reveal="block">{label}</p>
+                <h2 id={id} data-reveal="words">{children}</h2>
             </div>
-        </div>
+        </EditorialReveal>
     );
 }
 
-function CardIndex({ children }: { children: string }): ReactElement {
+function StoryPhoto({ src, alt, sizes, className, opening }: { src: string; alt: string; sizes: string; className: string; opening?: boolean }) {
     return (
-        <span className={styles.cardIndex} aria-hidden="true">
-            {children}
-        </span>
-    );
-}
-
-function StoryImage({ src, alt }: { src: string; alt: string }): ReactElement {
-    return (
-        <div className={styles.image}>
-            <Image src={src} alt={alt} fill sizes="(max-width: 1000px) 100vw, 60vw" />
+        <div className={`${styles.photo} ${className}`} data-image-reveal-skip={opening ? undefined : true}>
+            <ImageReveal parallax={32} revealFullBleed={opening}>
+                <SkeletonImage src={src} alt={alt} fill sizes={sizes} loading={opening ? "eager" : "lazy"} />
+            </ImageReveal>
         </div>
     );
 }

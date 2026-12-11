@@ -1,5 +1,5 @@
 .scene {
-    --coffee-parallax: 0;
+    --product-scale: 0.8;
 }
 
 .frame {
@@ -10,6 +10,7 @@
 }
 
 .artboard {
+    --entry-distance: calc(-1 * clamp(5rem, 21svh, 13rem));
     position: absolute;
     inset-block-end: 0;
     inset-inline-start: 50%;
@@ -25,7 +26,7 @@
     inset-block-start: var(--top);
     inline-size: var(--width);
     block-size: var(--height);
-    transform: translate3d(calc(var(--coffee-parallax) * var(--drift-x) * 1px), calc(var(--coffee-parallax) * var(--drift-y) * var(--drift-y-scale, 1) * 1svh), 0) rotate(calc(var(--coffee-parallax) * var(--drift-rotate) * 1deg));
+    transform: translate3d(calc(var(--coffee-parallax, 0) * var(--drift-x) * 1px), calc(var(--coffee-parallax, 0) * var(--drift-y) * var(--drift-y-scale, 1) * 1svh), 0) rotate(calc(var(--coffee-parallax, 0) * var(--drift-rotate) * 1deg));
 }
 
 .image {
@@ -37,7 +38,6 @@
 }
 
 .products {
-    --product-scale: 0.8;
     scale: var(--product-scale);
     transform-origin: center bottom;
 }
@@ -90,7 +90,11 @@
 
 @media (max-width: 47.999rem) {
     .artboard {
-        inline-size: min(100cqw, calc(100cqh * var(--mobile-frame-ratio)));
+        --artboard-width: min(100cqw, calc(100cqh * var(--mobile-frame-ratio)));
+        --artboard-height: calc(var(--artboard-width) / var(--mobile-frame-ratio));
+        --space-before-bags: calc(100cqh - var(--artboard-height) * var(--mobile-product-height) * var(--product-scale));
+        --entry-distance: calc(0.2 * var(--space-before-bags));
+        inline-size: var(--artboard-width);
         aspect-ratio: var(--mobile-frame-ratio);
     }
 
@@ -103,5 +107,13 @@
 
     .layer:has([data-coffee-layer="front"]) {
         --drift-y-scale: 0.5;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .artboard {
+        /* Keep the entry spacing and rejoin the copy's fade at the bottom of the scene. */
+        --entry-offset: clamp(0, calc((0.15 - var(--coffee-parallax, -0.5)) / 0.3), 1);
+        translate: 0 calc(var(--entry-distance) * var(--entry-offset));
     }
 }

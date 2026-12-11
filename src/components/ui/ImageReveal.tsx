@@ -10,10 +10,11 @@ type ImageRevealProps = {
     parallax?: number;
     effect?: "center" | "slide";
     from?: ImageRevealDirection;
+    revealFullBleed?: boolean;
 };
 
 /** Fills an existing positioned image frame without changing its layout. */
-export function ImageReveal({ children, parallax = 80, effect, from }: ImageRevealProps) {
+export function ImageReveal({ children, parallax = 80, effect, from, revealFullBleed }: ImageRevealProps) {
     const rootRef = useRef<HTMLDivElement>(null);
 
     useLayoutEffect(() => {
@@ -23,7 +24,7 @@ export function ImageReveal({ children, parallax = 80, effect, from }: ImageReve
     }, [parallax]);
 
     return (
-        <div ref={rootRef} className={styles.root} data-image-reveal data-image-reveal-effect={effect} data-image-reveal-from={from}>
+        <div ref={rootRef} className={styles.root} data-image-reveal data-image-reveal-effect={effect} data-image-reveal-from={from} data-image-reveal-full-bleed={revealFullBleed || undefined}>
             <div data-image-reveal-layer className={styles.layer}>
                 {children}
             </div>

@@ -1,614 +1,200 @@
-.storyRoot {
-    --story-stage: color-mix(in srgb, var(--background) 10%, #000);
-    --intro-background: #e8e0d4;
-    --origin-background: #302720;
-    --harvest-background: #c8ae92;
-    --processing-background: #d7c4a7;
-    --roasting-background: #201c18;
-    --brewing-background: #b76f47;
+@reference "../../styles/globals.css";
 
-    width: 100%;
-    overflow: clip;
-    background: var(--story-stage);
-    font-family: var(--font-cormorant-upright), Georgia, serif;
+.page {
+    --story-gap: clamp(1rem, 3vw, 3rem);
+    --story-space: var(--section-space-large);
+    --story-accent: #85482f;
+    background: var(--background);
+    color: var(--foreground);
 }
 
-.cardStack {
-    position: relative;
-}
-
-@media (min-width: 1001px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-    .card:not(.introCard):not(.brewingCard) {
-        position: sticky;
-        inset-block-start: var(--site-header-height);
-    }
-}
-
-.card {
-    --after-opacity: 0;
-
-    position: relative;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    width: 100%;
-    block-size: var(--content-viewport-height);
-    padding-block-start: clamp(1rem, 2.5svh, 2rem);
-    overflow: hidden;
-    transform-origin: center;
-    will-change: transform;
-}
-
-.card::after {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    background: rgb(0 0 0 / 50%);
-    content: "";
-    opacity: var(--after-opacity);
-    pointer-events: none;
-}
-
-.introCard {
-    block-size: calc(125svh - var(--site-header-height));
-    will-change: auto;
-    color: #000;
-    background: var(--intro-background);
-}
-
-.container {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    width: 100%;
-    min-height: 0;
-    padding-top: clamp(1.25rem, 2.5vw, 2rem);
-    padding-bottom: clamp(1.5rem, 3vw, 3rem);
-}
-
-.cardIndex {
-    display: block;
+.shell {
+    max-inline-size: 98rem;
+    margin-inline: auto;
     padding-inline: var(--page-gutter);
-    z-index: 3;
-    font-family: var(--font-lexend), Arial, sans-serif;
-    font-size: clamp(1rem, 1.4vw, 1.5rem);
-    font-weight: 500;
+}
+
+.opening {
+    padding-block-start: clamp(3rem, 6vw, 6rem);
+}
+
+.intro {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    inline-size: min(48rem, calc(100% - var(--page-gutter) * 2));
+    margin-inline: auto;
+    text-align: center;
+}
+
+.ornament {
+    inline-size: 3.25rem;
+    margin-block-end: 0.25rem;
+}
+
+.ornament svg {
+    inline-size: 100%;
+    margin: 0;
+}
+
+.intro h1,
+.heading h2,
+.lead,
+.fact strong {
+    font-weight: 400;
+}
+
+.intro h1 {
+    font-size: clamp(3.5rem, 1.9rem + 5.2vw, 7rem);
     line-height: 1;
-    letter-spacing: 0.05em;
-}
-
-.originCard {
-    color: #fff;
-    background: var(--origin-background);
-}
-
-.harvestCard {
-    color: #000;
-    background: var(--harvest-background);
-}
-
-.processingCard {
-    color: #000;
-    background: var(--processing-background);
-}
-
-.roastingCard {
-    color: #fff;
-    background: var(--roasting-background);
-}
-
-.brewingCard {
-    color: #000;
-    background: var(--brewing-background);
-}
-
-.image {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-}
-
-.image img {
-    object-fit: cover;
-}
-
-.container h1,
-.container h2 {
-    font-family: var(--font-cormorant-upright), Georgia, serif;
-    font-size: clamp(3.25rem, 7.5vw, 9rem);
-    font-weight: 500;
-    line-height: 0.98;
-    letter-spacing: -0.045em;
-    text-transform: uppercase;
+    letter-spacing: -0.055em;
     text-wrap: balance;
 }
 
-.container h1 em,
-.container h2 em {
-    font-weight: 400;
-    text-transform: lowercase;
+/* The shared product block also appears on pages that retain its emphasis. */
+.page em,
+.page :global(.italic) {
+    font-style: normal;
 }
 
-.container p {
-    max-width: 36rem;
-    font-family: var(--font-lexend), Arial, sans-serif;
-    font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
-    font-weight: 400;
-    line-height: 1.65;
-    letter-spacing: -0.01em;
-    text-wrap: pretty;
+.introTheme {
+    font-size: clamp(1.35rem, 1rem + 1vw, 2rem);
+    line-height: 1.25;
+    text-wrap: balance;
 }
 
-.visual {
+.introLede,
+.copy > p:not(.lead, .fact) {
+    @apply body-copy;
+}
+
+.eyebrow,
+.caption {
+    color: var(--story-accent);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.openingPhoto {
+    aspect-ratio: 3 / 1;
+    margin-block-start: clamp(2.5rem, 5vw, 5rem);
+}
+
+@media (width > 48rem) {
+    .openingPhoto {
+        margin-inline: 1.6667vw;
+    }
+}
+
+.photo {
     position: relative;
-    min-width: 0;
-    overflow: hidden;
+    min-inline-size: 0;
+    overflow: clip;
+    background: color-mix(in srgb, var(--foreground) 8%, var(--background));
 }
 
-.visual .image {
-    aspect-ratio: auto;
+.photo img { object-fit: cover; }
+
+.caption {
+    margin-block-start: 1rem;
+    text-align: center;
+}
+
+.split {
+    display: grid;
+    align-items: center;
+    gap: var(--story-gap);
+    padding-block: var(--story-space);
+}
+
+.splitPhoto { aspect-ratio: 5 / 4; }
+
+.copy,
+.heading {
+    display: grid;
+    gap: 1rem;
+    min-inline-size: 0;
 }
 
 .copy {
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: clamp(0.8rem, 1.5vw, 1.5rem);
+    align-content: start;
+    max-inline-size: 57ch;
+    font-size: clamp(1rem, 0.92rem + 0.25vw, 1.125rem);
+    line-height: 1.7;
 }
 
-.container .eyebrow,
-.container .chapter,
-.container .coordinates,
-.container .processList,
-.container .roastNote,
-.container .brewingNote {
-    max-width: none;
-    font-family: var(--font-lexend), Arial, sans-serif;
-    font-size: clamp(0.6875rem, 0.8vw, 0.8rem);
-    font-weight: 500;
-    line-height: 1.5;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+.heading { gap: 0.55rem; }
+
+.heading h2 {
+    font-size: clamp(3rem, 1.75rem + 3.15vw, 5.25rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
 }
 
-.container .lede {
-    max-width: 32rem;
-    font-family: var(--font-cormorant-upright), Georgia, serif;
-    font-size: clamp(1.35rem, 2vw, 2rem);
-    font-style: italic;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
+.page .lead {
+    font-size: clamp(1.5rem, 1.2rem + 0.75vw, 2rem);
+    line-height: 1.28;
+    text-wrap: pretty;
 }
 
 .fact {
-    z-index: 2;
     display: flex;
-    align-items: flex-end;
-    gap: 0.8rem;
+    align-items: baseline;
+    gap: 0.65rem;
+    border-block-start: 1px solid var(--line);
+    padding-block-start: 0.75rem;
+    font-size: 0.875rem;
 }
 
-.container .fact strong {
-    font-family: var(--font-cormorant-upright), Georgia, serif;
-    font-size: clamp(3rem, 6vw, 7rem);
-    font-weight: 500;
+.fact strong {
+    color: var(--story-accent);
+    font-size: 2rem;
     line-height: 1;
-    letter-spacing: -0.07em;
-}
-
-.container .fact span {
-    max-width: 8rem;
-    font-family: var(--font-lexend), Arial, sans-serif;
-    font-size: clamp(0.65rem, 0.75vw, 0.8rem);
-    line-height: 1.15;
-    letter-spacing: 0;
-    text-transform: uppercase;
-}
-
-.introCard .container {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: auto 1fr auto;
-    column-gap: clamp(1rem, 2vw, 2rem);
-    align-items: center;
-}
-
-.introTitle {
-    z-index: 2;
-    grid-row: 2;
-    grid-column: 1 / 11;
-}
-
-.introTitle h1 {
-    font-size: clamp(4.5rem, 11vw, 13rem);
-}
-
-.introTitle .chapter {
-    margin-bottom: clamp(1rem, 2vw, 2rem);
-}
-
-.introTitle .lede {
-    margin-top: clamp(1.5rem, 3vw, 3rem);
-    max-width: 28rem;
-}
-
-.introVisual {
-    grid-row: 2;
-    grid-column: 8 / 13;
-    height: min(56svh, 48rem);
-}
-
-.coordinates {
-    grid-row: 3;
-    grid-column: 9 / 13;
-    justify-self: end;
-}
-
-.originLayout,
-.harvestLayout,
-.processingLayout,
-.roastLayout,
-.brewingLayout {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
-    gap: clamp(1rem, 2vw, 2rem);
-}
-
-.portraitVisual {
-    grid-row: 1 / 4;
-    grid-column: 1 / 6;
-    width: 88%;
-    height: min(70svh, 48rem);
-    align-self: center;
-}
-
-.originLayout .copy {
-    grid-row: 1 / 3;
-    grid-column: 7 / 13;
-    align-self: end;
-}
-
-.originLayout .fact {
-    grid-row: 3;
-    grid-column: 7 / 11;
-    align-self: end;
-}
-
-.harvestLayout .copy {
-    grid-row: 1 / 3;
-    grid-column: 1 / 7;
-    align-self: center;
-}
-
-.harvestVisual {
-    grid-row: 1 / 4;
-    grid-column: 8 / 13;
-    height: min(68svh, 46rem);
-    align-self: center;
-}
-
-.harvestInset {
-    z-index: 2;
-    grid-row: 2 / 4;
-    grid-column: 6 / 9;
-    width: 90%;
-    height: min(28svh, 18rem);
-    align-self: center;
-}
-
-.harvestLayout .fact {
-    grid-row: 3;
-    grid-column: 1 / 5;
-    align-self: end;
-}
-
-.processingHeading {
-    z-index: 2;
-    grid-row: 1;
-    grid-column: 1 / 8;
-    align-self: start;
-}
-
-.processingHeading .eyebrow,
-.roastHeading .eyebrow {
-    margin-bottom: clamp(1rem, 2vw, 2rem);
-}
-
-.processingVisual {
-    grid-row: 1 / 3;
-    grid-column: 6 / 13;
-    height: min(48svh, 34rem);
-    align-self: center;
-}
-
-.processingInset {
-    z-index: 2;
-    grid-row: 2 / 4;
-    grid-column: 1 / 4;
-    height: min(30svh, 21rem);
-    align-self: center;
-}
-
-.processingCopy {
-    grid-row: 3;
-    grid-column: 4 / 11;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(1rem, 2vw, 2rem);
-    align-self: end;
-}
-
-.processingCopy p {
-    font-size: clamp(0.9375rem, 1vw, 1rem);
-}
-
-.processList {
-    grid-row: 3;
-    grid-column: 11 / 13;
-    align-self: end;
-    justify-self: end;
-    writing-mode: vertical-rl;
-}
-
-.roastHeading {
-    z-index: 2;
-    grid-row: 1 / 3;
-    grid-column: 1 / 9;
-    align-self: start;
-}
-
-.roastHeading h2 {
     white-space: nowrap;
 }
 
-.roastVisual {
-    grid-row: 1 / 3;
-    grid-column: 9 / 13;
-    aspect-ratio: 1;
-    align-self: center;
+.chapters {
+    display: grid;
+    gap: var(--section-space);
+    padding-block: var(--section-space) var(--story-space);
 }
 
-.roastCopy {
-    grid-row: 2 / 4;
-    grid-column: 1 / 7;
-    align-self: end;
+.chapter {
+    display: grid;
+    align-content: start;
+    gap: clamp(1.5rem, 2.6vw, 3rem);
 }
 
-.roastCopy > p + p {
-    margin-top: 1.25rem;
+.chapterPhoto { aspect-ratio: 4 / 3; }
+
+.roast {
+    background: color-mix(in srgb, var(--background) 85%, #c7ac8b);
 }
 
-.roastNote {
-    grid-row: 3;
-    grid-column: 9 / 13;
-    align-self: end;
-    justify-self: end;
+.brew {
+    display: grid;
+    gap: clamp(2rem, 5vw, 5rem);
+    padding-block: var(--story-space);
 }
 
-.brewingCopy {
-    z-index: 2;
-    grid-row: 1 / 3;
-    grid-column: 1 / 9;
-    align-self: center;
+.centerCopy {
+    justify-self: center;
+    text-align: center;
 }
 
-.brewingCopy .eyebrow {
-    margin-bottom: clamp(1rem, 2vw, 2rem);
-}
+.centerCopy > p { justify-self: center; }
 
-.brewingCopy .lede {
-    margin-top: clamp(1.5rem, 3vw, 3rem);
-    max-width: 28rem;
-}
+.brewPhoto { aspect-ratio: 4 / 3; }
 
-.brewingVisual {
-    grid-row: 1 / 4;
-    grid-column: 7 / 13;
-    height: min(68svh, 48rem);
-    align-self: center;
-}
-
-.brewingVisual::after {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, var(--brewing-background), transparent 45%);
-    content: "";
-}
-
-.brewingNote {
-    z-index: 2;
-    grid-row: 3;
-    grid-column: 1 / 6;
-    align-self: end;
-}
-
-@media (max-width: 1000px), (max-height: 699px) {
-    .card {
-        block-size: auto;
-        will-change: auto;
-    }
-
-    .container,
-    .introCard .container {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: none;
-        grid-auto-rows: auto;
-        align-content: center;
-        gap: 1.25rem;
-        padding-top: 1.5rem;
-        padding-bottom: 3rem;
-    }
-
-    .container h1,
-    .container h2 {
-        font-size: clamp(3rem, 11vw, 7rem);
-    }
-
-    .container p {
-        font-size: 1rem;
-    }
-
-    .introCard .eyebrow,
-    .introTitle,
-    .introVisual,
-    .coordinates,
-    .portraitVisual,
-    .originLayout .copy,
-    .originLayout .fact,
-    .harvestLayout .copy,
-    .harvestVisual,
-    .harvestInset,
-    .harvestLayout .fact,
-    .processingHeading,
-    .processingVisual,
-    .processingInset,
-    .processingCopy,
-    .processList,
-    .roastHeading,
-    .roastVisual,
-    .roastCopy,
-    .roastNote,
-    .brewingCopy,
-    .brewingVisual,
-    .brewingNote {
-        grid-row: auto;
-        grid-column: 1;
-    }
-
-    .introTitle h1 {
-        font-size: clamp(4.5rem, 19vw, 9rem);
-    }
-
-    .introTitle .lede,
-    .brewingCopy .lede {
-        margin-top: 1.25rem;
-        margin-left: 0;
-    }
-
-    .introVisual {
-        height: auto;
-        aspect-ratio: 3 / 2;
-    }
-
-    .coordinates {
-        justify-self: start;
-    }
-
-    .originLayout .copy,
-    .harvestLayout .copy,
-    .processingHeading,
-    .roastHeading,
-    .brewingCopy {
-        order: 1;
-    }
-
-    .portraitVisual,
-    .harvestVisual,
-    .processingVisual,
-    .roastVisual,
-    .brewingVisual {
-        order: 2;
-        width: 100%;
-        height: auto;
-        aspect-ratio: 3 / 2;
-    }
-
-    .originLayout .fact,
-    .harvestLayout .fact,
-    .processingCopy,
-    .processList,
-    .roastCopy,
-    .roastNote,
-    .brewingNote {
-        order: 3;
-    }
-
-    .harvestInset,
-    .processingInset {
-        display: none;
-    }
-
-    .copy {
-        gap: 1rem;
-    }
-
-    .container .lede {
-        font-size: clamp(1.25rem, 3.5vw, 1.65rem);
-    }
-
-    .container .fact strong {
-        font-size: clamp(2.5rem, 9vw, 4rem);
-    }
-
-    .processingCopy {
+@media (min-width: 48rem) {
+    .split,
+    .chapters {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.75rem;
+        column-gap: clamp(2.5rem, 6vw, 7rem);
     }
 
-    .processingCopy p {
-        font-size: 0.9375rem;
-    }
-
-    .processList {
-        justify-self: start;
-        writing-mode: horizontal-tb;
-    }
-
-    .roastCopy {
-        align-self: auto;
-    }
-
-    .roastCopy > p + p {
-        margin-top: 0.65rem;
-    }
-
-    .roastNote,
-    .brewingNote {
-        justify-self: start;
-    }
-
-    .brewingVisual::after {
-        background: linear-gradient(180deg, var(--brewing-background), transparent 30%);
-    }
-}
-
-@media (max-width: 600px) {
-    .container {
-        padding-top: 0.75rem;
-    }
-
-    .container h1,
-    .container h2 {
-        font-size: clamp(3rem, 13vw, 4.5rem);
-    }
-
-    .container p {
-        font-size: 0.9375rem;
-        line-height: 1.65;
-    }
-
-    .introTitle h1 {
-        font-size: clamp(4rem, 18vw, 6rem);
-    }
-
-    .processingCopy {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .container .eyebrow,
-    .container .chapter,
-    .container .coordinates,
-    .container .processList,
-    .container .roastNote,
-    .container .brewingNote,
-    .container .fact span {
-        font-size: 0.6875rem;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .card {
-        will-change: auto;
-    }
+    .brewPhoto { aspect-ratio: 2.08; }
 }

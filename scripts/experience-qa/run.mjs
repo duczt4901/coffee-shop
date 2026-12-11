@@ -110,19 +110,273 @@ const capture = async (page, name) => {
     return data;
 };
 const mainProduct = '/san-pham/trung-toan-coffee-robusta/';
+const purchaseDialog = page => page.locator('#purchase-dialog');
+const confirmAdd = page => purchaseDialog(page).getByRole('button', { name: 'Thêm vào giỏ hàng', exact: true }).click();
 
 try {
-    if (phase.endsWith('cart-drawer')) {
+    if (phase.startsWith('typography-')) {
+        const routes = fsSync.readdirSync(root, { recursive: true })
+            .filter(file => file.endsWith('.html'))
+            .map(file => `/${file.split(path.sep).map(encodeURIComponent).join('/').replace(/(^|\/)index\.html$/, '$1')}`);
+        const menuLinks = '#site-navigation nav[aria-label="Điều hướng chính"] a';
+        for (const viewport of [{ width: 320, height: 700 }, { width: 1280, height: 800 }]) {
+            const context = await browser.newContext({ viewport, javaScriptEnabled: false, reducedMotion: 'reduce' });
+            try {
+                const page = await context.newPage();
+                for (const route of routes) {
+                    await record(`${viewport.width}px ${route}: site typography`, async () => {
+                        assert.equal((await page.goto(base + route))?.status(), 200);
+                        const result = await page.evaluate(async ({ isHome, menuLinks }) => {
+                            await document.fonts.ready;
+                            const cormorant = element => /cormorant/i.test(getComputedStyle(element).fontFamily);
+                            const homeCopy = '[data-section="coffee-processing"] :is([class*="sectionKicker"], [class*="storyKicker"], [class*="storyTitle"]), [data-coffee-experience] [data-display-copy]';
+                            const heading = 'h1, h2:not(#footer-explore-title, #footer-menu-title)';
+                            const footerLinks = 'nav[aria-labelledby="footer-explore-title"] a';
+                            const display = `${heading}, ${footerLinks}, ${menuLinks}${isHome ? `, ${homeCopy}` : ''}`;
+                            const extra = [...document.body.querySelectorAll('*')].filter(element => !element.closest(display) && cormorant(element));
+                            const displayElements = [...document.querySelectorAll(display)];
+                            const footer = document.querySelector('[data-site-footer]');
+                            const footerLabelStyles = [...footer.querySelectorAll('#footer-explore-title, #footer-menu-title, h3')].map(label => {
+                                const { fontFamily, fontWeight } = getComputedStyle(label);
+                                return { fontFamily, fontWeight };
+                            });
+                            const { fontFamily, fontWeight } = getComputedStyle(document.body);
+                            return {
+                                extra: extra.map(element => element.tagName + (element.id ? `#${element.id}` : '')),
+                                displayElements: displayElements.length,
+                                homeCopy: document.querySelectorAll(homeCopy).length,
+                                missing: displayElements.filter(element => !cormorant(element)).map(element => element.textContent.trim()),
+                                fontFamily,
+                                fontWeight,
+                                footerWeight: getComputedStyle(footer).fontWeight,
+                                footerLabelStyles,
+                                overflow: document.documentElement.scrollWidth - innerWidth,
+                            };
+                        }, { isHome: route === '/', menuLinks });
+                        assert.match(result.fontFamily, /lexend/i);
+                        assert.equal(result.fontWeight, '300');
+                        assert.equal(result.homeCopy, route === '/' ? 5 : 0);
+                        assert.deepEqual(result.extra, [], 'Unexpected Cormorant');
+                        assert.deepEqual(result.missing, [], 'Missing Cormorant');
+                        assert.equal(result.footerWeight, '400');
+                        assert.equal(result.footerLabelStyles.length, 3);
+                        for (const label of result.footerLabelStyles) {
+                            assert.match(label.fontFamily, /lexend/i);
+                            assert.equal(label.fontWeight, '400');
+                        }
+                        assert(result.overflow <= 1, `${result.overflow}px horizontal overflow`);
+                        if (route.startsWith('/san-pham/') && route !== '/san-pham/') {
+                            assert.equal(await page.locator('#product-information-title').textContent(), 'Thông tin');
+                            assert.equal(await page.getByText('Thông số sản phẩm', { exact: true }).count(), 0);
+                            assert.equal(await page.locator('dl[data-product-specs] > div').count(), 6);
+                            const summaries = page.locator('[data-product-accordion] summary');
+                            assert.equal(await summaries.count(), 3);
+                            const rows = await summaries.evaluateAll(elements => elements.map(summary => {
+                                const row = summary.firstElementChild;
+                                const label = row.querySelector('[data-reveal="block"]').getBoundingClientRect();
+                                const marker = row.lastElementChild.getBoundingClientRect();
+                                return { inset: marker.left - row.getBoundingClientRect().left, gap: label.left - marker.right, height: row.offsetHeight };
+                            }));
+                            for (const row of rows) {
+                                assert(row.inset >= 15 && row.gap > 0 && row.gap <= 16 && row.height >= 58, 'Accordion marker and label must sit together within a padded row');
+                            }
+                            const first = summaries.first();
+                            const snapshot = () => first.evaluate(summary => ({
+                                open: summary.parentElement.open,
+                                marker: getComputedStyle(summary.firstElementChild.lastElementChild, '::after').transform,
+                            }));
+                            const closed = await snapshot();
+                            assert.equal(closed.open, false);
+                            await first.press('Enter');
+                            const opened = await snapshot();
+                            assert.equal(opened.open, true);
+                            assert.notEqual(opened.marker, closed.marker);
+                            await first.press('Space');
+                            assert.deepEqual(await snapshot(), closed);
+                        }
+                        if (route === '/') {
+                            await page.getByLabel('Mở menu', { exact: true }).click();
+                            await page.evaluate(() => document.fonts.ready);
+                            const clippedLinks = await page.locator(menuLinks).evaluateAll(links => links.filter(link => {
+                                const bounds = link.parentElement.getBoundingClientRect();
+                                const range = document.createRange();
+                                range.selectNodeContents(link.querySelector('span'));
+                                return [...range.getClientRects()].some(rect => rect.right > bounds.right + 1);
+                            }).map(link => link.textContent.trim()));
+                            assert.deepEqual(clippedLinks, [], 'Menu labels are clipped');
+                        }
+                        return result;
+                    });
+                }
+            } finally {
+                await context.close();
+            }
+        }
+    } else if (phase.startsWith('home-dom-')) {
+        for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['tablet', { width: 768, height: 1024 }], ['mobile', { width: 390, height: 844 }], ['compact', { width: 320, height: 700 }]]) {
+            await record(`${label}: home DOM and static delivery`, async () => {
+                const context = await makeContext({ viewport, isMobile: label !== 'desktop', hasTouch: label !== 'desktop' });
+                try {
+                    const page = await context.newPage();
+                    const errors = [], apiRequests = [];
+                    page.on('pageerror', error => errors.push(error.message));
+                    page.on('request', request => {
+                        const url = new URL(request.url());
+                        if (url.pathname.startsWith('/api/')) apiRequests.push(url.pathname);
+                    });
+                    assert.equal((await page.goto(base + '/'))?.status(), 200);
+                    await ready(page);
+                    await capture(page, `${label}-home`);
+                    const metrics = await page.evaluate(() => {
+                        const main = document.querySelector('main');
+                        const elements = [...main.querySelectorAll('*')];
+                        const ids = [...document.querySelectorAll('[id]')].map(element => element.id);
+                        return {
+                            mainCount: document.querySelectorAll('main').length,
+                            mainElements: elements.length,
+                            documentElements: document.querySelectorAll('*').length,
+                            maxMainDepth: Math.max(...elements.map(element => {
+                                let depth = 0;
+                                for (let parent = element; parent !== main; parent = parent.parentElement) depth++;
+                                return depth;
+                            })),
+                            duplicateIds: ids.filter((id, index) => ids.indexOf(id) !== index),
+                            brokenLabels: [...main.querySelectorAll('[aria-labelledby]')].flatMap(element =>
+                                element.getAttribute('aria-labelledby').split(/\s+/).filter(id => !document.getElementById(id))),
+                            headings: [...main.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(element => ({ tag: element.tagName, id: element.id, text: element.textContent.trim() })),
+                            mainLinks: [...main.querySelectorAll('a[href]')].map(anchor => ({ href: anchor.getAttribute('href'), text: anchor.textContent.trim() })),
+                            mainImages: [...main.querySelectorAll('img')].map(image => ({ src: image.getAttribute('src'), alt: image.alt })),
+                            overflow: document.documentElement.scrollWidth - innerWidth,
+                            lcpMs: Math.round(window.__qa.paints.at(-1)?.start ?? 0),
+                            jsBytes: performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname.endsWith('.js'))
+                                .reduce((bytes, entry) => bytes + entry.decodedBodySize, 0),
+                        };
+                    });
+                    assert.equal(metrics.mainCount, 1);
+                    assert.equal(metrics.headings.filter(heading => heading.tag === 'H1').length, 1);
+                    assert(metrics.overflow <= 1, `${metrics.overflow}px horizontal overflow`);
+                    assert.deepEqual(metrics.duplicateIds, []);
+                    assert.deepEqual(metrics.brokenLabels, []);
+                    assert.deepEqual(errors, []);
+                    assert.deepEqual(apiRequests, []);
+                    return metrics;
+                } finally {
+                    await context.close();
+                }
+            });
+        }
+        await record('no JS: public pages expose the main landmark and unique H1', async () => {
+            const routes = ['/', '/san-pham/', mainProduct, '/cau-chuyen/', '/ve-chung-toi/', '/faq/', '/lien-he/', '/cung-cap/'];
+            const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+            try {
+                const page = await context.newPage();
+                for (const route of routes) {
+                    assert.equal((await page.goto(base + route, { waitUntil: 'domcontentloaded' }))?.status(), 200, route);
+                    assert.equal(await page.getByRole('main').count(), 1, route);
+                    const title = page.getByRole('main').getByRole('heading', { level: 1 });
+                    assert.equal(await title.count(), 1, route);
+                    assert((await title.textContent()).trim(), route);
+                }
+                return routes;
+            } finally {
+                await context.close();
+            }
+        });
+    } else if (phase === 'checkout-addresses') {
+        const catalogue = JSON.parse(await fs.readFile(path.join(root, 'data/vietnam-addresses.json'), 'utf8'));
+        const [firstProvince, secondProvince] = catalogue.provinces;
+        for (const [mode, width] of [['selection', 1280], ['missing ward', 390], ['unavailable catalogue', 320]]) {
+            await record(`${width}px checkout: ${mode}`, async () => {
+                const context = await makeContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
+                const requests = [];
+                const orders = [];
+                try {
+                    await context.addInitScript(() => {
+                        if (localStorage.getItem('coffee-shop-cart-v1') === null) {
+                            localStorage.setItem('coffee-shop-cart-v1', JSON.stringify([{ slug: 'trung-toan-coffee-robusta', variationId: 424, quantity: 1 }]));
+                        }
+                    });
+                    if (mode === 'unavailable catalogue') {
+                        await context.route('**/data/vietnam-addresses.json', route => route.fulfill({ status: 503 }));
+                    }
+                    await context.route('**/api/checkout-config', route => route.fulfill({ json: { shippingFee: 30000 } }));
+                    await context.route('**/api/orders', route => {
+                        orders.push(route.request().postDataJSON());
+                        return route.fulfill({ status: 201, json: { orderNumber: 'QA-ONLY', subtotal: 119000, shippingFee: 30000, total: 149000 } });
+                    });
+                    const page = await context.newPage();
+                    page.on('request', request => {
+                        if (new URL(request.url()).pathname.endsWith('/vietnam-addresses.json')) requests.push(request.url());
+                    });
+                    await page.goto(base + '/');
+                    await ready(page);
+                    assert.deepEqual(requests, [], 'Home must not load the address catalogue');
+                    await page.goto(base + '/thanh-toan/?item=trung-toan-coffee-robusta~424:1');
+                    await ready(page);
+                    const form = page.locator('main form');
+                    const city = form.getByLabel('Tỉnh / Thành phố', { exact: false }).first();
+                    const ward = form.getByLabel('Phường / Xã / Đặc khu', { exact: false }).first();
+                    const missingWard = 'Phường chưa có trong danh mục';
+                    let expected;
+                    if (mode === 'unavailable catalogue') {
+                        await form.getByText('Chưa tải được danh mục.', { exact: false }).waitFor();
+                        await city.fill('Tỉnh nhập tay');
+                        await ward.fill(missingWard);
+                        expected = { city: 'Tỉnh nhập tay', ward: missingWard };
+                    } else {
+                        await form.getByRole('option', { name: firstProvince[1], exact: true }).waitFor({ state: 'attached' });
+                        assert(await ward.isDisabled());
+                        await city.selectOption(firstProvince[0]);
+                        await ward.selectOption(catalogue.wards[firstProvince[0]][0][0]);
+                        await city.selectOption(secondProvince[0]);
+                        assert.equal(await ward.inputValue(), '');
+                        assert.equal(await ward.locator(`option[value="${catalogue.wards[firstProvince[0]][0][0]}"]`).count(), 0);
+                        if (mode === 'missing ward') {
+                            await ward.selectOption('manual');
+                            await form.locator('[name="ward"]').fill(missingWard);
+                            expected = { city: secondProvince[1], ward: missingWard };
+                        } else {
+                            const [code, name] = catalogue.wards[secondProvince[0]][0];
+                            await ward.selectOption(code);
+                            expected = { city: secondProvince[1], ward: name };
+                        }
+                    }
+                    assert.equal(requests.length, 1);
+                    assert.equal(new URL(requests[0]).origin, base);
+                    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+                    if (mode === 'missing ward') await capture(page, 'mobile-manual-ward');
+                    for (const [name, value] of Object.entries({ name: 'Khách thử nghiệm', phone: '0912345678', address: '123 Đường thử nghiệm' })) {
+                        await form.locator(`[name="${name}"]`).fill(value);
+                    }
+                    await form.getByRole('button', { name: /Đặt hàng COD/ }).click();
+                    await page.getByText('Đơn hàng QA-ONLY', { exact: true }).waitFor();
+                    assert.equal(orders.length, 1);
+                    const { city: savedCity, ward: savedWard } = orders[0].customer;
+                    assert.deepEqual({ city: savedCity, ward: savedWard }, expected);
+                    return { mode, address: expected, actualOrderCreated: false };
+                } finally {
+                    await context.close();
+                }
+            });
+        }
+    } else if (phase.endsWith('cart-drawer')) {
         for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile', { width: 390, height: 844 }], ['compact', { width: 320, height: 700 }]]) {
             await record(`${label}: cart drawer, shared checkout and COD retry`, async () => {
                 const context = await makeContext({ viewport, isMobile: label !== 'desktop', hasTouch: label !== 'desktop' });
-                await context.addInitScript(() => localStorage.setItem('coffee-shop-cart-v1', JSON.stringify([{ slug: 'trung-toan-coffee-robusta', quantity: 1 }, { slug: 'trung-toan-coffee-arabica', quantity: 1 }])));
+                await context.addInitScript(() => {
+                    if (localStorage.getItem('coffee-shop-cart-v1') !== null) return;
+                    localStorage.setItem('coffee-shop-cart-v1', JSON.stringify([
+                        { slug: 'trung-toan-coffee-robusta', variationId: 424, quantity: 1 },
+                        { slug: 'trung-toan-coffee-arabica', variationId: 421, quantity: 1 },
+                    ]));
+                });
                 const attempts = [], errors = [];
                 await context.route('**/api/checkout-config', route => route.fulfill({ json: { shippingFee: 30000, freeShippingThreshold: 500000 } }));
                 await context.route('**/api/orders', route => {
                     attempts.push(route.request().postDataJSON());
-                    return attempts.length === 1 ? route.fulfill({ status: 503, json: { error: 'QA: thử gửi lại đơn' } })
-                        : route.fulfill({ status: 201, json: { orderNumber: 'CF-QA-ONLY', subtotal: 119000, shippingFee: 30000, total: 149000 } });
+                    if (attempts.length === 1) return route.fulfill({ status: 429, json: { error: 'QA: gửi đơn quá nhanh' } });
+                    if (attempts.length === 2) return route.fulfill({ status: 503, json: { error: 'QA: thử gửi lại đơn' } });
+                        return route.fulfill({ status: 201, json: { orderNumber: 'QA-ONLY', subtotal: 238000, shippingFee: 30000, total: 268000 } });
                 });
                 const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
                 await page.goto(base + mainProduct); await ready(page);
@@ -150,29 +404,78 @@ try {
                 await trigger.click();
                 if (label === 'desktop') { await page.mouse.click(5, viewport.height / 2); await closed(); await trigger.click(); }
                 await drawer.getByRole('button', { name: /^Xóa / }).first().click();
-                assert(await drawer.evaluate(e => document.activeElement?.closest('[data-cart-item]')?.dataset.cartItem === 'trung-toan-coffee-arabica'));
+                assert(await drawer.evaluate(() => document.activeElement?.closest('[data-cart-item]')?.dataset.cartItem === 'trung-toan-coffee-arabica~421'));
                 await drawer.getByRole('button', { name: /^Xóa / }).first().click();
-                assert(await drawer.evaluate(e => document.activeElement?.textContent.includes('Xem sản phẩm')));
+                assert(await drawer.evaluate(() => document.activeElement?.textContent.includes('Xem sản phẩm')));
                 await drawer.getByRole('button', { name: 'Đóng giỏ hàng' }).click(); await closed();
-                await page.getByRole('button', { name: /Thêm vào giỏ hàng/ }).first().click();
-                await page.getByRole('link', { name: /Xem giỏ hàng/ }).click();
+                const add = page.locator('[data-product-purchase-hero] [data-product-add]');
+                await add.click();
+                const purchase = purchaseDialog(page);
+                await purchase.getByRole('heading', { name: 'Thêm vào giỏ hàng' }).waitFor();
+                await purchase.getByRole('button', { name: 'Tăng số lượng' }).click();
+                await purchase.getByRole('button', { name: 'Đóng hộp thoại mua hàng' }).click();
+                await purchase.waitFor({ state: 'hidden' });
+                assert(await add.evaluate(el => document.activeElement === el));
+                assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('coffee-shop-cart-v1'))), []);
+                await add.click();
+                const quantity = purchase.getByRole('spinbutton', { name: 'Số lượng' });
+                assert.equal(await quantity.inputValue(), '1');
+                await quantity.fill('2');
+                assert.match(await purchase.innerText(), /238\.000 ₫/);
+                await capture(page, `${label}-purchase-dialog`);
+                await confirmAdd(page);
+                const notice = page.getByRole('region', { name: 'Thông báo' });
+                await notice.getByRole('status').filter({ hasText: 'Đã thêm 2 gói vào giỏ.' }).waitFor();
+                const toastBounds = await notice.locator('[data-tone="success"]').boundingBox();
+                assert(toastBounds && toastBounds.x >= 0 && toastBounds.x + toastBounds.width <= viewport.width);
+                if (label !== 'desktop') assert(toastBounds.y + toastBounds.height < (await add.boundingBox()).y);
+                assert.doesNotMatch(await page.locator('[data-product-purchase-hero]').innerText(), /Đã thêm/);
+                await capture(page, `${label}-purchase-toast`);
+                await notice.getByRole('button', { name: 'Xem giỏ hàng' }).click();
                 await drawer.getByRole('link', { name: 'Tiến hành thanh toán' }).click();
-                await page.waitForURL('**/thanh-toan/'); await ready(page); await closed();
-                await page.locator('main [data-cart-items]').waitFor();
-                assert.equal(await page.locator('main [data-cart-item]').count(), 1);
+                await page.waitForURL(url => url.pathname === '/thanh-toan/'); await ready(page); await closed();
                 const form = page.locator('main form');
+                await form.getByRole('heading', { name: 'Đơn hàng của bạn' }).waitFor();
+                await form.locator('#checkout-information-city option').nth(1).waitFor({ state: 'attached' });
+                await form.getByRole('button', { name: 'Nhập địa chỉ bằng tay' }).click();
                 for (const [name, value] of Object.entries({ name: 'Khách thử nghiệm', phone: '0912345678', city: 'Hồ Chí Minh', ward: 'Phường thử nghiệm', address: '123 Đường thử nghiệm' })) await form.locator(`[name="${name}"]`).fill(value);
                 await capture(page, `${label}-checkout`);
                 const submit = form.getByRole('button', { name: /Đặt hàng COD/ });
+                await submit.click(); await page.getByRole('alert').filter({ hasText: 'QA: gửi đơn quá nhanh' }).waitFor();
                 await submit.click(); await page.getByRole('alert').filter({ hasText: 'QA: thử gửi lại đơn' }).waitFor();
-                await submit.click(); await page.getByText('Đơn hàng CF-QA-ONLY', { exact: true }).waitFor();
-                assert.equal(attempts.length, 2); assert.equal(attempts[0].checkoutId, attempts[1].checkoutId);
+                await submit.click(); await page.getByText('Đơn hàng QA-ONLY', { exact: true }).waitFor();
+                assert.equal(attempts.length, 3);
+                assert.deepEqual(attempts[0].items, [{ slug: 'trung-toan-coffee-robusta', variationId: 424, quantity: 2 }]);
+                assert.deepEqual(attempts, [attempts[0], attempts[0], attempts[0]]);
                 assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('coffee-shop-cart-v1'))), []);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
                 assert.deepEqual(errors, []);
                 await context.close(); return { entry, bounds, attempts, errors, actualOrderCreated: false };
             });
         }
+        await record('buy now: quantity and reduced motion', async () => {
+            const context = await makeContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+            try {
+                const page = await context.newPage();
+                await page.goto(base + mainProduct); await ready(page);
+                const buy = page.locator('[data-product-purchase-hero]').getByRole('button', { name: /Mua ngay/ });
+                await buy.click();
+                const dialog = purchaseDialog(page);
+                await dialog.getByRole('heading', { name: 'Mua ngay' }).waitFor();
+                assert.equal(await dialog.evaluate(element => getComputedStyle(element).animationName), 'none');
+                await page.keyboard.press('Escape');
+                await dialog.waitFor({ state: 'hidden' });
+                assert(await buy.evaluate(element => document.activeElement === element));
+                await buy.click();
+                await dialog.getByRole('button', { name: 'Tăng số lượng' }).click();
+                await dialog.getByRole('button', { name: 'Tiến hành thanh toán' }).click();
+                await page.waitForURL(url => url.pathname === '/thanh-toan/' && url.searchParams.get('item') === 'trung-toan-coffee-robusta~424:2');
+                assert.equal(await page.getByRole('region', { name: 'Thông báo' }).getByRole('status').textContent(), '');
+                return { quantity: 2 };
+            } finally {
+                await context.close();
+            }
+        });
         await record('reduced motion: cart has no horizontal slide', async () => {
             const context = await makeContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
             const page = await context.newPage(); await page.goto(base + '/'); await ready(page);
@@ -408,12 +711,14 @@ try {
             const feedbackGeometry = () => page.evaluate(() => ({ sectionHeight: document.querySelector('[data-header-hero]').getBoundingClientRect().height, statusHeight: document.querySelector('[data-product-purchase-bar] [role=status], [data-header-hero] [role=status]')?.getBoundingClientRect().height, documentHeight: document.documentElement.scrollHeight }));
             const beforeFeedback = await feedbackGeometry();
             await add.click();
+            await confirmAdd(page);
             await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 1 sản phẩm');
             const first = await page.getByRole('status').allTextContents();
             const afterFeedback = await feedbackGeometry();
             if (phase !== 'baseline') assert(first.some(text => /Đã thêm 1\b/.test(text)), 'Status must confirm actual added quantity');
             if (phase !== 'baseline') assert.equal(afterFeedback.sectionHeight, beforeFeedback.sectionHeight, 'Add feedback must not resize product hero');
             await add.click();
+            await confirmAdd(page);
             await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 2 sản phẩm');
             const cart = await page.evaluate(() => JSON.parse(localStorage.getItem('coffee-shop-cart-v1')));
             assert.equal(cart[0].quantity, 2);
@@ -488,9 +793,11 @@ try {
     });
     await record('cart: MAX99 không báo thêm thành công khi không tăng', async () => {
         const context = await makeContext({ viewport: { width: 390, height: 844 } });
-        await context.addInitScript(() => localStorage.setItem('coffee-shop-cart-v1', JSON.stringify([{ slug: 'trung-toan-coffee-robusta', quantity: 99 }])));
+        await context.addInitScript(() => localStorage.setItem('coffee-shop-cart-v1', JSON.stringify([{ slug: 'trung-toan-coffee-robusta', variationId: 424, quantity: 99 }])));
         const page = await context.newPage(); await page.goto(base + mainProduct); await ready(page);
         await page.getByRole('button', { name: /Thêm vào giỏ hàng/ }).first().click();
+        await purchaseDialog(page).getByRole('alert').filter({ hasText: 'đã có 99 gói' }).waitFor();
+        assert(await purchaseDialog(page).getByRole('button', { name: 'Thêm vào giỏ hàng' }).isDisabled());
         const state = await page.evaluate(() => ({ cart: JSON.parse(localStorage.getItem('coffee-shop-cart-v1')), statuses: [...document.querySelectorAll('[role=status]')].map(e => e.textContent) }));
         assert.equal(state.cart[0].quantity, 99);
         if (phase !== 'baseline') assert(!state.statuses.some(text => text?.includes('Đã thêm')), 'Unchanged MAX cart must not announce add success');
@@ -501,6 +808,7 @@ try {
         await context.addInitScript(() => { Storage.prototype.getItem = () => { throw new DOMException('QA blocked', 'SecurityError'); }; Storage.prototype.setItem = () => { throw new DOMException('QA blocked', 'SecurityError'); }; });
         const page = await context.newPage(); await page.goto(base + mainProduct); await ready(page);
         await page.getByRole('button', { name: /Thêm vào giỏ hàng/ }).first().click();
+        await confirmAdd(page);
         await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 1 sản phẩm');
         const status = await page.getByRole('status').allTextContents();
         await context.close(); return { status, sessionMemoryCart: true };
@@ -584,4 +892,5 @@ try {
     await browser.close(); await new Promise(resolve => server.close(resolve));
     await fs.writeFile(path.join(evidence, 'results.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify({ phase, passed: report.scenarios.filter(s => s.passed).length, failed: report.scenarios.filter(s => !s.passed).length, evidence }));
+    if ((phase.startsWith('typography-') || phase.startsWith('home-dom-') || phase.endsWith('cart-drawer') || phase === 'checkout-addresses') && report.scenarios.some(scenario => !scenario.passed)) process.exitCode = 1;
 }

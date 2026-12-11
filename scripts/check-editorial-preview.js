@@ -4,7 +4,7 @@ const fs = require("node:fs");
 // Self-contained so the collector can also run through the browser's read-only evaluate API.
 function collectEditorialSnapshot(options = {}) {
     const story = document.querySelector("[data-story-page]");
-    const cards = story ? [...story.querySelectorAll("[data-story-card]")] : [];
+    const chapters = story ? [...story.querySelectorAll('section[aria-labelledby^="story-"]')] : [];
     const masks = [...document.querySelectorAll("[data-reveal-mask]")];
     const words = [...document.querySelectorAll("[data-reveal-word]")];
     const parts = [...document.querySelectorAll("[data-reveal-line], [data-reveal-word]")];
@@ -51,9 +51,8 @@ function collectEditorialSnapshot(options = {}) {
         story: story
             ? {
                   h1Count: story.querySelectorAll("h1").length,
-                  stage: getComputedStyle(story).backgroundColor,
-                  spacerColors: [...story.querySelectorAll(".pin-spacer")].map((element) => getComputedStyle(element).backgroundColor),
-                  cardOverflow: cards.map((element) => element.scrollHeight - element.clientHeight),
+                  chapterPositions: chapters.map((element) => getComputedStyle(element).position),
+                  chapterOverflow: chapters.map((element) => element.scrollHeight - element.clientHeight),
                   bodyFontSizes: [...story.querySelectorAll("section p:not([class])")].map((element) => Number(getComputedStyle(element).fontSize.replace("px", ""))),
                   introWidth: story.querySelector("[data-story-intro]").getBoundingClientRect().width,
               }
@@ -97,18 +96,15 @@ if (require.main === module) {
         if (result.story) {
             assert.equal(result.story.h1Count, 1, `${label}: heading hierarchy`);
             assert(
-                result.story.cardOverflow.every((value) => value <= 1),
-                `${label}: card clips content`,
+                result.story.chapterOverflow.every((value) => value <= 1),
+                `${label}: chapter clips content`,
             );
             assert(
                 result.story.bodyFontSizes.every((value) => value >= 15),
                 `${label}: body text too small`,
             );
-            assert(
-                result.story.spacerColors.every((color) => color === result.story.stage),
-                `${label}: spacer background mismatch`,
-            );
-            if (result.width <= 1000 || result.height < 700 || result.reducedMotion) assert.equal(result.story.spacerColors.length, 0, `${label}: compact/reduced layout must flow naturally`);
+            assert.equal(result.story.chapterPositions.length, 6, `${label}: missing story chapters`);
+            assert(result.story.chapterPositions.every((position) => position === "static"), `${label}: story chapters must stay in normal flow`);
             if (result.width <= 1000) assert(result.story.introWidth > result.width * 0.7, `${label}: intro trapped in a desktop grid column`);
         }
     }

@@ -36,21 +36,14 @@ export function CoffeeBagExperience(): ReactElement {
             </div>
 
             <div className={styles.copySurface}>
-                <div className={`${styles.copy} min-w-0 text-center`}>
-                    <EditorialReveal>
-                        <div>
-                            <h2 id="product-title" data-reveal="words" className="text-xl font-semibold leading-tight sm:text-2xl">
-                                {content.bag_h2_1}
-                            </h2>
-                            <p data-reveal="lines" className="mt-6 text-base leading-7 text-foreground/70">
-                                {content.bag_p_1}
-                            </p>
-                        </div>
-                    </EditorialReveal>
-                    {/* <RevealLink href="/san-pham/" className="mt-8">
-                        {content.bag_reveallink_1}
-                    </RevealLink> */}
-                </div>
+                <EditorialReveal as="header" className={styles.copy}>
+                    <h2 id="product-title" data-reveal="words" className="text-xl font-semibold leading-tight sm:text-2xl">
+                        {content.bag_h2_1}
+                    </h2>
+                    <p data-reveal="lines" className="body-copy mt-6 text-foreground/70">
+                        {content.bag_p_1}
+                    </p>
+                </EditorialReveal>
             </div>
         </div>
     );

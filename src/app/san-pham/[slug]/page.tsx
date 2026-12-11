@@ -1,12 +1,19 @@
 import { productsImages as images } from "@/data/page-images";
+import { faqContent, homeContent, productsContent as content, siteContent, storyContent } from "@/data/page-content";
 import type { Metadata } from "next";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
+import { SkeletonHtml } from "@/components/ui/SkeletonHtml";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FaqItem } from "@/app/faq/FaqContent";
 
+import { withFreeShippingAmount } from "@/lib/commerce";
 import { createMetadata } from "@/lib/metadata";
-import { getProduct, products } from "@/data/products";
-import { EditorialReveal, RevealLine, RevealLink } from "@/components/ui/EditorialReveal";
+import { getProduct, productDescriptions, products } from "@/data/products";
+import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { ProductPurchase } from "@/components/commerce/ProductPurchase";
+import { FeaturedProducts } from "@/components/sections/home-page/FeaturedProductsSection";
+import styles from "./page.module.css";
 
 type ProductPageProps = {
     params: Promise<{ slug: string }>;
@@ -44,84 +51,90 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ["Giống", product.varieties],
         ["Độ cao", product.altitude],
         ["Mức rang", product.roast],
+        ["Khối lượng", product.variations?.map(option => option.sizeLabel).join(", ") ?? product.sizeLabel],
     ];
 
-    const productDetails = (
-        <section data-product-specs aria-labelledby="product-details-title" className="min-w-0 bg-background/90 p-5">
-            <h2 id="product-details-title" className="mb-3 font-cormorant text-3xl font-semibold">Về sản phẩm</h2>
-            <EditorialReveal>
-                <dl className="border-t border-transparent">
-                    {details.map(([label, value], index) => (
-                        <div key={label} data-reveal-step={index} className="relative grid grid-cols-[minmax(4.25rem,0.7fr)_minmax(0,1.3fr)] gap-3 border-b border-transparent py-4 text-sm">
-                            {index === 0 && <RevealLine className="text-foreground/35" />}
-                            <RevealLine side="bottom" className="text-foreground/25" />
-                            <dt data-reveal="lines" className="uppercase text-foreground/70">
-                                {label}
-                            </dt>
-                            <dd data-reveal="lines" className="text-right font-medium">
-                                {value}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            </EditorialReveal>
+    const purchasePolicies = (
+        <ul data-product-policies className={styles.purchasePolicies} role="list">
+            <li>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2.5 16V6.5h13V16m0-6h3.7l2.3 3v3h-2m-4 0h-6m-4 0h-3" />
+                    <circle cx="7.5" cy="16" r="2" />
+                    <circle cx="17.5" cy="16" r="2" />
+                </svg>
+                <div>
+                    <p>{faqContent.faq_title_4}</p>
+                    <p>{withFreeShippingAmount(homeContent.home_benefit_2_description)}</p>
+                </div>
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m12 3.5 7.5 4.25v8.5L12 20.5l-7.5-4.25v-8.5L12 3.5Zm-7.5 4.25L12 12m0 8.5V12m0 0 7.5-4.25M8.25 5.6l7.5 4.25" />
+                </svg>
+                <div>
+                    <p>{homeContent.home_benefit_3_title}</p>
+                    <p>{homeContent.home_benefit_3_description}</p>
+                </div>
+            </li>
+        </ul>
+    );
 
-            <div className="mt-5 grid grid-cols-2 gap-3">
-                <div className="flex min-h-32 flex-col justify-between gap-3 bg-foreground/5 p-3">
-                    <strong className="font-cormorant text-2xl">Nông hộ Lâm Đồng</strong>
-                    <span className="text-sm">Đồng hành sản xuất</span>
+    const productDetails = (
+        <div className={styles.information}>
+            <dl data-product-specs className={styles.specifications}>
+                {details.map(([label, value]) => (
+                    <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                    </div>
+                ))}
+            </dl>
+            <section data-product-information className={styles.detailSection} aria-labelledby="product-information-title">
+                <h2 id="product-information-title" className={styles.heading}>Thông tin</h2>
+                <div data-product-description>
+                    <SkeletonHtml html={productDescriptions[product.slug]} className={styles.description} />
                 </div>
-                <div className="flex min-h-32 flex-col justify-between gap-3 bg-foreground/5 p-3">
-                    <strong className="font-cormorant text-2xl">Thu hoạch chọn lọc</strong>
-                    <span className="text-sm">Ưu tiên trái chín</span>
+                <div data-product-accordion className={styles.accordion}>
+                    <FaqItem id="product-storage" question={faqContent.faq_title_3} answer={faqContent.faq_question_answer_18} />
+                    <FaqItem id="product-delivery" question={faqContent.faq_title_4} answer={
+                        <>
+                            <p>{withFreeShippingAmount(faqContent.faq_question_answer_26)}</p>
+                            <p>{homeContent.home_benefit_3_description}</p>
+                        </>
+                    } />
+                    <FaqItem id="product-returns" question={content.products_returns_title} answer={
+                        <p>
+                            {faqContent.faq_question_answer_30}
+                            <br />
+                            <Link href="/lien-he/" className="mt-2 inline-block underline underline-offset-4">{siteContent.site_nav_contact}</Link>
+                        </p>
+                    } />
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
     );
 
     return (
         <article className="bg-background text-foreground">
-            <ProductPurchase key={product.slug} product={product} details={productDetails} />
+            <ProductPurchase key={product.slug} product={product} details={productDetails} policies={purchasePolicies} galleryTitle={content.products_gallery_title} />
 
-            {!!product.gallery?.length && (
-                <section className="px-page pb-16" aria-labelledby="product-gallery-title">
-                    <h2 id="product-gallery-title" className="mb-5 font-cormorant text-3xl">Ảnh sản phẩm</h2>
-                    <ul className="grid grid-cols-2 gap-4 md:grid-cols-3" role="list">
-                        {product.gallery.map(({ src, alt }) => (
-                            <li key={src} className="relative aspect-square">
-                                <Image src={src} alt={alt} fill sizes="(min-width: 768px) 30vw, 45vw" className="object-contain" />
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-
-            {/*
-            <section className="px-page py-20 md:py-32" aria-labelledby="product-details-title">
-                <div className="grid gap-14 md:grid-cols-2 md:gap-20">
-                    <EditorialReveal>
-                        <h2 data-reveal="words" id="product-details-title" className="font-cormorant text-[clamp(3.5rem,7vw,7rem)] font-semibold leading-none tracking-[-0.05em]">
-                            Về sản phẩm
-                        </h2>
-                    </EditorialReveal>
-
-                    {productDetails}
-                </div>
+            <section className="px-page pb-section" aria-labelledby="product-related-title">
+                <h2 id="product-related-title" className={`${styles.heading} ${styles.relatedHeading}`}>{content.products_h2_2} {content.products_h2_3}</h2>
+                <FeaturedProducts limit={4} align="start" />
             </section>
-            */}
 
             <section className="overflow-hidden px-page py-20 md:py-32" style={{ backgroundColor: product.accent }} aria-labelledby="product-story-title">
                 <div>
                     <EditorialReveal>
                         <div className="ml-auto max-w-2xl">
-                            <h2 data-reveal="words" id="product-story-title" className="font-cormorant text-[clamp(4rem,8vw,8rem)] font-semibold leading-none tracking-[-0.055em]">
-                                Cao nguyên
+                            <h2 data-reveal="words" id="product-story-title" className="text-[clamp(4rem,8vw,8rem)] font-semibold leading-none tracking-[-0.055em]">
+                                {content.products_origin_title}
                             </h2>
-                            <p data-reveal="lines" className="mt-8 max-w-xl text-base font-medium leading-relaxed md:text-lg">
-                                {product.story}
+                            <p data-reveal="lines" className="body-copy mt-10">
+                                {storyContent.story_p_1}
                             </p>
                             <RevealLink href="/cau-chuyen/" variant="border" className="mt-8 text-sm font-semibold uppercase">
-                                Đọc câu chuyện
+                                {content.products_story_cta}
                             </RevealLink>
                         </div>
                     </EditorialReveal>
@@ -129,11 +142,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
                     <div className="mt-20 grid gap-6 md:grid-cols-2">
                         <figure>
                             <Image src={images.products_image_sun_dried_coffee_cherries} alt="Cà phê được phơi sau thu hoạch" width={1600} height={900} className="aspect-[4/3] w-full object-cover" />
-                            <figcaption className="mt-2 text-xs">Mùa thu hoạch tại cao nguyên Việt Nam</figcaption>
+                            {content.products_drying_caption && <figcaption className="mt-2 text-xs">{content.products_drying_caption}</figcaption>}
                         </figure>
                         <figure className="md:mt-24">
                             <Image src={images.products_image_coffee_cherry_harvest} alt="Thu hái cà phê chín" width={1600} height={900} className="aspect-[4/3] w-full object-cover" />
-                            <figcaption className="mt-2 text-xs">Những trái cà phê được hái chọn lọc</figcaption>
+                            {content.products_harvest_caption && <figcaption className="mt-2 text-xs">{content.products_harvest_caption}</figcaption>}
                         </figure>
                     </div>
                 </div>

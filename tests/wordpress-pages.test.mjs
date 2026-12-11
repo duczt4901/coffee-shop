@@ -27,11 +27,20 @@ test("page copy and Yoast change only on sync; invalid CMS data preserves the co
     const options = { root, baseUrl: "https://cms.example/wp-json/", fetch: send, env: {} };
     try {
         pages[pageFields.products.id].acf.products_h1_1 = '<script>UNSAFE()</script>Hương vị &amp; Vườn';
+        delete pages[pageFields.products.id].acf.products_returns_title;
+        pages[pageFields.products.id].acf.products_details_title = "Tiêu đề thông số đã bỏ";
+        pages[pageFields.products.id].acf.products_info_title = "Tiêu đề mô tả đã bỏ";
+        pages[pageFields.products.id].acf.products_title_1 = "Field cũ của hành trình đã bỏ";
+        pages[pageFields.contact.id].acf.contact_email_1 = "contact@legacy.example";
+        pages[pageFields.contact.id].acf.contact_address_1 = "Địa chỉ nguồn cũ";
         await generatePages(options);
         const file = new URL("src/data/page-content.ts", root);
         const first = await readFile(file, "utf8");
-        assert.match(first, /siteSettingsConfigured = false/);
-        assert.match(first, /home_benefits_label/);
+        assert.match(first, /"site_email": "contact@legacy\.example"/);
+        assert.match(first, /"site_address_1": "Địa chỉ nguồn cũ"/);
+        assert.match(first, /"products_returns_title": "Đổi trả và hỗ trợ"/);
+        assert.match(first, /home_benefits_details/);
+        assert.doesNotMatch(first, /home_benefits_label|about_eyebrow_4|products_title_1|products_details_title|products_info_title|contact_email_1|contact_address_1/);
         assert.match(first, /Hương vị & Vườn/);
         assert.doesNotMatch(first, /UNSAFE|cms\.example|noindex/);
         assert.equal(hits.length, 6);

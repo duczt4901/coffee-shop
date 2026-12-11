@@ -4,7 +4,7 @@
 
 - Cụm chữ hero trang chủ căn giữa vùng dưới header và cuộn bình thường. Chỉ lớp nền dùng `--hero-parallax`, dịch xuống 50% quãng cuộn trên cả desktop và mobile. Reduce Motion giữ bố cục tĩnh.
 - Menu có JavaScript được đặt ngoài `<details>` để trạng thái đóng luôn được layout, transition transform 400 ms hoạt động từ lần mở đầu và đảo chiều được. Không dùng đồng thời keyframe mở với transition đóng. Không có JavaScript vẫn dùng menu native bên trong `<details>`. Giữ khóa cuộn/inert đến hết pha đóng, scrollbar drawer ẩn nhưng vẫn cuộn được.
-- Header nằm trong luồng của Root Layout và bám đầu viewport bằng `sticky`. Chiều cao giữ ổn định khi cuộn, bằng `3.75rem` trên mobile và `4.5–6rem` trên desktop. Màu mặc định là `--background`, viền dưới luôn là `1px solid var(--line)`. Riêng trang chủ, nền video kéo lên phía sau header và header trong suốt khi đáy hero còn nằm dưới đáy header. `SiteMenu` có drawer và nút đóng riêng. Hero dùng `BrandIntro` gồm mặt trời, tên và slogan.
+- Header nằm trong luồng của Root Layout và bám đầu viewport bằng `sticky`. Header trượt ẩn khi cuộn xuống từ mốc 80% chiều cao viewport ổn định và trượt hiện lại khi cuộn lên. Chiều cao giữ ổn định khi cuộn, bằng `3.75rem` trên mobile và `4.5–6rem` trên desktop. Màu mặc định là `--background`, viền dưới luôn là `1px solid var(--line)`. Riêng trang chủ, nền video kéo lên phía sau header và header trong suốt khi đáy hero còn nằm dưới đáy header. `SiteMenu` có drawer và nút đóng riêng. Hero dùng `BrandIntro` gồm mặt trời, tên và slogan.
 - Lâm Đồng luôn có track ngang và chiều cao section ổn định ngay từ HTML/CSS. Timeline khởi tạo theo vị trí cuộn hiện tại, độc lập tải SVG; lỗi SVG chỉ ẩn bản đồ. Pin dùng sticky trên desktop, fixed trong phạm vi section trên mobile; trước/sau trả về absolute. Geometry được cache theo kích thước container, mỗi update chỉ đọc bounds section một lần rồi cập nhật ảnh/caption/bản đồ từ chung tiến độ. SVG ẩn sau intro và hiện lại khi cuộn ngược. Khi giảm chuyển động, vẫn đi ngang nhưng bỏ zoom bản đồ và parallax ảnh. Nếu không có enhancement, ảnh vẫn cuộn ngang tự nhiên; noscript bỏ quãng cuộn animation thừa.
 
 - Section nội dung tự tăng chiều cao theo chữ và các phần tử con. Dùng `--section-space` / `--section-space-large` (hoặc `py-section` / `py-section-large`) để tạo nhịp nghỉ, không đặt chiều cao tối thiểu theo màn hình cho từng heading/quote.
@@ -20,10 +20,13 @@
 
 ## Những nơi giữ viewport height có chủ đích
 
-- Hero mở đầu, hero giới thiệu và các card câu chuyện trên desktop dùng `--content-viewport-height`, tính từ viewport `svh` trừ chiều cao header.
+- `--stable-viewport-height` dùng `100svh` cho mốc cuộn. `--hero-viewport-height` trừ chiều cao header nằm trong luồng đầu trang để hero mở đầu vẫn vừa màn hình. `--content-viewport-height` chỉ trừ `--visible-header-height`, giảm khoản trừ về 0 khi header trượt ẩn. Các chặng Câu chuyện cuộn theo luồng và cao theo nội dung.
+
+- Quy trình hợp tác trên `/cung-cap/` dùng `100vh` làm chiều cao tối thiểu và giữ nguyên mốc này khi header ẩn hoặc hiện. Khoảng trống theo chiều dọc phân bố quanh tiêu đề và các bước, với khoảng cách tối thiểu lớn hơn trên desktop.
 - Sân khấu bản đồ/slideshow dùng `100lvh` để phủ cả vùng màn hình khi thanh trình duyệt thu lại; quãng intro/story vẫn tính bằng `svh`. Tổng chiều cao section chứa thêm đúng chiều cao sân khấu, và tiến độ ngang trừ chiều cao thực của slideshow. Chỉ vị trí chú thích theo `dvh` và safe area; không cho thanh trình duyệt thay đổi quãng cuộn. Cắt tràn ngang ở `html`, tránh lớp cắt bao ngoài sticky; sân khấu có lớp compositing riêng.
-- Ảnh chính trong `ProcessGallerySection` bám bên dưới header từ 48rem. Chiều cao bằng `--content-viewport-height` trừ hai gutter ảnh. Dưới breakpoint đó, ảnh cuộn tự nhiên với tỷ lệ 4:5.
+- Từ 48rem, ảnh chính trong `ProcessGallerySection` bám dưới phần header đang hiện và cao bằng `--content-viewport-height` trừ hai gutter. Khung gallery dành sẵn chiều cao tối đa để các section phía dưới giữ vị trí khi header trượt. Dưới breakpoint đó, ảnh cuộn tự nhiên với tỷ lệ 4:5. Ảnh sản phẩm, điều hướng FAQ, tóm tắt đơn hàng và khoảng cuộn tới anchor cũng dùng `--visible-header-height` làm khoảng cách với mép trên.
 - Chữ mở đầu của trải nghiệm 3D nằm giữa sân khấu, chữ kết ở phía dưới. Hai pha dùng cùng tiến độ với camera, có khoảng nghỉ giữa lúc chữ đầu rời đi và chữ sau xuất hiện. Khi giảm chuyển động, nội dung trở về luồng tự nhiên và model đứng yên.
+- Cảnh ba túi đang dùng ảnh và các lớp hạt. Ảnh vào sớm hơn trên desktop và muộn hơn 20% khoảng trống trên mobile. Cả hai trở về đáy sân khấu khi cuộn tới lớp chuyển sắc dưới đoạn chữ. Chiều cao sân khấu và mốc reveal chữ giữ nguyên.
 - Overlay điều hướng/chuyển trang nằm ngoài luồng nội dung và phủ bằng `position: fixed; inset: 0`. Thanh mua hàng có thể bám vùng nhìn thấy hiện tại; nó không quyết định chiều cao các section.
 
 ## JavaScript và resize

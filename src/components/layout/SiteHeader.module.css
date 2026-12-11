@@ -5,8 +5,8 @@
     z-index: 50;
     color: var(--foreground);
     background: var(--background);
-    border-block-end: 1px solid var(--line);
     pointer-events: none;
+    translate: var(--site-header-translate, none);
     transition: background-color 300ms;
 }
 .header::before {
@@ -30,8 +30,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-block-size: calc(var(--site-header-height) - 1px);
+    min-block-size: var(--site-header-height);
     padding-inline: clamp(1.25rem, 3.333vw, 4rem);
+    border-block-end: 1px solid var(--line);
 }
 .left,
 .actions {
@@ -123,6 +124,9 @@
     }
 }
 @media (prefers-reduced-motion: no-preference) {
+    .header {
+        transition: background-color 300ms, translate var(--header-slide);
+    }
     .hamburger i {
         transition: transform 400ms cubic-bezier(0.6, 0, 0.2, 1);
     }

@@ -5,17 +5,20 @@
   "compatibility_date": "2026-08-21",
   "assets": {
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/thanh-toan", "/thanh-toan/*", "/gio-hang", "/gio-hang/*"],
+    "run_worker_first": ["/api/*", "/data/vietnam-addresses.json", "/thanh-toan", "/thanh-toan/*", "/gio-hang", "/gio-hang/*"],
     "directory": "./out",
     "not_found_handling": "404-page",
     "html_handling": "force-trailing-slash"
   },
-//  "d1_databases": [{
-//    "binding": "DB",
-//    "database_name": "coffee-shop-orders",
-//    "database_id": "00000000-0000-0000-0000-000000000000",
-//    "migrations_dir": "migrations"
-//  }],
-  "vars": { "ORDER_NOTIFICATION_TO": "ngvd4901@gmail.com" },
-  "triggers": { "crons": ["*/5 * * * *"] }
+  "kv_namespaces": [{ "binding": "ADDRESS_CATALOG" }],
+  "triggers": { "crons": ["17 21 * * *"] },
+  "ratelimits": [{
+    "name": "ORDER_RATE_LIMITER",
+    "namespace_id": "73011",
+    "simple": { "limit": 20, "period": 60 }
+  }],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false }
+  }
 }

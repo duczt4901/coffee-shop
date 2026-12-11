@@ -18,7 +18,7 @@ export function SkeletonImage({ alt, className, onLoad, onError, placeholder, bl
         <Image
             data-image-reveal-skip={src?.startsWith("/images/products/") || undefined}
             {...props}
-            alt={src && alt ? pageImageAlt[src] ?? alt : alt}
+            alt={src && alt ? pageImageAlt[src] || alt : alt}
             placeholder={placeholder ?? (preview ? "blur" : "empty")}
             blurDataURL={preview}
             className={cn(className, !finished && !preview && "motion-safe:animate-pulse", (!finished || settled?.failed) && "bg-foreground/10")}

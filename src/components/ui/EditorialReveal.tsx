@@ -2,7 +2,7 @@
 
 import { getSmoothScroll } from "@/lib/smooth-scroll";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { enhanceWhenVisible } from "@/lib/enhance-when-visible";
@@ -10,23 +10,30 @@ import styles from "./EditorialReveal.module.css";
 import { Button } from "./Button";
 import { LinkMarker } from "./LinkMarker";
 
-export function EditorialReveal({ children, step }: { children: ReactNode; step?: number }) {
-    const scopeRef = useRef<HTMLDivElement>(null);
+type EditorialRevealProps = HTMLAttributes<HTMLElement> & {
+    as?: "div" | "header" | "figure" | "figcaption" | "ul";
+    step?: number;
+};
+
+export function EditorialReveal({ as, className, children, step, ...attributes }: EditorialRevealProps) {
+    const Scope = as ?? "div";
+    const scopeRef = useRef<HTMLElement>(null);
+    const attachScope = useCallback((element: HTMLElement | null) => { scopeRef.current = element; }, []);
     const pathname = usePathname();
 
     useLayoutEffect(() => {
         const scope = scopeRef.current;
         if (!scope) return;
-        // display:contents has no intersection box; observe its first rendered child.
-        const anchor = scope.parentElement?.matches("main") ? scope.parentElement : scope.firstElementChild;
+        // The default display:contents wrapper has no intersection box.
+        const anchor = as ? scope : scope.parentElement?.matches("main") ? scope.parentElement : scope.firstElementChild;
         if (!anchor) return;
         return enhanceWhenVisible(anchor, () => import("./editorial-reveal-runtime").then(module => () => module.setupEditorialReveal(scope)));
-    }, [pathname]);
+    }, [as, pathname]);
 
     return (
-        <div ref={scopeRef} className={styles.scope} data-editorial-reveal data-reveal-step={step}>
+        <Scope {...attributes} ref={attachScope} className={[styles.scope, !as && styles.unboxed, className].filter(Boolean).join(" ")} data-editorial-reveal data-reveal-step={step}>
             {children}
-        </div>
+        </Scope>
     );
 }
 

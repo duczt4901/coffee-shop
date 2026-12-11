@@ -1,3 +1,5 @@
+@reference "../../styles/globals.css";
+
 .page {
     padding: clamp(3rem, 5vw, 5rem) 0 3rem;
     background: var(--background);
@@ -24,6 +26,8 @@
 .contactGroup p {
     margin: 0;
 }
+
+.intro { @apply body-copy; }
 
 .contactGroup {
     margin-top: 3rem;

@@ -13,6 +13,7 @@ import SmoothScroll from "@/providers/SmoothScroll";
 import "lenis/dist/lenis.css";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { CartDrawer } from "@/components/commerce/CartDrawer";
+import { ToastProvider } from "@/components/ui/Toast";
 
 export const metadata: Metadata = {
     metadataBase: new URL(database.site.url),
@@ -50,17 +51,19 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
                 {/* Stable CSS viewport shared by the existing scroll effects. */}
                 <div data-scroll-viewport aria-hidden="true" className="pointer-events-none invisible fixed top-0 left-0 w-0" />
                 <noscript><style>{'[data-site-header][data-over-hero="true"]{position:relative}'}</style></noscript>
-                <SmoothScroll>
-                    <TransitionProvider>
-                        <div data-site-content suppressHydrationWarning>
-                            <SiteHeader />
-                            <main id="main-content"><EditorialReveal>{children}</EditorialReveal></main>
-                            <SiteFooter />
-                            <PageScrollbar />
-                        </div>
-                        <CartDrawer />
-                    </TransitionProvider>
-                </SmoothScroll>
+                <ToastProvider>
+                    <SmoothScroll>
+                        <TransitionProvider>
+                            <div data-site-content suppressHydrationWarning>
+                                <SiteHeader />
+                                <main id="main-content"><EditorialReveal>{children}</EditorialReveal></main>
+                                <SiteFooter />
+                                <PageScrollbar />
+                            </div>
+                            <CartDrawer />
+                        </TransitionProvider>
+                    </SmoothScroll>
+                </ToastProvider>
                 <script src="/scripts/page-reveal.js" defer fetchPriority="high" />
             </body>
         </html>

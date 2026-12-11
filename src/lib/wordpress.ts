@@ -45,25 +45,29 @@ const mediaSchema = z.object({
     description: rendered.optional(),
     media_details: z.object({ width: z.number().optional(), height: z.number().optional() }).optional(),
 });
-const wooProductSchema = z.object({
+const wooPrices = z.object({
+    price: z.string().regex(/^\d+$/),
+    currency_code: z.literal("VND"),
+    currency_minor_unit: z.literal(0),
+});
+const wooAvailability = z.object({ is_in_stock: z.boolean(), is_purchasable: z.boolean(), is_password_protected: z.literal(false) });
+const wooProductSchema = wooAvailability.extend({
     id,
     slug,
-    type: z.literal("simple"),
+    type: z.enum(["simple", "variable"]),
     name: z.string(),
     short_description: z.string(),
     description: z.string(),
-    prices: z.object({
-        price: z.string().regex(/^\d+$/),
-        currency_code: z.literal("VND"),
-        currency_minor_unit: z.literal(0),
-    }),
+    prices: wooPrices,
     images: z.array(z.object({ src: z.url(), alt: z.string().optional() })).min(1),
     categories: z.array(z.object({ name: z.string() })).min(1),
-    attributes: z.array(z.object({ name: z.string(), terms: z.array(z.object({ name: z.string() })) })),
-    is_in_stock: z.boolean(),
-    is_purchasable: z.boolean(),
-    is_password_protected: z.literal(false),
+    attributes: z.array(z.object({
+        name: z.string(),
+        terms: z.array(z.object({ name: z.string(), slug: z.string().optional(), default: z.boolean().optional() })),
+    })),
+    variations: z.array(z.object({ id, attributes: z.array(z.object({ name: z.string(), value: z.string().nullable() })) })).default([]),
 });
+const wooVariationSchema = wooAvailability.extend({ id, parent: id, type: z.literal("variation"), prices: wooPrices });
 
 export type WordPressPost = z.infer<typeof postSchema>;
 export type WordPressTerm = z.infer<typeof termSchema>;
@@ -179,6 +183,9 @@ export function createWordPressClient(options: { baseUrl?: string; timeoutMs?: n
         },
         getProducts(input: Pagination = {}) {
             return list("wc/store/v1/products", wooProductSchema, { ...pagination(input), orderby: "menu_order", order: "asc", catalog_visibility: "visible" });
+        },
+        getProductVariations(parentId: number, input: Pagination = {}) {
+            return list("wc/store/v1/products", wooVariationSchema, { ...pagination(input), type: "variation", "parent[]": positiveId(parentId) });
         },
         getPosts(input: PostQuery = {}) {
             const query: Record<string, string | number> = { ...pagination(input), status: "publish" };

@@ -56,96 +56,6 @@
         "new_lines": ""
       },
       {
-        "key": "field_coffee_bag_reveallink_1",
-        "label": "RevealLink: Xem sản phẩm",
-        "name": "bag_reveallink_1",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Xem sản phẩm",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_origin_em_1",
-        "label": "em: trong",
-        "name": "origin_em_1",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "trong",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_origin_p_1",
-        "label": "p: đầm",
-        "name": "origin_p_1",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "đầm",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_origin_em_2",
-        "label": "em: gì đẹp bằng",
-        "name": "origin_em_2",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "gì đẹp bằng",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_origin_b_1",
-        "label": "b: sen",
-        "name": "origin_b_1",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "sen",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_origin_em_3",
-        "label": "em: lá xanh",
-        "name": "origin_em_3",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "lá xanh",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_origin_span_1",
-        "label": "span: bông trắng",
-        "name": "origin_span_1",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "bông trắng",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_origin_span_2",
-        "label": "span: lại chen",
-        "name": "origin_span_2",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "lại chen",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_origin_em_4",
-        "label": "em: nhị vàng",
-        "name": "origin_em_4",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "nhị vàng",
-        "maxlength": 10000
-      },
-      {
         "key": "field_coffee_process_p_1",
         "label": "p: Chi chi chành chành",
         "name": "process_p_1",
@@ -350,36 +260,6 @@
         "maxlength": 10000
       },
       {
-        "key": "field_coffee_slides_title_1",
-        "label": "title: Từ VƯỜN",
-        "name": "slides_title_1",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Từ VƯỜN",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_slides_title_2",
-        "label": "title: và THU HÁI",
-        "name": "slides_title_2",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "và THU HÁI",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_slides_title_3",
-        "label": "title: đến PHƠI SẤY",
-        "name": "slides_title_3",
-        "type": "text",
-        "instructions": "Khối này hiện đang tắt trên Trang chủ. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "đến PHƠI SẤY",
-        "maxlength": 10000
-      },
-      {
         "key": "field_coffee_hero_slogan",
         "label": "Hero: khẩu hiệu",
         "name": "hero_slogan",
@@ -387,16 +267,6 @@
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "Chậm một chút, đậm một ngày.",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_home_benefits_label",
-        "label": "Quyền lợi · Tiêu đề thanh",
-        "name": "home_benefits_label",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Quyền lợi khi mua trực tiếp:",
         "maxlength": 10000
       },
       {
@@ -448,7 +318,7 @@
         "type": "text",
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 1,
-        "default_value": "Xem hành trình của hạt",
+        "default_value": "Hành trình của hạt",
         "maxlength": 10000
       },
       {
@@ -668,16 +538,6 @@
     "title": "Coffee-shop · Về chúng tôi",
     "fields": [
       {
-        "key": "field_coffee_about_eyebrow_1",
-        "label": "eyebrow: Là Vườn Coffee · Lâm Hà, Lâm Đồng",
-        "name": "about_eyebrow_1",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Là Vườn Coffee · Lâm Hà, Lâm Đồng",
-        "maxlength": 10000
-      },
-      {
         "key": "field_coffee_about_h1_1",
         "label": "h1: Về với Vườn,",
         "name": "about_h1_1",
@@ -737,38 +597,6 @@
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "Câu chuyện của Vườn",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_about_eyebrow_2",
-        "label": "eyebrow: Là Vườn — một lời nhắc sống chậm",
-        "name": "about_eyebrow_2",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Là Vườn — một lời nhắc sống chậm",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_about_p_2",
-        "label": "p: Một khu vườn cần nắng, cần mưa và cần thời gian. Một tách cà phê ",
-        "name": "about_p_2",
-        "type": "textarea",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Một khu vườn cần nắng, cần mưa và cần thời gian. Một tách cà phê ngon cũng vậy. Với Là Vườn, điều đáng quý nằm trong những việc nhỏ: hiểu hạt cà phê mình chọn, chăm chút cách pha và dành cho nhau một cuộc trò chuyện trọn vẹn.",
-        "maxlength": 10000,
-        "rows": 3,
-        "new_lines": ""
-      },
-      {
-        "key": "field_coffee_about_eyebrow_3",
-        "label": "eyebrow: Từ vùng đất, đến từng tách nhỏ",
-        "name": "about_eyebrow_3",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Từ vùng đất, đến từng tách nhỏ",
         "maxlength": 10000
       },
       {
@@ -836,16 +664,6 @@
         "new_lines": ""
       },
       {
-        "key": "field_coffee_about_eyebrow_4",
-        "label": "eyebrow: Mang một chút Vườn về nhà",
-        "name": "about_eyebrow_4",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Mang một chút Vườn về nhà",
-        "maxlength": 10000
-      },
-      {
         "key": "field_coffee_about_h2_7",
         "label": "h2: Một tách quen,",
         "name": "about_h2_7",
@@ -897,38 +715,6 @@
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "Khám phá cà phê",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_about_h2_9",
-        "label": "h2: Hẹn nhau một tách.",
-        "name": "about_h2_9",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Hẹn nhau một tách.",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_about_p_7",
-        "label": "p: Để Vườn cùng bạn chọn một hương vị phù hợp. Một câu hỏi về cà phê",
-        "name": "about_p_7",
-        "type": "textarea",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Để Vườn cùng bạn chọn một hương vị phù hợp. Một câu hỏi về cà phê, một cách pha mới, hay đơn giản là một lời chào — chúng tôi luôn sẵn lòng lắng nghe.",
-        "maxlength": 10000,
-        "rows": 3,
-        "new_lines": ""
-      },
-      {
-        "key": "field_coffee_about_cta_3",
-        "label": "cta: Trò chuyện cùng Là Vườn",
-        "name": "about_cta_3",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Trò chuyện cùng Là Vườn",
         "maxlength": 10000
       }
     ],
@@ -1012,16 +798,6 @@
         "maxlength": 10000,
         "rows": 3,
         "new_lines": ""
-      },
-      {
-        "key": "field_coffee_story_coordinates_1",
-        "label": "coordinates: 11.9404° N · 108.4583° E",
-        "name": "story_coordinates_1",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "11.9404° N · 108.4583° E",
-        "maxlength": 10000
       },
       {
         "key": "field_coffee_story_eyebrow_2",
@@ -1222,16 +998,6 @@
         "new_lines": ""
       },
       {
-        "key": "field_coffee_story_processlist_1",
-        "label": "processList: Tự nhiên · Ướt · Honey",
-        "name": "story_processlist_1",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Tự nhiên · Ướt · Honey",
-        "maxlength": 10000
-      },
-      {
         "key": "field_coffee_story_eyebrow_5",
         "label": "eyebrow: Chương IV · Đánh thức",
         "name": "story_eyebrow_5",
@@ -1292,16 +1058,6 @@
         "maxlength": 10000,
         "rows": 3,
         "new_lines": ""
-      },
-      {
-        "key": "field_coffee_story_roastnote_1",
-        "label": "roastNote: Nhiệt độ × thời gian × cảm quan",
-        "name": "story_roastnote_1",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Nhiệt độ × thời gian × cảm quan",
-        "maxlength": 10000
       },
       {
         "key": "field_coffee_story_eyebrow_6",
@@ -1376,46 +1132,6 @@
     "title": "Coffee-shop · Sản phẩm",
     "fields": [
       {
-        "key": "field_coffee_products_title_1",
-        "label": "title: Vùng trồng",
-        "name": "products_title_1",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Vùng trồng",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_products_title_2",
-        "label": "title: Thu hái",
-        "name": "products_title_2",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Thu hái",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_products_title_3",
-        "label": "title: Sơ chế",
-        "name": "products_title_3",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Sơ chế",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_products_title_4",
-        "label": "title: Phơi sấy",
-        "name": "products_title_4",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Phơi sấy",
-        "maxlength": 10000
-      },
-      {
         "key": "field_coffee_products_h1_1",
         "label": "h1: Sản phẩm",
         "name": "products_h1_1",
@@ -1433,26 +1149,6 @@
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "Cà phê từ cao nguyên, cho mỗi ngày.",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_products_h2_1",
-        "label": "h2: Hành trình của hạt cà phê",
-        "name": "products_h2_1",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Hành trình của hạt cà phê",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_products_textlink_1",
-        "label": "textLink: Khám phá toàn bộ hành trình",
-        "name": "products_textlink_1",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Khám phá toàn bộ hành trình",
         "maxlength": 10000
       },
       {
@@ -1514,6 +1210,66 @@
         "required": 0,
         "default_value": "Chọn cà phê của bạn",
         "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_gallery_title",
+        "label": "Chi tiết · Tiêu đề bộ ảnh",
+        "name": "products_gallery_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Ảnh sản phẩm",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_returns_title",
+        "label": "Chi tiết · Nhãn hỗ trợ đổi trả",
+        "name": "products_returns_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Đổi trả và hỗ trợ",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_origin_title",
+        "label": "Chi tiết · Tiêu đề câu chuyện",
+        "name": "products_origin_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Cao nguyên",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_story_cta",
+        "label": "Chi tiết · Nút đọc câu chuyện",
+        "name": "products_story_cta",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Đọc câu chuyện",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_drying_caption",
+        "label": "Chi tiết · Chú thích ảnh phơi",
+        "name": "products_drying_caption",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": "Mùa thu hoạch tại cao nguyên Việt Nam",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_harvest_caption",
+        "label": "Chi tiết · Chú thích ảnh thu hái",
+        "name": "products_harvest_caption",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": "Những trái cà phê được hái chọn lọc",
+        "maxlength": 10000
       }
     ],
     "location": [
@@ -1537,22 +1293,13 @@
     "fields": [
       {
         "key": "field_coffee_contact_label_1",
-        "label": "label: Đơn hàng & sản phẩm",
+        "label": "Email liên hệ chung · Nhãn trên trang Liên hệ",
         "name": "contact_label_1",
         "type": "text",
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "Đơn hàng & sản phẩm",
         "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_contact_email_1",
-        "label": "email: lorem@example.com",
-        "name": "contact_email_1",
-        "type": "email",
-        "instructions": "Giá trị chuyển tiếp. Khi trang Thông tin website được kích hoạt, sửa địa chỉ và email chính tại trang đó. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "lorem@example.com"
       },
       {
         "key": "field_coffee_contact_label_2",
@@ -1569,9 +1316,9 @@
         "label": "email: ipsum@example.com",
         "name": "contact_email_2",
         "type": "email",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Email riêng cho đầu mối này. Để trống để ẩn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "ipsum@example.com"
+        "default_value": ""
       },
       {
         "key": "field_coffee_contact_label_3",
@@ -1588,9 +1335,9 @@
         "label": "email: dolor@example.com",
         "name": "contact_email_3",
         "type": "email",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Email riêng cho đầu mối này. Để trống để ẩn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "dolor@example.com"
+        "default_value": ""
       },
       {
         "key": "field_coffee_contact_label_4",
@@ -1607,9 +1354,9 @@
         "label": "email: amet@example.com",
         "name": "contact_email_4",
         "type": "email",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Email riêng cho đầu mối này. Để trống để ẩn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "amet@example.com"
+        "default_value": ""
       },
       {
         "key": "field_coffee_contact_h1_1",
@@ -1626,9 +1373,9 @@
         "label": "intro: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do e",
         "name": "contact_intro_1",
         "type": "textarea",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Để trống nếu không cần đoạn giới thiệu. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
+        "default_value": "",
         "maxlength": 10000,
         "rows": 3,
         "new_lines": ""
@@ -1641,36 +1388,6 @@
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "Địa chỉ",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_contact_address_1",
-        "label": "address: Lorem Ipsum — Dolor Sit Amet",
-        "name": "contact_address_1",
-        "type": "text",
-        "instructions": "Giá trị chuyển tiếp. Khi trang Thông tin website được kích hoạt, sửa địa chỉ và email chính tại trang đó. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Lorem Ipsum — Dolor Sit Amet",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_contact_address_2",
-        "label": "address: 123 Lorem Ipsum",
-        "name": "contact_address_2",
-        "type": "text",
-        "instructions": "Giá trị chuyển tiếp. Khi trang Thông tin website được kích hoạt, sửa địa chỉ và email chính tại trang đó. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "123 Lorem Ipsum",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_contact_address_3",
-        "label": "address: Consectetur Adipiscing Elit",
-        "name": "contact_address_3",
-        "type": "text",
-        "instructions": "Giá trị chuyển tiếp. Khi trang Thông tin website được kích hoạt, sửa địa chỉ và email chính tại trang đó. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 0,
-        "default_value": "Consectetur Adipiscing Elit",
         "maxlength": 10000
       },
       {
@@ -2428,7 +2145,7 @@
         "label": "Điện thoại công khai",
         "name": "site_phone",
         "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng chung cho menu, footer, trang Liên hệ và khối tư vấn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 1,
         "default_value": "0356597539",
         "maxlength": 10000
@@ -2447,7 +2164,7 @@
         "label": "Địa chỉ · Dòng 1",
         "name": "site_address_1",
         "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng cho footer và trang Liên hệ. Để trống dòng không dùng. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "",
         "maxlength": 10000
@@ -2457,7 +2174,7 @@
         "label": "Địa chỉ · Dòng 2",
         "name": "site_address_2",
         "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng cho footer và trang Liên hệ. Để trống dòng không dùng. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "",
         "maxlength": 10000
@@ -2467,7 +2184,7 @@
         "label": "Địa chỉ · Dòng 3",
         "name": "site_address_3",
         "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng cho footer và trang Liên hệ. Để trống dòng không dùng. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "",
         "maxlength": 10000
@@ -2477,7 +2194,7 @@
         "label": "Email liên hệ chung",
         "name": "site_email",
         "type": "email",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng cho footer và trang Liên hệ. Để trống để ẩn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": ""
       },
@@ -2539,6 +2256,138 @@
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 1,
         "default_value": "Hợp tác bán sỉ",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_title",
+        "label": "Khối Liên hệ · Tiêu đề",
+        "name": "site_contact_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Cùng Vườn chọn hạt phù hợp.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_description",
+        "label": "Khối Liên hệ · Đoạn giới thiệu",
+        "name": "site_contact_description",
+        "type": "textarea",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Bạn đang chọn cà phê cho quán hay tìm một vị hợp với cách pha ở nhà? Để lại thông tin để Vườn trao đổi cùng bạn.",
+        "maxlength": 10000,
+        "rows": 3,
+        "new_lines": ""
+      },
+      {
+        "key": "field_coffee_site_contact_call",
+        "label": "Khối Liên hệ · Nhãn gọi điện",
+        "name": "site_contact_call",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Gọi Vườn",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_zalo",
+        "label": "Khối Liên hệ · Nhãn mở Zalo",
+        "name": "site_contact_zalo",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Nhắn Zalo",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_name",
+        "label": "Khối Liên hệ · Nhãn ô họ tên",
+        "name": "site_contact_name",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Họ và tên",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_phone",
+        "label": "Khối Liên hệ · Nhãn ô số điện thoại",
+        "name": "site_contact_phone",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Số điện thoại",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_submit",
+        "label": "Khối Liên hệ · Nút Nhận tư vấn",
+        "name": "site_contact_submit",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Nhận tư vấn",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_message_intro",
+        "label": "Khối Liên hệ · Lời mở đầu trong tin nhắn",
+        "name": "site_contact_message_intro",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Chào Vườn, mình muốn được tư vấn về cà phê.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_message_label",
+        "label": "Khối Liên hệ · Nhãn ô nội dung tin nhắn",
+        "name": "site_contact_message_label",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Nội dung tin nhắn",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_draft_hint",
+        "label": "Khối Liên hệ · Hướng dẫn gửi tin nhắn",
+        "name": "site_contact_draft_hint",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Sao chép nội dung rồi gửi cho Vườn trong Zalo.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_copy",
+        "label": "Khối Liên hệ · Nút sao chép",
+        "name": "site_contact_copy",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Sao chép nội dung",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_copied",
+        "label": "Khối Liên hệ · Thông báo sao chép",
+        "name": "site_contact_copied",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Đã sao chép. Mở Zalo để dán và gửi tin nhắn.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_site_contact_copy_manual",
+        "label": "Khối Liên hệ · Hướng dẫn sao chép thủ công",
+        "name": "site_contact_copy_manual",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Hãy sao chép nội dung đã chọn rồi gửi trong Zalo.",
         "maxlength": 10000
       }
     ],
@@ -2632,6 +2481,96 @@
         "maxlength": 10000
       },
       {
+        "key": "field_coffee_wholesale_benefits_title",
+        "label": "Lợi ích hợp tác · Tiêu đề",
+        "name": "wholesale_benefits_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Vì sao hợp tác cùng Là Vườn?",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_1_title",
+        "label": "Lợi ích 1 · Tiêu đề",
+        "name": "wholesale_benefit_1_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Vùng trồng rõ ràng",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_1_description",
+        "label": "Lợi ích 1 · Mô tả",
+        "name": "wholesale_benefit_1_description",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Chọn hạt theo vùng trồng và cách sơ chế, từ vị đậm của Robusta đến hương thanh của Arabica.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_2_title",
+        "label": "Lợi ích 2 · Tiêu đề",
+        "name": "wholesale_benefit_2_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Mức rang theo cách pha",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_2_description",
+        "label": "Lợi ích 2 · Mô tả",
+        "name": "wholesale_benefit_2_description",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Tìm mức rang phù hợp với phin, espresso hoặc pour over trong menu của quán.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_3_title",
+        "label": "Lợi ích 3 · Tiêu đề",
+        "name": "wholesale_benefit_3_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Thử hạt ngay tại quán",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_3_description",
+        "label": "Lợi ích 3 · Mô tả",
+        "name": "wholesale_benefit_3_description",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Trao đổi về mẫu thử để nếm hạt với chính công thức và thiết bị quán đang dùng.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_4_title",
+        "label": "Lợi ích 4 · Tiêu đề",
+        "name": "wholesale_benefit_4_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Nguồn cung theo nhịp pha",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_4_description",
+        "label": "Lợi ích 4 · Mô tả",
+        "name": "wholesale_benefit_4_description",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Thống nhất quy cách, báo giá theo lượng dùng và lịch nhận phù hợp với quán.",
+        "maxlength": 10000
+      },
+      {
         "key": "field_coffee_wholesale_process_title",
         "label": "Quy trình · Tiêu đề",
         "name": "wholesale_process_title",
@@ -2640,6 +2579,28 @@
         "required": 1,
         "default_value": "Quy trình hợp tác",
         "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_standards_title",
+        "label": "Thông tin từng dòng hạt · Tiêu đề",
+        "name": "wholesale_standards_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Thông tin từng dòng hạt",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_standards_intro",
+        "label": "Thông tin từng dòng hạt · Giới thiệu",
+        "name": "wholesale_standards_intro",
+        "type": "textarea",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Là Vườn công khai các thông số trên từng trang sản phẩm để quán so sánh các dòng hạt trước khi chọn mẫu.",
+        "maxlength": 10000,
+        "rows": 3,
+        "new_lines": ""
       },
       {
         "key": "field_coffee_wholesale_faq_title",

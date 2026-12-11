@@ -1,10 +1,9 @@
-import { BrandMark } from "@/components/layout/BrandIntro";
-import { EditorialReveal, RevealLine, RevealLink } from "@/components/ui/EditorialReveal";
+import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { aboutContent as content, homeContent as home } from "@/data/page-content";
 import { aboutImages, homeImages } from "@/data/page-images";
-import { EditorialPhoto as Photo } from "./ve-chung-toi/EditorialHero";
+import { EditorialDivider, EditorialPhoto as Photo } from "./ve-chung-toi/EditorialHero";
 import editorialStyles from "./ve-chung-toi/page.module.css";
-import styles from "./page.module.css";
+import styles from "./HomePage.module.css";
 
 const journeyPhotos = [
     {
@@ -35,61 +34,45 @@ const journeyPhotos = [
 
 export function HomeOpeningSections() {
     return (
-        <div className={editorialStyles.page}>
-            <section className={editorialStyles.splitSection} aria-labelledby="about-everyday-title">
-                <div className={editorialStyles.splitGrid}>
-                    <Photo src={aboutImages.about_image_ripe_coffee_cherries} alt="Sắc đỏ và xanh của những trái cà phê chín" sizes="(min-width: 721px) 36vw, 100vw" />
-                    <EditorialReveal>
-                        <div className={editorialStyles.splitCopy}>
-                            <p className={editorialStyles.eyebrow}>{content.about_eyebrow_4}</p>
-                            <h2 id="about-everyday-title">
-                                {content.about_h2_7}
-                                <br />
-                                {content.about_h2_8}
-                            </h2>
-                            <p>{content.about_p_5}</p>
-                            <p>{content.about_p_6}</p>
-                            <RevealLink href="/san-pham/" className={editorialStyles.cta}>
-                                {content.about_cta_2}
-                            </RevealLink>
-                        </div>
-                    </EditorialReveal>
-                </div>
-            </section>
-
-            <div className={editorialStyles.ornamentRule}>
-                <RevealLine className={editorialStyles.ruleLine} />
-                <div data-reveal="block" className={editorialStyles.ornament}>
-                    <BrandMark />
-                </div>
-            </div>
-
-            <section data-section-text-split aria-labelledby="home-journey-title">
-                <EditorialReveal>
-                    <div className={styles.textSplit}>
-                        <h2 id="home-journey-title" data-reveal="words">{home.home_journey_title}</h2>
-                        <div className={styles.textSplitCopy}>
-                            <p data-reveal="lines">
-                                {home.home_journey_intro}
-                            </p>
-                            <RevealLink href="/cau-chuyen/" variant="border">{home.home_journey_cta}</RevealLink>
-                        </div>
-                    </div>
+        <div className={`${editorialStyles.editorialTypography} ${styles.editorialOpening}`}>
+            <section data-section="coffee-intro" className={styles.introLayout} aria-labelledby="about-everyday-title">
+                <Photo className={styles.introPhoto} src={aboutImages.about_image_ripe_coffee_cherries} alt="Sắc đỏ và xanh của những trái cà phê chín" sizes="(min-width: 721px) 36vw, 100vw" />
+                <EditorialReveal as="div" className={styles.introCopy}>
+                    <h2 id="about-everyday-title">
+                        {content.about_h2_7}
+                        <br />
+                        {content.about_h2_8}
+                    </h2>
+                    <p>{content.about_p_5}</p>
+                    <p>{content.about_p_6}</p>
+                    <RevealLink href="/san-pham/" className={editorialStyles.cta}>
+                        {content.about_cta_2}
+                    </RevealLink>
                 </EditorialReveal>
             </section>
 
-            <section data-section-four-images data-image-reveal-sequence className={styles.fourImages} aria-label={home.home_journey_gallery}>
-                {journeyPhotos.map(({ src, alt, title, verse: [firstLine, secondLine] }) => (
-                    <figure key={alt}>
-                        <Photo as="div" src={src} alt={alt} sizes="(min-width: 768px) 25vw, 50vw" />
-                        <figcaption className={styles.photoCaption}>
-                            <EditorialReveal>
+            <EditorialDivider className={styles.storyDivider} />
+
+            <section data-section="coffee-journey" aria-labelledby="home-journey-title">
+                <EditorialReveal as="header" data-section-text-split className={styles.journeyHeader}>
+                    <h2 id="home-journey-title" data-reveal="words">{home.home_journey_title}</h2>
+                    <div className={styles.journeySummary}>
+                        <p data-reveal="lines">{home.home_journey_intro}</p>
+                        <RevealLink href="/cau-chuyen/" className={editorialStyles.cta}>{home.home_journey_cta}</RevealLink>
+                    </div>
+                </EditorialReveal>
+
+                <div data-section-four-images data-image-reveal-sequence className={styles.journeyGallery} role="group" aria-label={home.home_journey_gallery}>
+                    {journeyPhotos.map(({ src, alt, title, verse: [firstLine, secondLine] }) => (
+                        <figure key={alt}>
+                            <Photo as="div" src={src} alt={alt} sizes="(min-width: 768px) 25vw, 50vw" />
+                            <EditorialReveal as="figcaption" className={styles.journeyCaption}>
                                 <h3 data-reveal="block">{title}</h3>
-                                <span data-reveal="block" className={styles.photoVerse}>{firstLine}<br />{secondLine}</span>
+                                <span data-reveal="block" className={styles.journeyVerse}>{firstLine}<br />{secondLine}</span>
                             </EditorialReveal>
-                        </figcaption>
-                    </figure>
-                ))}
+                        </figure>
+                    ))}
+                </div>
             </section>
         </div>
     );

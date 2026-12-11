@@ -25,14 +25,10 @@ export const aboutImages = {
     "about_image_coffee_drinks_assortment": "/images/coffee/coffee-drinks-assortment.webp",
     "about_image_coffee_harvest_bucket": "/images/coffee/coffee-harvest-bucket.webp",
     "about_image_ripe_coffee_cherries": "/images/coffee/ripe-coffee-cherries.webp",
-    "about_image_coffee_cherry_harvest": "/images/coffee/coffee-cherry-harvest.webp",
-    "about_image_lam_dong_coffee_farm": "/images/coffee/lam-dong-coffee-farm.webp",
-    "about_image_coffee_parchment_drying": "/images/coffee/coffee-parchment-drying.webp",
     "about_image_coffee_beans_winnowing": "/images/coffee/coffee-beans-winnowing.webp",
     "about_image_coffee_drying_raking": "/images/coffee/coffee-drying-raking.webp",
     "about_image_raised_coffee_drying_beds": "/images/coffee/raised-coffee-drying-beds.webp",
     "about_image_coffee_roast_levels": "/images/coffee/coffee-roast-levels.webp",
-    "about_image_lam_dong_coffee_farm_panorama": "/images/coffee/lam-dong-coffee-farm-panorama.webp",
     "about_image_share": ""
 };
 
@@ -40,9 +36,7 @@ export const storyImages = {
     "story_image_lam_dong_coffee_farm": "/images/coffee/lam-dong-coffee-farm.webp",
     "story_image_lam_dong_coffee_farm_panorama": "/images/coffee/lam-dong-coffee-farm-panorama.webp",
     "story_image_coffee_harvest_bucket": "/images/coffee/coffee-harvest-bucket.webp",
-    "story_image_ripe_coffee_cherries": "/images/coffee/ripe-coffee-cherries.webp",
     "story_image_coffee_drying_beds_aerial": "/images/coffee/coffee-drying-beds-aerial.webp",
-    "story_image_coffee_drying_raking": "/images/coffee/coffee-drying-raking.webp",
     "story_image_coffee_roast_levels": "/images/coffee/coffee-roast-levels.webp",
     "story_image_coffee_drinks_assortment": "/images/coffee/coffee-drinks-assortment.webp",
     "story_image_share": ""
@@ -52,8 +46,6 @@ export const productsImages = {
     "products_image_coffee_cherry_harvest": "/images/coffee/coffee-cherry-harvest.webp",
     "products_image_sun_dried_coffee_cherries": "/images/coffee/sun-dried-coffee-cherries.webp",
     "products_image_coffee_drinks_assortment": "/images/coffee/coffee-drinks-assortment.webp",
-    "products_image_lam_dong_coffee_farm_panorama": "/images/coffee/lam-dong-coffee-farm-panorama.webp",
-    "products_image_coffee_parchment_drying": "/images/coffee/coffee-parchment-drying.webp",
     "products_image_share": ""
 };
 

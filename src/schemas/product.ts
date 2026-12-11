@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const text = z.string().trim().min(1);
 const imagePath = z.string().regex(/^\/images\/products\/wp-\d+-[a-f0-9]{16}\.(?:webp|png|jpg)$/);
+const priceVnd = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
 export const productSchema = z.object({
     slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -9,7 +10,8 @@ export const productSchema = z.object({
     category: text,
     tagline: text,
     sizeLabel: text,
-    priceVnd: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    priceVnd,
+    variations: z.array(z.object({ id: z.number().int().positive(), sizeLabel: text, priceVnd, available: z.boolean() })).min(1).optional(),
     image: imagePath,
     imageAlt: text.optional(),
     gallery: z.array(z.object({ src: imagePath, alt: z.string() })).optional(),
@@ -19,7 +21,6 @@ export const productSchema = z.object({
     varieties: text,
     altitude: text,
     roast: text,
-    story: text,
     available: z.boolean(),
     badge: text.optional(),
 });

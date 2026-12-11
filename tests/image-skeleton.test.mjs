@@ -18,6 +18,7 @@ function load(file, react, revealLoadedImage = () => {}) {
         if (name === "@/lib/image-load-reveal") return { revealLoadedImage };
         if (name === "@/data/image-placeholders.json") return { "/preview.webp": "data:image/webp;base64,preview" };
         if (name === "@/data/responsive-images.json") return { "/product.webp": "/product-320.webp 320w, /product.webp 1254w" };
+        if (name === "@/data/page-images") return { pageImageAlt: { "/one.webp": "", "/cms.webp": "Vườn Lâm Đồng" } };
         throw Error(`Unexpected import: ${name}`);
     } });
     return exports;
@@ -30,6 +31,8 @@ test("skeleton settles on load/error, forwards events and restarts for another i
     const render = (src = props.src) => SkeletonImage({ ...props, src }).props;
     assert.match(render().className, /object-cover.*motion-safe:animate-pulse.*bg-foreground\/10/);
     assert.equal(render().alt, "Coffee");
+    assert.equal(render("/cms.webp").alt, "Vườn Lâm Đồng");
+    assert.equal(SkeletonImage({ ...props, src: "/cms.webp", alt: "" }).props.alt, "");
     assert.equal(render().placeholder, "empty");
     assert.equal(render()["data-image-reveal-skip"], undefined);
     assert.equal(render("/images/products/wp-17-ec01471d8bdf885f.webp")["data-image-reveal-skip"], true);

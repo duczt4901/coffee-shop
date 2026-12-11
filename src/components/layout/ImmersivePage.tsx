@@ -11,11 +11,13 @@ type ImmersivePageProps = {
     children: ReactNode;
     overlay?: boolean;
     extendBackdrop?: boolean;
-    className?: string;
+    pageName?: string;
+    heroLabelledBy?: string;
 };
 
-export function ImmersivePage({ backdrop, heroContent, children, overlay = true, extendBackdrop = false, className = "" }: ImmersivePageProps): React.ReactElement {
+export function ImmersivePage({ backdrop, heroContent, children, overlay = true, extendBackdrop = false, pageName, heroLabelledBy }: ImmersivePageProps): React.ReactElement {
     const mediaRef = useRef<HTMLDivElement>(null);
+    const mediaClasses = [styles.heroMedia, extendBackdrop && styles.extendedMedia, overlay && styles.shadedMedia].filter(Boolean).join(" ");
 
     useLayoutEffect(() => {
         const media = mediaRef.current;
@@ -38,28 +40,18 @@ export function ImmersivePage({ backdrop, heroContent, children, overlay = true,
     }, []);
 
     return (
-        <div className="relative isolate">
-            <section data-hero className="relative">
-                <div ref={mediaRef} data-hero-media data-image-reveal-skip aria-hidden="true" className={`${styles.media} ${extendBackdrop ? styles.extendedMedia : ""} pointer-events-none z-0 bg-neutral-950`}>
-                    <div className={`${styles.backdropParallax} absolute inset-x-0 -inset-y-[16svh] ${className}`}>
+        <div data-page={pageName} className={styles.pageFrame}>
+            <section data-hero data-section="hero" className={styles.heroSection} aria-labelledby={heroLabelledBy}>
+                <div ref={mediaRef} data-hero-media data-image-reveal-skip aria-hidden="true" className={mediaClasses}>
+                    <div className={styles.heroBackdrop}>
                         {backdrop}
                     </div>
-
-                    {overlay && (
-                        <>
-                            <div className="absolute inset-0 bg-black/20" />
-
-                            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.16)_0%,transparent_38%,rgba(0,0,0,0.35)_100%)]" />
-
-                            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.28)_0%,transparent_48%)]" />
-                        </>
-                    )}
                 </div>
 
-                <div data-hero-content className={`${styles.heroContent} relative z-10`}>{heroContent}</div>
+                <div data-hero-content className={styles.heroContent}>{heroContent}</div>
             </section>
 
-            <div className="relative z-20 bg-background">{children}</div>
+            <div className={styles.pageContent}>{children}</div>
         </div>
     );
 }

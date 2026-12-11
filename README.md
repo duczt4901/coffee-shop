@@ -62,7 +62,7 @@ DNS/custom domain/TLS trên Cloudflare vẫn cần được xác minh riêng; đ
 
 Nội dung 6 trang và title/description Yoast cũng được lấy lúc build. Sửa trong **Pages → Coffee-shop fields / Yoast → Save**, rồi build/deploy lại. Xem [hướng dẫn sửa nội dung trang](docs/wordpress-pages.md).
 
-Catalog sản phẩm và ảnh được lấy từ WooCommerce **ở bước build**, rồi dùng chung snapshot `src/data/products.ts` cho HTML, giỏ hàng và Worker COD. Khách truy cập không gọi WordPress để lấy catalog hoặc ảnh sản phẩm. Sửa sản phẩm cần build/deploy lại. Xem [cấu hình catalog và giới hạn snapshot](docs/wordpress-catalog.md).
+Catalog sản phẩm và ảnh được lấy từ WooCommerce **ở bước build**, rồi dùng chung snapshot `src/data/products.ts` cho HTML, giỏ hàng và Worker COD. Các lượt xem catalog dùng bản tĩnh trên Cloudflare. Khi có người gửi đơn COD, Worker kiểm tra yêu cầu và gọi WordPress để lưu đơn vào WooCommerce. Xem [cấu hình catalog](docs/wordpress-catalog.md) và [triển khai COD](docs/cod-checkout.md).
 
 Blog dùng riêng `WORDPRESS_API_BASE_URL`, để trống mặc định; cấu hình catalog không tự bật blog. Blog nằm ở `/bai-viet/`, không thay `/cau-chuyen/` hoặc menu hiện tại. Báo cáo CMS ban đầu: [headless-wordpress.md](docs/headless-wordpress.md).
 
@@ -72,4 +72,4 @@ pnpm build
 pnpm check:static
 ```
 
-Workflow `Validate static build` chạy khi mở PR hoặc bấm **Run workflow**; `WOOCOMMERCE_API_BASE_URL` tùy chọn ghi đè catalog mặc định, `WORDPRESS_API_BASE_URL` tùy chọn bật blog. Workflow chỉ kiểm tra, không deploy. Checkout COD hiện có vẫn cần DB/email/phí vận chuyển riêng; tích hợp catalog không bật thanh toán WooCommerce.
+Workflow `Validate static build` chạy khi mở PR hoặc bấm **Run workflow**. `WOOCOMMERCE_API_BASE_URL` tùy chọn ghi đè catalog mặc định, `WORDPRESS_API_BASE_URL` tùy chọn bật blog. Cấu hình runtime của checkout nằm trong [hướng dẫn COD](docs/cod-checkout.md).

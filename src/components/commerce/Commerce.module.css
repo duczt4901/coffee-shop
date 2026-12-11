@@ -7,7 +7,6 @@
 }
 .heading {
     margin-bottom: 3rem;
-    font-family: var(--font-cormorant-upright), Georgia, serif;
     font-size: clamp(3.5rem, 7vw, 7rem);
     font-weight: 400;
     line-height: 1;
@@ -71,12 +70,10 @@
 .itemSelection {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
     min-block-size: 2.75rem;
-    margin-block-start: 0.25rem;
-    font-size: 0.8rem;
     cursor: pointer;
 }
+.itemSelection input { margin: 0; }
 .itemSelection input,
 .buyNowSize input {
     inline-size: 1.125rem;
@@ -155,14 +152,13 @@
 }
 .summary {
     position: sticky;
-    inset-block-start: calc(var(--site-header-height) + 0.75rem);
+    inset-block-start: calc(var(--visible-header-height) + 0.75rem);
     padding: clamp(1.5rem, 3vw, 2.5rem);
     background: #eae5db;
 }
 .summary h2,
 .sectionTitle {
     margin-bottom: 1.5rem;
-    font-family: var(--font-cormorant-upright), Georgia, serif;
     font-size: 2rem;
     font-weight: 500;
     line-height: 1.15;
@@ -223,6 +219,7 @@
     grid-column: 1 / -1;
 }
 .field input,
+.field select,
 .field textarea {
     width: 100%;
     min-height: 3.4rem;
@@ -239,11 +236,30 @@
     resize: vertical;
 }
 .field input:focus-visible,
+.field select:focus-visible,
 .field textarea:focus-visible,
 .quantity :focus-visible {
     outline: 1px solid var(--foreground);
     outline-offset: 3px;
 }
+.addressHelp {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-block-start: -0.8rem;
+    font-size: 0.75rem;
+}
+.addressHelp button,
+.addressHelp a {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+.addressHelp button {
+    min-block-size: 2.75rem;
+    cursor: pointer;
+}
+
 .payment {
     position: relative;
     margin-top: 2.5rem;
@@ -322,15 +338,150 @@
     flex-shrink: 0;
 }
 
+.purchaseBreadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-block-end: clamp(0.75rem, 1.5vw, 1.25rem);
+    font-size: 0.75rem;
+}
+
+.purchaseBreadcrumb a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.purchaseLayout {
+    display: grid;
+    gap: clamp(1.75rem, 3.6vw, 3.5rem);
+
+    @media (min-width: 48rem) {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+}
+
+.purchaseGallery {
+    min-inline-size: 0;
+
+    @media (min-width: 64rem) {
+        position: sticky;
+        inset-block-start: var(--visible-header-height);
+        align-self: start;
+    }
+}
+
+.purchaseMedia {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+}
+
+.purchasePackshot {
+    display: block;
+    inline-size: 76%;
+    block-size: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.purchaseTitle {
+    font-size: clamp(2rem, 3.25vw, 3rem);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+}
+
+.purchaseForm {
+    display: grid;
+    gap: 1.125rem;
+    margin-block-start: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.purchaseLabel {
+    margin-block-end: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.purchaseSizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.purchaseSizes > label {
+    display: grid;
+    cursor: pointer;
+}
+
+.purchaseSizes > span,
+.purchaseSizes label > span {
+    display: inline-grid;
+    place-content: center;
+    min-inline-size: 5.5rem;
+    min-block-size: 2.75rem;
+    padding: 0.375rem 0.6rem;
+    border: 1px solid var(--line);
+    font-size: 0.8rem;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.purchaseSizes small {
+    font-size: 0.72rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--foreground) 75%, var(--background));
+}
+
+.purchaseSizes label:hover > span,
+.purchaseSizes input:checked + span,
+.purchaseSizes [aria-current] {
+    border-color: var(--foreground);
+}
+
+.purchaseSizes input:checked + span,
+.purchaseSizes [aria-current] {
+    background: color-mix(in srgb, var(--foreground) 7%, var(--background));
+    font-weight: 600;
+}
+
+.purchaseSizes input:focus-visible + span {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+.purchaseSizes label:has(input:disabled) {
+    opacity: 0.56;
+    cursor: not-allowed;
+}
+
+.purchaseForm .purchaseActions > button {
+    min-block-size: 3.25rem;
+}
+
 .purchaseBar {
     position: fixed;
     inset: auto 0 0;
     z-index: 40;
-    padding-block: 0.625rem max(0.625rem, env(safe-area-inset-bottom, 0px));
+    display: grid;
+    align-content: center;
+    min-block-size: var(--product-purchase-bar-min-height);
+    padding-block: 0.375rem calc(0.375rem + env(safe-area-inset-bottom, 0px));
     padding-inline: max(var(--page-gutter), env(safe-area-inset-left, 0px)) max(var(--page-gutter), env(safe-area-inset-right, 0px));
     border-block-start: 1px solid var(--line);
     background: var(--background);
     box-shadow: 0 -0.5rem 1.5rem rgb(37 31 24 / 8%);
+
+    &[inert] {
+        visibility: hidden;
+        translate: 0 100%;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: translate 240ms ease-out, visibility 240ms;
+    }
 }
 
 .purchaseControls,
@@ -342,8 +493,27 @@
 }
 
 .purchaseProduct {
-    flex: 1 1 10rem;
-    font-size: 0.875rem;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    gap: 0.875rem;
+    font-size: 0.9375rem;
+}
+
+.purchaseProduct > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+}
+
+.purchaseProduct strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.purchaseActions {
+    align-items: stretch;
+    flex-wrap: wrap;
 }
 
 .buyNowClose {
@@ -351,27 +521,57 @@
     place-items: center;
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;
-    padding-inline: 0.375rem;
-    border: 1px solid var(--line);
-    font-size: 0.8rem;
+    cursor: pointer;
 }
 
 .purchaseActions > button {
-    min-block-size: 3rem;
-    padding: 0.625rem clamp(0.5rem, 1.25vw, 1.5rem);
+    padding: 0.25rem clamp(0.5rem, 1.25vw, 1.5rem);
+    border: 1px solid var(--foreground);
     font-size: 0.8rem;
     box-shadow: none;
 }
 
-.purchaseActions .buyNowButton {
-    background: var(--foreground);
-    color: var(--background);
+.purchaseActions > [data-product-add] {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--foreground);
 }
 
-.purchaseFeedback:not(:empty) {
+.purchaseActions > [data-product-add]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--foreground) 5%, var(--background));
+}
+
+.purchaseBar .purchaseActions {
+    flex-wrap: nowrap;
+    gap: clamp(0.5rem, 1vw, 0.875rem);
+}
+
+.purchaseBar .purchaseActions > button {
+    min-block-size: 3.25rem;
+    padding: 0.375rem clamp(0.5rem, 2vw, 2rem);
+    font-size: 0.75rem;
+    line-height: 1.3;
+}
+
+.purchaseActions .buyNowButton {
+    flex: 1 1 auto;
+    background: var(--foreground);
+    color: var(--background);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.purchaseForm .buyNowButton {
+    flex-basis: 12rem;
+}
+
+.purchaseActions .buyNowButton:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--foreground) 85%, var(--background));
+}
+
+.purchaseFeedback {
     margin-block-start: 0.5rem;
     font-size: 0.8rem;
-    text-align: end;
 }
 
 .buyNowDialog {
@@ -411,14 +611,14 @@
     background: var(--background);
 }
 
-.buyNowHeading h1 {
-    font-family: var(--font-cormorant-upright), Georgia, serif;
+.buyNowHeading h2 {
     font-size: 2rem;
     line-height: 1;
 }
 
-.buyNowClose {
-    cursor: pointer;
+.buyNowClose:focus-visible {
+    outline: 1px solid var(--foreground);
+    outline-offset: -3px;
 }
 
 .buyNowBody {
@@ -427,12 +627,7 @@
     padding: clamp(1rem, 3vw, 2rem);
 }
 
-.buyNowBody .quantity input {
-    font-size: 1rem;
-}
-
-.buyNowSizes,
-.buyNowQuantity {
+.buyNowSizes {
     min-inline-size: 0;
 }
 
@@ -464,16 +659,31 @@
     cursor: not-allowed;
 }
 
-.buyNowQuantity:disabled {
-    opacity: 0.5;
+.buyNowQuantity,
+.buyNowTotal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
 }
 
 .buyNowTotal {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
+    padding-block-start: 0.75rem;
     border-block-start: 1px solid var(--line);
-    padding-block-start: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .buyNowDialog:modal { animation: purchaseDialogEnter 180ms ease-out both; }
+    .buyNowDialog::backdrop { animation: purchaseBackdropEnter 180ms ease-out both; }
+    @keyframes purchaseDialogEnter {
+        from { opacity: 0; translate: 0 0.5rem; }
+        to { opacity: 1; translate: 0 0; }
+    }
+    @keyframes purchaseBackdropEnter {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
 }
 
 @media (max-width: 63.999rem) {
@@ -481,12 +691,8 @@
         display: none;
     }
 
-    .purchaseActions {
+    .purchaseBar .purchaseActions {
         inline-size: 100%;
-    }
-
-    .purchaseActions > button {
-        flex: 1;
     }
 }
 

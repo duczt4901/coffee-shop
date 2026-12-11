@@ -5,15 +5,6 @@ export const homeContent = {
     "bag_span_3": "Vui đâu bao giờ.",
     "bag_h2_1": "Thân em vừa trắng lại vừa tròn, bảy nổi ba chìm với nước non.",
     "bag_p_1": "Lom khom dưới núi, tiều vài chú, lác đác bên sông, chợ mấy nhà. Nhớ nước đau lòng con quốc quốc, thương nhà mỏi miệng cái gia gia. Dừng chân đứng lại trời, non, nước, một mảnh tình riêng ta với ta.",
-    "bag_reveallink_1": "Xem sản phẩm",
-    "origin_em_1": "trong",
-    "origin_p_1": "đầm",
-    "origin_em_2": "gì đẹp bằng",
-    "origin_b_1": "sen",
-    "origin_em_3": "lá xanh",
-    "origin_span_1": "bông trắng",
-    "origin_span_2": "lại chen",
-    "origin_em_4": "nhị vàng",
     "process_p_1": "Chi chi chành chành",
     "process_h2_1": "cái đanh",
     "process_em_1": "thổi lửa",
@@ -34,16 +25,12 @@ export const homeContent = {
     "featured_h2_2": "chung một giàn",
     "featured_reveallink_1": "Khám phá",
     "featured_em_3": "cà phê của chúng tôi",
-    "slides_title_1": "Từ VƯỜN",
-    "slides_title_2": "và THU HÁI",
-    "slides_title_3": "đến PHƠI SẤY",
     "hero_slogan": "Chậm một chút, đậm một ngày.",
-    "home_benefits_label": "Quyền lợi khi mua trực tiếp:",
     "home_benefits_details": "Quyền lợi khi mua trực tiếp",
     "home_benefits_close": "Đóng",
     "home_journey_title": "Hương vị bắt đầu ở vườn.",
     "home_journey_intro": "Từ mùa hái ở Lâm Đồng đến lúc nước chạm vào cà phê, mỗi công đoạn đều góp phần tạo nên vị trong tách. Cùng theo dấu hạt qua vườn, giàn phơi và mẻ rang.",
-    "home_journey_cta": "Xem hành trình của hạt",
+    "home_journey_cta": "Hành trình của hạt",
     "home_journey_gallery": "Hành trình cà phê từ vườn đến tách",
     "home_benefit_1_title": "Cà phê từ Lâm Đồng",
     "home_benefit_1_description": "Các dòng Robusta và Arabica có thông tin xuất xứ, sơ chế và mức rang ngay trên trang sản phẩm.",
@@ -66,31 +53,23 @@ export const homeContent = {
 };
 
 export const aboutContent = {
-    "about_eyebrow_1": "Là Vườn Coffee · Lâm Hà, Lâm Đồng",
     "about_h1_1": "Về với Vườn,",
     "about_h1_2": "chạm vị cà phê.",
     "about_h2_1": "Chậm một chút,",
     "about_h2_2": "đậm một ngày.",
     "about_p_1": "Giữa những ngày vội vã, Vườn dành một khoảng lặng cho hương cà phê. Cho câu chuyện bên tách nhỏ, cho niềm vui thật giản dị. Một chút bình yên từ vườn, gửi đến nhịp sống mỗi ngày.",
     "about_cta_1": "Câu chuyện của Vườn",
-    "about_eyebrow_2": "Là Vườn — một lời nhắc sống chậm",
-    "about_p_2": "Một khu vườn cần nắng, cần mưa và cần thời gian. Một tách cà phê ngon cũng vậy. Với Là Vườn, điều đáng quý nằm trong những việc nhỏ: hiểu hạt cà phê mình chọn, chăm chút cách pha và dành cho nhau một cuộc trò chuyện trọn vẹn.",
-    "about_eyebrow_3": "Từ vùng đất, đến từng tách nhỏ",
     "about_h2_3": "Vị của đất lành,",
     "about_h2_4": "tình của người làm.",
     "about_p_3": "Cà phê mang theo dấu ấn của nơi nó lớn lên. Là màu đất, những mùa nắng mưa, đôi tay thu hái và sự kiên nhẫn sau mỗi công đoạn. Chúng tôi muốn kể câu chuyện ấy bằng một hương vị gần gũi, để mỗi lần pha là một lần thấy mình gần Vườn hơn.",
     "about_h2_5": "Mộc mạc từ hạt,",
     "about_h2_6": "chân thành từ tâm.",
     "about_p_4": "Chúng tôi yêu những điều có thể cảm nhận thật rõ: mùi hương khi mở gói, tiếng nước chạm vào cà phê và vị đậm còn ở lại sau cùng. Không cần một nghi thức cầu kỳ. Chỉ cần hương vị hợp với bạn, vào đúng khoảnh khắc bạn muốn chậm lại.",
-    "about_eyebrow_4": "Mang một chút Vườn về nhà",
     "about_h2_7": "Một tách quen,",
     "about_h2_8": "một ngày mới.",
     "about_p_5": "Có người thích một ly đen đậm vào buổi sáng. Có người chọn thêm chút sữa, thêm vài viên đá. Mỗi cách uống đều có một niềm vui riêng. Là Vườn muốn là hương vị bạn có thể tìm về, theo đúng cách của mình.",
     "about_p_6": "Từ chiếc phin quen thuộc đến những cách pha mới, hãy bắt đầu bằng một gói cà phê bạn thích. Phần còn lại là thời gian dành cho chính bạn.",
-    "about_cta_2": "Khám phá cà phê",
-    "about_h2_9": "Hẹn nhau một tách.",
-    "about_p_7": "Để Vườn cùng bạn chọn một hương vị phù hợp. Một câu hỏi về cà phê, một cách pha mới, hay đơn giản là một lời chào — chúng tôi luôn sẵn lòng lắng nghe.",
-    "about_cta_3": "Trò chuyện cùng Là Vườn"
+    "about_cta_2": "Khám phá cà phê"
 };
 
 export const storyContent = {
@@ -100,7 +79,6 @@ export const storyContent = {
     "story_em_1": "Cây",
     "story_h1_2": "Đến Tách",
     "story_lede_1": "Không có tách cà phê nào bắt đầu ở quầy pha chế. Nó bắt đầu từ một mùa mưa, một hạt giống và những bàn tay biết chờ đợi.",
-    "story_coordinates_1": "11.9404° N · 108.4583° E",
     "story_eyebrow_2": "Chương I · Vùng trồng",
     "story_h2_1": "Gieo",
     "story_em_2": "Trồng",
@@ -120,14 +98,12 @@ export const storyContent = {
     "story_em_4": "Chế",
     "story_p_3": "Quả vừa hái phải được sơ chế sớm để không hư hỏng. Với phương pháp tự nhiên, quả được phơi nguyên vẹn; với phương pháp ướt, lớp vỏ và thịt quả được tách trước khi lên men; còn phương pháp honey giữ lại một phần lớp nhầy ngọt quanh hạt.",
     "story_p_4": "Trên giàn phơi, hạt được đảo đều để khô chậm và ổn định. Chính lựa chọn sơ chế này quyết định cà phê sẽ trong trẻo, đậm vị trái cây hay ngọt dày trước cả khi hạt bước vào máy rang.",
-    "story_processlist_1": "Tự nhiên · Ướt · Honey",
     "story_eyebrow_5": "Chương IV · Đánh thức",
     "story_h2_4": "Rang",
     "story_em_5": "&",
     "story_h2_5": "Pha",
     "story_lede_4": "Nhiệt độ mở khóa điều đất đai đã cất giữ.",
     "story_p_5": "Hạt xanh mang theo toàn bộ tiềm năng hương vị của nơi nó lớn lên. Người rang điều chỉnh thời gian và nhiệt độ cho từng mẻ để mở ra hương thơm, độ chua, thể chất và hậu vị riêng thay vì ép mọi hạt vào cùng một công thức. Khi pha, độ xay, tỷ lệ nước và thời gian được cân chỉnh để câu chuyện từ nông trại hiện rõ trong từng ngụm.",
-    "story_roastnote_1": "Nhiệt độ × thời gian × cảm quan",
     "story_eyebrow_6": "Điểm đến · Cũng là khởi đầu",
     "story_h2_6": "Trong",
     "story_em_6": "Tách",
@@ -136,25 +112,24 @@ export const storyContent = {
 };
 
 export const productsContent = {
-    "products_title_1": "Vùng trồng",
-    "products_title_2": "Thu hái",
-    "products_title_3": "Sơ chế",
-    "products_title_4": "Phơi sấy",
     "products_h1_1": "Sản phẩm",
     "products_p_1": "Cà phê từ cao nguyên, cho mỗi ngày.",
-    "products_h2_1": "Hành trình của hạt cà phê",
-    "products_textlink_1": "Khám phá toàn bộ hành trình",
     "products_h2_2": "Tìm hương vị",
     "products_h2_3": "của riêng bạn",
     "products_li_1": "Robusta đậm vị, Arabica thanh ngọt",
     "products_li_2": "Nhiều khối lượng cho nhịp pha mỗi ngày",
     "products_li_3": "Thông tin nguồn gốc và sơ chế rõ ràng",
-    "products_reveallink_1": "Chọn cà phê của bạn"
+    "products_reveallink_1": "Chọn cà phê của bạn",
+    "products_gallery_title": "Ảnh sản phẩm",
+    "products_returns_title": "Đổi trả và hỗ trợ",
+    "products_origin_title": "Cao nguyên",
+    "products_story_cta": "Đọc câu chuyện",
+    "products_drying_caption": "Mùa thu hoạch tại cao nguyên Việt Nam",
+    "products_harvest_caption": "Những trái cà phê được hái chọn lọc"
 };
 
 export const contactContent = {
     "contact_label_1": "Đơn hàng & sản phẩm",
-    "contact_email_1": "lorem@example.com",
     "contact_label_2": "Hợp tác bán sỉ",
     "contact_email_2": "ipsum@example.com",
     "contact_label_3": "Tuyển dụng",
@@ -164,9 +139,6 @@ export const contactContent = {
     "contact_h1_1": "Thông tin liên hệ",
     "contact_intro_1": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
     "contact_h2_1": "Địa chỉ",
-    "contact_address_1": "Lorem Ipsum — Dolor Sit Amet",
-    "contact_address_2": "123 Lorem Ipsum",
-    "contact_address_3": "Consectetur Adipiscing Elit",
     "contact_h2_2": "Điện thoại",
     "contact_reveallink_1": "Liên hệ Zalo",
     "contact_h2_3": "Email liên hệ",
@@ -255,7 +227,20 @@ export const siteContent = {
     "site_footer_contact": "Liên hệ",
     "site_footer_copyright": "Là Vườn Coffee",
     "site_footer_cta_products": "Sản phẩm",
-    "site_footer_cta_wholesale": "Hợp tác bán sỉ"
+    "site_footer_cta_wholesale": "Hợp tác bán sỉ",
+    "site_contact_title": "Cùng Vườn chọn hạt phù hợp.",
+    "site_contact_description": "Bạn đang chọn cà phê cho quán hay tìm một vị hợp với cách pha ở nhà? Để lại thông tin để Vườn trao đổi cùng bạn.",
+    "site_contact_call": "Gọi Vườn",
+    "site_contact_zalo": "Nhắn Zalo",
+    "site_contact_name": "Họ và tên",
+    "site_contact_phone": "Số điện thoại",
+    "site_contact_submit": "Nhận tư vấn",
+    "site_contact_message_intro": "Chào Vườn, mình muốn được tư vấn về cà phê.",
+    "site_contact_message_label": "Nội dung tin nhắn",
+    "site_contact_draft_hint": "Sao chép nội dung rồi gửi cho Vườn trong Zalo.",
+    "site_contact_copy": "Sao chép nội dung",
+    "site_contact_copied": "Đã sao chép. Mở Zalo để dán và gửi tin nhắn.",
+    "site_contact_copy_manual": "Hãy sao chép nội dung đã chọn rồi gửi trong Zalo."
 };
 
 export const wholesaleContent = {
@@ -266,7 +251,18 @@ export const wholesaleContent = {
     "wholesale_quote_cta": "Nhận báo giá",
     "wholesale_catalogue_title": "Catalogue và bảng giá sỉ",
     "wholesale_catalogue_quote": "Báo giá theo sản lượng",
+    "wholesale_benefits_title": "Vì sao hợp tác cùng Là Vườn?",
+    "wholesale_benefit_1_title": "Vùng trồng rõ ràng",
+    "wholesale_benefit_1_description": "Chọn hạt theo vùng trồng và cách sơ chế, từ vị đậm của Robusta đến hương thanh của Arabica.",
+    "wholesale_benefit_2_title": "Mức rang theo cách pha",
+    "wholesale_benefit_2_description": "Tìm mức rang phù hợp với phin, espresso hoặc pour over trong menu của quán.",
+    "wholesale_benefit_3_title": "Thử hạt ngay tại quán",
+    "wholesale_benefit_3_description": "Trao đổi về mẫu thử để nếm hạt với chính công thức và thiết bị quán đang dùng.",
+    "wholesale_benefit_4_title": "Nguồn cung theo nhịp pha",
+    "wholesale_benefit_4_description": "Thống nhất quy cách, báo giá theo lượng dùng và lịch nhận phù hợp với quán.",
     "wholesale_process_title": "Quy trình hợp tác",
+    "wholesale_standards_title": "Thông tin từng dòng hạt",
+    "wholesale_standards_intro": "Là Vườn công khai các thông số trên từng trang sản phẩm để quán so sánh các dòng hạt trước khi chọn mẫu.",
     "wholesale_faq_title": "Câu hỏi thường gặp",
     "wholesale_faq_selection": [
         "q31",
@@ -288,7 +284,6 @@ export const wholesaleContent = {
     "wholesale_step_4_description": "Thống nhất mức giá theo sản lượng và thời điểm nhận hàng."
 };
 
-export const siteSettingsConfigured = true;
 export const defaultShareImage = "";
 
 export const pageSeo: Record<string, {title?: string; description?: string; ogTitle?: string; ogDescription?: string; twitterTitle?: string; twitterDescription?: string; image?: string}> = {

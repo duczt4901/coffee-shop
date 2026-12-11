@@ -9,8 +9,6 @@
     "scripts": {
         "dev": "node scripts/generate-products.mjs && node scripts/generate-pages.mjs && node scripts/generate-page-reveal.mjs && node scripts/generate-image-placeholders.mjs && next dev",
         "dev:api": "wrangler dev --port 8787 --compatibility-date 2026-08-06 --assets public",
-        "db:migrate:local": "wrangler d1 migrations apply coffee-shop-orders --local",
-        "db:migrate:remote": "wrangler d1 migrations apply coffee-shop-orders --remote",
         "build": "node scripts/generate-products.mjs && node scripts/generate-pages.mjs && node scripts/generate-page-reveal.mjs && node scripts/generate-image-placeholders.mjs && node scripts/check-coffee-bean-atlas.mjs && node scripts/check-coffee-framing-css.mjs && next build && node scripts/finalize-static-export.mjs",
         "sync:pages": "node scripts/generate-pages.mjs",
         "export:fields": "node scripts/export-wordpress-fields.mjs",
@@ -27,7 +25,7 @@
         "test:cms": "node scripts/test-wordpress.mjs && node --test tests/wordpress*.test.mjs tests/worker-safety.test.mjs",
         "test:cms-export": "node scripts/test-cms-export.mjs",
         "check:static": "node scripts/check-static-export.mjs",
-        "test:commerce": "node scripts/test-commerce.cjs",
+        "test:commerce": "node scripts/test-commerce.cjs && node --test tests/checkout-protection.test.mjs",
         "test:styles": "node scripts/check-style-references.mjs",
         "test:motion": "node scripts/test-motion.mjs",
         "lint": "eslint .",

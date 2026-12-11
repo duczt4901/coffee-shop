@@ -96,18 +96,6 @@
       "label": "Quả cà phê chín",
       "default": "/images/coffee/ripe-coffee-cherries.webp"
     },
-    "about_image_coffee_cherry_harvest": {
-      "label": "Thu hái cà phê",
-      "default": "/images/coffee/coffee-cherry-harvest.webp"
-    },
-    "about_image_lam_dong_coffee_farm": {
-      "label": "Vườn cà phê",
-      "default": "/images/coffee/lam-dong-coffee-farm.webp"
-    },
-    "about_image_coffee_parchment_drying": {
-      "label": "Phơi cà phê thóc",
-      "default": "/images/coffee/coffee-parchment-drying.webp"
-    },
     "about_image_coffee_beans_winnowing": {
       "label": "Sàng cà phê",
       "default": "/images/coffee/coffee-beans-winnowing.webp"
@@ -123,10 +111,6 @@
     "about_image_coffee_roast_levels": {
       "label": "Mức rang cà phê",
       "default": "/images/coffee/coffee-roast-levels.webp"
-    },
-    "about_image_lam_dong_coffee_farm_panorama": {
-      "label": "Toàn cảnh vườn cà phê",
-      "default": "/images/coffee/lam-dong-coffee-farm-panorama.webp"
     },
     "about_image_share": {
       "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",
@@ -146,17 +130,9 @@
       "label": "Giỏ thu hoạch",
       "default": "/images/coffee/coffee-harvest-bucket.webp"
     },
-    "story_image_ripe_coffee_cherries": {
-      "label": "Quả cà phê chín",
-      "default": "/images/coffee/ripe-coffee-cherries.webp"
-    },
     "story_image_coffee_drying_beds_aerial": {
       "label": "Sân phơi nhìn từ trên cao",
       "default": "/images/coffee/coffee-drying-beds-aerial.webp"
-    },
-    "story_image_coffee_drying_raking": {
-      "label": "Đảo cà phê trên sân phơi",
-      "default": "/images/coffee/coffee-drying-raking.webp"
     },
     "story_image_coffee_roast_levels": {
       "label": "Mức rang cà phê",
@@ -173,24 +149,16 @@
   },
   "products": {
     "products_image_coffee_cherry_harvest": {
-      "label": "Thu hái cà phê",
+      "label": "Chi tiết sản phẩm · Thu hái cà phê",
       "default": "/images/coffee/coffee-cherry-harvest.webp"
     },
     "products_image_sun_dried_coffee_cherries": {
-      "label": "Phơi quả cà phê",
+      "label": "Chi tiết sản phẩm · Phơi cà phê",
       "default": "/images/coffee/sun-dried-coffee-cherries.webp"
     },
     "products_image_coffee_drinks_assortment": {
       "label": "Những tách cà phê",
       "default": "/images/coffee/coffee-drinks-assortment.webp"
-    },
-    "products_image_lam_dong_coffee_farm_panorama": {
-      "label": "Toàn cảnh vườn cà phê",
-      "default": "/images/coffee/lam-dong-coffee-farm-panorama.webp"
-    },
-    "products_image_coffee_parchment_drying": {
-      "label": "Phơi cà phê thóc",
-      "default": "/images/coffee/coffee-parchment-drying.webp"
     },
     "products_image_share": {
       "label": "Ảnh chia sẻ riêng của trang · 1200 × 630 px",

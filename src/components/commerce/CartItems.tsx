@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import { Button } from "@/components/ui/Button";
-import { formatPrice } from "@/lib/commerce";
+import { cartItemKey, formatPrice } from "@/lib/commerce";
 import { Quantity } from "./Quantity";
 import { useCart } from "./useCart";
 import styles from "./Commerce.module.css";
@@ -12,7 +12,7 @@ import styles from "./Commerce.module.css";
 export function CartItems({ disabled = false, excluded, onSelect }: {
     disabled?: boolean;
     excluded?: ReadonlySet<string>;
-    onSelect?: (slug: string, selected: boolean) => void;
+    onSelect?: (key: string, selected: boolean) => void;
 }) {
     const cart = useCart();
     const root = useRef<HTMLDivElement>(null);
@@ -35,42 +35,45 @@ export function CartItems({ disabled = false, excluded, onSelect }: {
                 </div>
             ) : (
                 <ul className={styles.items}>
-                    {cart.lines.map(({ product, quantity, lineTotal }, index) => (
-                        <li key={product.slug} data-cart-item={product.slug} className={styles.item}>
+                    {cart.lines.map((line, index) => {
+                        const { product, variationId, quantity, lineTotal } = line;
+                        const key = cartItemKey(line);
+                        const itemName = variationId === undefined ? product.name : `${product.name} · ${product.sizeLabel}`;
+                        return <li key={key} data-cart-item={key} className={styles.item}>
+                            {onSelect && (
+                                <label className={styles.itemSelection}>
+                                    <input
+                                        type="checkbox"
+                                        aria-label={`Chọn ${product.name} · ${product.sizeLabel}`}
+                                        checked={!excluded?.has(key)}
+                                        disabled={disabled}
+                                        onChange={event => onSelect(key, event.currentTarget.checked)}
+                                    />
+                                </label>
+                            )}
                             <Link href={`/san-pham/${product.slug}/`} className={styles.itemImage} tabIndex={-1} aria-hidden="true">
                                 <Image src={product.image} alt="" width={120} height={140} style={{ objectFit: "contain" }} />
                             </Link>
                             <div>
                                 <Link href={`/san-pham/${product.slug}/`} className={styles.itemTitle}>{product.name}</Link>
                                 <p className={styles.muted}>{product.sizeLabel} · {formatPrice(product.priceVnd)} / gói</p>
-                                {onSelect && (
-                                    <label className={styles.itemSelection}>
-                                        <input
-                                            type="checkbox"
-                                            aria-label={`Chọn thanh toán ${product.name} · ${product.sizeLabel}`}
-                                            checked={!excluded?.has(product.slug)}
-                                            disabled={disabled}
-                                            onChange={event => onSelect(product.slug, event.currentTarget.checked)}
-                                        />
-                                        Chọn thanh toán
-                                    </label>
-                                )}
                                 <fieldset disabled={disabled} className={styles.itemActions}>
-                                    <legend className="sr-only">Điều chỉnh {product.name}</legend>
-                                    <Quantity label={`Số lượng ${product.name}`} value={quantity} onChange={next => {
-                                        cart.update(product.slug, next);
-                                        setStatus(`${product.name}: ${next} gói.`);
+                                    <legend className="sr-only">Điều chỉnh {itemName}</legend>
+                                    <Quantity label={`Số lượng ${itemName}`} value={quantity} onChange={next => {
+                                        cart.update(product.slug, next, variationId);
+                                        setStatus(`${itemName}: ${next} gói.`);
                                     }} />
-                                    <button type="button" className={styles.remove} aria-label={`Xóa ${product.name}`} onClick={() => {
-                                        focusAfterRemove.current = (cart.lines[index + 1] ?? cart.lines[index - 1])?.slug ?? "";
-                                        cart.remove(product.slug);
-                                        setStatus(`Đã xóa ${product.name} khỏi giỏ.`);
+                                    <button type="button" className={styles.remove} aria-label={`Xóa ${itemName}`} onClick={() => {
+                                        const next = cart.lines[index + 1] ?? cart.lines[index - 1];
+                                        focusAfterRemove.current = next ? cartItemKey(next) : "";
+                                        cart.remove(product.slug, variationId);
+                                        setStatus(`Đã xóa ${itemName} khỏi giỏ.`);
                                     }}>Xóa</button>
                                 </fieldset>
                             </div>
                             <span className={styles.itemPrice}>{formatPrice(lineTotal)}</span>
-                        </li>
-                    ))}
+                        </li>;
+                    })}
                 </ul>
             )}
         </div>

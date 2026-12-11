@@ -1,24 +1,14 @@
-.section {
+@reference "../../../styles/globals.css";
+
+.benefitsBar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 98rem);
+    justify-content: center;
     align-items: center;
-    gap: clamp(1.5rem, 3vw, 4rem);
-    max-inline-size: 98rem;
-    margin-inline: auto;
-    padding: clamp(2rem, 3vw, 3.5rem) var(--page-gutter);
+    padding-block: clamp(2rem, 3vw, 3.5rem);
     background: var(--background);
     color: var(--foreground);
     border-block-end: 1px solid var(--line);
-}
-
-.label {
-    margin: 0;
-    font-size: 0.6875rem;
-    font-weight: 400;
-    line-height: 1.6;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: color-mix(in srgb, var(--foreground) 65%, var(--background));
 }
 
 .list {
@@ -27,7 +17,7 @@
     justify-content: space-between;
     gap: 1.25rem;
     margin: 0;
-    padding: 0;
+    padding-inline: var(--page-gutter);
     list-style: none;
 }
 
@@ -130,16 +120,13 @@
 }
 
 .descriptions dd {
+    @apply body-copy;
     margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.75;
     color: rgb(37 31 24 / 75%);
 }
 
 @media (max-width: 63.999rem) {
-    .section {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 1rem;
+    .benefitsBar {
         text-align: center;
     }
 
@@ -151,17 +138,27 @@
 }
 
 @media (max-width: 47.999rem) {
+    .benefitsBar {
+        padding-block: clamp(3.5rem, 16.5vw, 4rem);
+    }
+
     .list {
-        flex-direction: column;
-        gap: 0.25rem;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.625rem;
+    }
+
+    .item {
+        inline-size: 100%;
+        justify-content: center;
+        padding-block: 0.25rem;
+        line-height: 1.4;
+        text-align: center;
+        overflow-wrap: anywhere;
     }
 }
 
 @supports not selector(:popover-open) {
-    .section {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .list,
     .detailsHeader {
         display: none;
@@ -172,7 +169,7 @@
         width: auto;
         max-height: none;
         margin: 0;
-        padding: 0;
+        padding: 0 var(--page-gutter);
         border: 0;
         box-shadow: none;
         text-align: start;

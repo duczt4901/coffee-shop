@@ -19,7 +19,9 @@
 }
 
 .catalogue,
+.benefits,
 .process,
+.standards,
 .faq,
 .contact {
     padding: var(--about-space) var(--page-gutter);
@@ -93,7 +95,7 @@
 }
 
 .productName,
-.step h3 {
+.stepContent h3 {
     font-family: var(--font-lexend), Arial, sans-serif;
     font-size: clamp(1rem, 1.4vw, 1.25rem);
     font-weight: 500;
@@ -118,19 +120,84 @@
     text-align: right;
 }
 
-.process {
+.benefits {
     padding-block-start: 0;
+}
+
+.benefits,
+.standards {
+    --editorial-column-gap: clamp(2rem, 4.5vw, 4.5rem);
+}
+
+.benefitsHeading,
+.benefitRows,
+.standardsLayout {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+}
+
+.benefitsHeading {
+    margin-block-end: clamp(2.75rem, 5vw, 4.5rem);
+}
+
+.benefits .benefitsHeading h2 {
+    max-inline-size: 16ch;
+    font-size: clamp(2.5rem, 1.7rem + 2.2vw, 3.75rem);
+    text-wrap: wrap;
+}
+
+.benefitRows {
+    display: grid;
+    gap: clamp(2.75rem, 5vw, 4.5rem);
+}
+
+.benefitRow {
+    display: grid;
+    grid-template-areas: "photo" "copy";
+    align-items: center;
+    gap: 1.5rem var(--editorial-column-gap);
+}
+
+.benefitImage {
+    position: relative;
+    grid-area: photo;
+    aspect-ratio: 1;
+    background: color-mix(in srgb, var(--foreground) 6%, var(--background));
+}
+
+.benefitPhoto { object-fit: cover; }
+
+.benefitCopy {
+    grid-area: copy;
+    display: grid;
+    gap: 0.75rem;
+    max-inline-size: 31rem;
+}
+
+.benefitCopy h3 {
+    font-size: clamp(2rem, 1.6rem + 1vw, 2.75rem);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+}
+
+.process {
+    display: grid;
+    align-content: space-evenly;
+    row-gap: var(--about-gap);
+    min-block-size: 100vh;
+    background: var(--foreground);
+    color: var(--background);
 }
 
 .steps {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: clamp(0.75rem, 2vw, 2rem);
-    margin-block-start: var(--about-gap);
 }
 
-.step {
-    background: var(--white);
+.steps > li {
+    background: color-mix(in srgb, var(--foreground) 94%, var(--background));
 }
 
 .stepContent {
@@ -143,8 +210,8 @@
 .stepArtwork {
     position: relative;
     align-self: center;
-    inline-size: 100%;
-    max-inline-size: 18rem;
+    inline-size: 50%;
+    max-inline-size: 9rem;
 }
 
 .stepIllustration {
@@ -163,6 +230,44 @@
     translate: -50% -50%;
 }
 
+.standards {
+    background: color-mix(in srgb, var(--background) 82%, var(--white));
+}
+
+.standardsLayout,
+.standardsCopy {
+    display: grid;
+}
+
+.standardsLayout { gap: clamp(2.5rem, 4.5vw, 4.5rem); }
+.standardsCopy { gap: 1.25rem var(--editorial-column-gap); }
+
+.standards .standardsCopy h2 {
+    font-size: clamp(2.25rem, 1.65rem + 1.45vw, 3.25rem);
+    text-wrap: wrap;
+}
+
+.standardsList {
+    display: grid;
+    column-gap: var(--editorial-column-gap);
+}
+
+.standardsList li {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 1.5vw, 1.25rem);
+    padding-block: clamp(1rem, 1.65vw, 1.5rem);
+    border-block-end: 1px solid var(--line);
+    font-size: clamp(1.125rem, 0.95rem + 0.65vw, 1.5rem);
+}
+
+.standardsList li::before {
+    flex: 0 0 0.375rem;
+    block-size: 0.375rem;
+    background: currentColor;
+    content: "";
+}
+
 .faq {
     max-inline-size: 72rem;
     margin-inline: auto;
@@ -173,6 +278,24 @@
     background: #323c2e;
     color: var(--background);
     text-align: center;
+}
+
+@media (min-width: 48rem) {
+    .benefitRow,
+    .standardsCopy,
+    .standardsList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .benefitRow { grid-template-areas: "photo copy"; }
+    .benefitRow:nth-child(even) { grid-template-areas: "copy photo"; }
+}
+
+@media (min-width: 64rem) {
+    .process {
+        row-gap: clamp(3.5rem, 9svh, 7rem);
+        padding-block: clamp(2.5rem, 6svh, 5rem);
+    }
 }
 
 @media (max-width: 47.999rem) {

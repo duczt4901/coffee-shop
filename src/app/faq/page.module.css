@@ -1,3 +1,5 @@
+@reference "../../styles/globals.css";
+
 .page {
     background: var(--background);
     color: var(--foreground);
@@ -32,7 +34,7 @@
 
 .categoryNav {
     position: sticky;
-    inset-block-start: calc(var(--site-header-height) + 0.75rem);
+    inset-block-start: calc(var(--visible-header-height) + 0.75rem);
     display: grid;
     gap: 0.35rem;
 }
@@ -86,7 +88,7 @@
 .question {
     display: block;
     list-style: none;
-    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    font-size: var(--faq-question-size, clamp(1rem, 1.5vw, 1.25rem));
     font-weight: 400;
     line-height: 1.5;
     letter-spacing: -0.035em;
@@ -97,11 +99,12 @@
 .questionRow {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem;
+    justify-content: var(--faq-question-justify, space-between);
+    gap: var(--faq-question-gap, 1.25rem);
     width: 100%;
-    min-height: 3.7rem;
-    padding-block: 1rem;
+    min-height: var(--faq-question-height, 3.7rem);
+    padding-block: var(--faq-question-padding, 1rem);
+    padding-inline: var(--faq-question-inset, 0);
     text-align: left;
     cursor: pointer;
 }
@@ -116,6 +119,7 @@
 }
 .plus {
     position: relative;
+    order: var(--faq-icon-order, 0);
     flex: 0 0 0.75rem;
     width: 0.75rem;
     height: 0.75rem;
@@ -159,10 +163,9 @@
     overflow: hidden;
 }
 .answer p {
-    max-width: 60rem;
-    padding: 0 2rem 1.5rem 0;
-    font-size: 0.875rem;
-    line-height: 1.75;
+    @apply body-copy;
+    margin-inline-end: 2rem;
+    padding-block-end: 1.5rem;
 }
 .contact {
     max-width: 48rem;
@@ -199,7 +202,7 @@
 @media (max-width: 47.999rem) {
     .mobileNav {
         position: sticky;
-        inset-block-start: var(--site-header-height);
+        inset-block-start: var(--visible-header-height);
         z-index: 10;
         display: flex;
         align-items: center;
@@ -244,7 +247,7 @@
         margin-bottom: 1.5rem;
     }
     .questionRow {
-        min-height: 4.6rem;
+        min-height: var(--faq-question-height, 4.6rem);
     }
     .answer p {
         padding-right: 1rem;

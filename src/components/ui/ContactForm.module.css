@@ -1,0 +1,75 @@
+.form, .form form, .draft {
+    display: grid;
+    gap: 1rem;
+    min-inline-size: 0;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0.875rem;
+}
+
+.fields label {
+    display: grid;
+    min-inline-size: 0;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.fields input,
+.draft textarea {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 3.25rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--foreground) 55%, var(--background));
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.draft textarea { resize: vertical; }
+
+.form .submit {
+    justify-content: space-between;
+    padding-inline: 1rem;
+    background: var(--foreground);
+    color: var(--background);
+    text-align: start;
+}
+
+.form .submit:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--foreground) 85%, var(--background));
+    color: var(--background);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+}
+
+.actions > * {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: inherit;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 0.225em;
+}
+
+.actions button { cursor: pointer; }
+
+.fields input:focus-visible,
+.draft textarea:focus-visible,
+.form .submit:focus-visible,
+.actions > :focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 3px;
+    box-shadow: none;
+}
+
+.notice { font-size: 0.875rem; }

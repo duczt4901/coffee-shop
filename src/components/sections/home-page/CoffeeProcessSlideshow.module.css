@@ -87,7 +87,6 @@
     width: max-content;
     gap: 1em;
     margin: 0;
-    font-family: var(--font-cormorant-upright), Georgia, serif;
     font-size: clamp(1rem, 4vw, 5rem);
     font-weight: 600;
     line-height: 0.9;

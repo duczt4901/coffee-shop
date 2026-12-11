@@ -10,9 +10,8 @@ const benefits = [
 
 export function BenefitsSection() {
     return (
-        <section data-home-benefits data-reveal-skip className={styles.section} aria-labelledby="home-benefits-title">
-            <h2 id="home-benefits-title" className={styles.label}>{content.home_benefits_label}</h2>
-            <ul className={styles.list}>
+        <div data-section="benefits" data-home-benefits data-reveal-skip className={styles.benefitsBar}>
+            <ul role="list" aria-label={content.home_benefits_details} className={styles.list}>
                 {benefits.map(({ title }, index) => (
                     <li key={index}>
                         <button type="button" className={styles.item} popoverTarget="home-benefits-details" aria-haspopup="dialog">
@@ -37,6 +36,6 @@ export function BenefitsSection() {
                     ))}
                 </dl>
             </div>
-        </section>
+        </div>
     );
 }

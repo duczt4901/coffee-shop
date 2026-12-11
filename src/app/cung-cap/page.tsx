@@ -4,9 +4,10 @@ import { EditorialHero } from "@/app/ve-chung-toi/EditorialHero";
 import editorialStyles from "@/app/ve-chung-toi/page.module.css";
 import { BrandMark } from "@/components/layout/BrandIntro";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
+import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { ZALO_URL } from "@/data/contact";
 import { faqContent, wholesaleContent as content } from "@/data/page-content";
-import { wholesaleImages as images } from "@/data/page-images";
+import { homeImages, productsImages, storyImages, wholesaleImages as images } from "@/data/page-images";
 import { withFreeShippingAmount } from "@/lib/commerce";
 import { createMetadata } from "@/lib/metadata";
 import { WholesaleCatalogue } from "./WholesaleCatalogue";
@@ -17,6 +18,15 @@ export const metadata = createMetadata({
     title: "Cà phê rang mộc cho quán | Là Vườn Coffee",
     description: "Khám phá Robusta và Arabica rang mộc của Là Vườn, chọn hạt theo cách pha và nhận báo giá sỉ theo sản lượng của quán.",
 });
+
+const benefits = [
+    { title: content.wholesale_benefit_1_title, description: content.wholesale_benefit_1_description, image: storyImages.story_image_lam_dong_coffee_farm, alt: "Vườn cà phê ở Lâm Đồng" },
+    { title: content.wholesale_benefit_2_title, description: content.wholesale_benefit_2_description, image: storyImages.story_image_coffee_roast_levels, alt: "Hạt cà phê ở các mức rang khác nhau" },
+    { title: content.wholesale_benefit_3_title, description: content.wholesale_benefit_3_description, image: productsImages.products_image_coffee_drinks_assortment, alt: "Các món cà phê pha chế" },
+    { title: content.wholesale_benefit_4_title, description: content.wholesale_benefit_4_description, image: homeImages.home_image_scene_products, alt: "Ba túi cà phê rang mộc Là Vườn" },
+];
+
+const standards = ["Xuất xứ", "Giống hạt", "Phương pháp sơ chế", "Độ cao vùng trồng", "Mức rang", "Khối lượng"];
 
 const steps = [
     { title: content.wholesale_step_1_title, description: content.wholesale_step_1_description, illustration: images.wholesale_image_step_1 },
@@ -34,7 +44,7 @@ const questions = content.wholesale_faq_selection.map(id => ({
 
 export default function WholesalePage() {
     return (
-        <article className={editorialStyles.page}>
+        <article className={editorialStyles.editorialTypography}>
             <EditorialHero
                 image={images.wholesale_image_hero}
                 eyebrow={content.wholesale_eyebrow}
@@ -48,6 +58,34 @@ export default function WholesalePage() {
             >
                 <WholesaleCatalogue />
 
+                <section className={styles.benefits} aria-labelledby="wholesale-benefits-title">
+                    <EditorialReveal>
+                        <header className={styles.benefitsHeading} data-reveal-skip>
+                            <h2 id="wholesale-benefits-title">{content.wholesale_benefits_title}</h2>
+                        </header>
+                        <ul className={styles.benefitRows} role="list">
+                            {benefits.map(({ title, description, image, alt }, index) => (
+                                <li key={index} className={styles.benefitRow} data-reveal-step={index}>
+                                    <div data-reveal="block" className={styles.benefitImage}>
+                                        <SkeletonImage
+                                            src={image}
+                                            alt={alt}
+                                            fill
+                                            sizes="(min-width: 80rem) 34rem, (min-width: 48rem) 50vw, 100vw"
+                                            loading="lazy"
+                                            className={styles.benefitPhoto}
+                                        />
+                                    </div>
+                                    <div className={styles.benefitCopy} data-reveal-skip>
+                                        <h3>{title}</h3>
+                                        <p>{description}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </EditorialReveal>
+                </section>
+
                 <section className={styles.process} aria-labelledby="wholesale-process-title">
                     <EditorialReveal>
                         <header className={editorialStyles.centerCopy}>
@@ -57,7 +95,7 @@ export default function WholesalePage() {
                     <EditorialReveal>
                         <ol className={styles.steps} role="list">
                             {steps.map(({ title, description, illustration, branded }, index) => (
-                                <li key={index} className={styles.step} data-reveal-step={index}>
+                                <li key={index} data-reveal-step={index}>
                                     <div data-reveal="block" className={styles.stepContent}>
                                         <h3>{title}</h3>
                                         <div className={styles.stepArtwork}>
@@ -78,6 +116,20 @@ export default function WholesalePage() {
                                 </li>
                             ))}
                         </ol>
+                    </EditorialReveal>
+                </section>
+
+                <section className={styles.standards} aria-labelledby="wholesale-standards-title">
+                    <EditorialReveal>
+                        <div className={styles.standardsLayout}>
+                            <header className={styles.standardsCopy}>
+                                <h2 id="wholesale-standards-title" data-reveal="words">{content.wholesale_standards_title}</h2>
+                                <p data-reveal="lines">{content.wholesale_standards_intro}</p>
+                            </header>
+                            <ul className={styles.standardsList} role="list">
+                                {standards.map(label => <li key={label} data-reveal="block">{label}</li>)}
+                            </ul>
+                        </div>
                     </EditorialReveal>
                 </section>
 
