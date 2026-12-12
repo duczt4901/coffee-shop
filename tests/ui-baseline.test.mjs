@@ -195,7 +195,6 @@ test("catalog and featured products assign a distinct reveal step to each comple
 
 test("benefits use a labeled strip, empty icon slots and a native dismissible popover", () => {
     const { BenefitsSection } = load("src/components/sections/home-page/BenefitsSection.tsx", {
-        "@/lib/commerce": { withFreeShippingAmount: text => text.replaceAll("{free_shipping}", "700000 ₫") },
     });
     const html = renderToStaticMarkup(React.createElement(BenefitsSection));
     assert.match(html, /<div[^>]*data-home-benefits[^>]*><ul role="list" aria-label="Quyền lợi khi mua trực tiếp"/);
@@ -206,7 +205,7 @@ test("benefits use a labeled strip, empty icon slots and a native dismissible po
     assert(html.includes('popover="auto" role="dialog"'));
     assert.equal((html.match(/popoverTarget="home-benefits-details"/gi) ?? []).length, 4);
     assert(html.includes('popoverTargetAction="hide"'));
-    assert(html.includes("700000 ₫"), "free shipping follows the real commerce threshold");
+    assert(html.includes("xem phí giao hàng và ưu đãi miễn phí khi đặt hàng"), "shipping conditions are presented at checkout");
 });
 
 test("only the home header starts transparent over its hero in the server HTML", () => {
@@ -217,7 +216,7 @@ test("only the home header starts transparent over its hero in the server HTML",
     }
 });
 
-test("footer places the contact info below the consultation form in the last column", () => {
+test("footer places contact information below navigation and keeps a separate consultation form", () => {
     const linkMarker = load("src/components/ui/LinkMarker.tsx");
     const { SiteFooter } = load("src/components/layout/SiteFooter.tsx", {
         "@/components/ui/LinkMarker": linkMarker,
@@ -239,7 +238,8 @@ test("footer places the contact info below the consultation form in the last col
     assert.deepEqual(footerLinks("footer-explore-title"), primary);
     assert.deepEqual(footerLinks("footer-menu-title"), ["/", "/faq/", "/lien-he/"]);
     const consultation = footer.match(/<section class="consultation" aria-labelledby="footer-consultation-title">[\s\S]*?<\/section>/)?.[0] ?? "";
-    assert.match(consultation, /Cùng Vườn chọn hạt phù hợp\.[\s\S]*?<form[^>]*>[\s\S]*?name="name"[\s\S]*?name="contactInfo"[\s\S]*?Nhận tư vấn[\s\S]*?<\/form>[\s\S]*?<h3[^>]*>Liên hệ<\/h3>\s*<address>/);
+    assert.match(consultation, /Cùng Vườn chọn hạt phù hợp\.[\s\S]*?<form[^>]*>[\s\S]*?name="name"[\s\S]*?name="contactInfo"[\s\S]*?Nhận tư vấn[\s\S]*?<\/form>/);
+    assert.match(footer, /<div class="navigationColumn"><nav aria-labelledby="footer-menu-title"[\s\S]*?<\/nav><section[^>]*aria-labelledby="footer-contact-title"><h2[^>]*>Liên hệ<\/h2><address>/);
     assert.match(footer, /© Là Vườn Coffee/);
     assert.doesNotMatch(footer, /Chậm một chút, đậm một ngày/);
     assert.match(footer, /<address>[\s\S]*Lorem ipsum[\s\S]*href="https:\/\/zalo\.me\/0356597539"[\s\S]*lorem@example\.com[\s\S]*<\/address>/);
@@ -269,22 +269,11 @@ test("shared cart items preserve quantity and removal controls inside checkout a
     assert(!html.includes('href="/gio-hang/"'));
 });
 
-test("enabled checkout route mounts its form", () => {
+test("checkout keeps its static entry point when availability is managed by WooCommerce", () => {
     const { default: Page } = load("src/app/thanh-toan/page.tsx", {
-        "@/lib/commerce": { CHECKOUT_ENABLED: true },
-        "next/navigation": { notFound() { throw new Error("NOT_FOUND"); } },
         "@/components/commerce/CheckoutPage": { CheckoutPage: () => React.createElement("form", { "data-checkout": true }) },
     });
     assert.match(renderToStaticMarkup(React.createElement(Page)), /data-checkout/);
-});
-
-test("disabled checkout route returns not found before mounting its form", () => {
-    const { default: Page } = load("src/app/thanh-toan/page.tsx", {
-        "next/navigation": { notFound() { throw new Error("NOT_FOUND"); } },
-        "@/lib/commerce": { CHECKOUT_ENABLED: false },
-        "@/components/commerce/CheckoutPage": { CheckoutPage() { throw new Error("Checkout must not mount"); } },
-    });
-    assert.throws(() => Page(), /NOT_FOUND/);
 });
 
 test("header hides when scrolling down from 80% of the stable viewport and tracks the home hero separately", () => {

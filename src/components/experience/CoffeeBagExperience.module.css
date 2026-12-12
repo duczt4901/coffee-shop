@@ -1,9 +1,12 @@
 .experience {
     --opening-copy-size: clamp(4.5rem, 8.5vw, 9.5rem);
     --closing-copy-size: clamp(2.75rem, 7.5vw, 7.5rem);
-    --opening-sticky-top: calc(50svh - var(--opening-copy-size) * 1.35);
+    /* Two 1.05em lines plus 0.3em padding on both sides. */
+    --opening-copy-height: calc(var(--opening-copy-size) * 2.7);
+    --opening-sticky-top: calc(50svh - var(--opening-copy-height) / 2);
     --copy-overlap: clamp(3rem, 8.5vw, 10rem);
     --closing-copy-gap: clamp(1rem, 2vw, 2rem);
+    --copy-end-clearance: calc(var(--copy-overlap) * 4 / 3 + var(--closing-copy-gap));
     position: relative;
     z-index: 10;
     isolation: isolate;
@@ -65,13 +68,15 @@
 
 .openingTrack {
     padding-block-start: clamp(4rem, 10vw, 10rem);
+    /* Leave room for a wrapped closing phrase as both lines leave the stage. */
+    padding-block-end: calc(var(--copy-end-clearance) + var(--closing-copy-size) * 2.7 + var(--closing-copy-gap));
     z-index: 0;
 }
 
 .closingTrack {
     inset-block-start: 65%;
     /* Stop sticky text above the content overlap and its fade. */
-    padding-block-end: calc(var(--copy-overlap) * 4 / 3 + var(--closing-copy-gap));
+    padding-block-end: var(--copy-end-clearance);
     z-index: 2;
 }
 
@@ -102,9 +107,28 @@
 
 .animated .openingCopy {
     position: sticky;
-    /* Half of two 1.05em lines plus their accent clearance. */
     inset-block-start: var(--opening-sticky-top);
     transform: none;
+}
+
+@keyframes openingDescent {
+    from { transform: translateY(calc(-1 * min(18svh, var(--opening-copy-size) * 1.5))); }
+    to { transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: view()) and (animation-range: cover 22% cover 70%)) {
+        .scene {
+            view-timeline-name: --coffee-scene;
+            view-timeline-inset: 0;
+        }
+
+        .animated .openingCopy {
+            animation: openingDescent auto linear both;
+            animation-timeline: --coffee-scene;
+            animation-range: cover 22% cover 70%;
+        }
+    }
 }
 
 .closingCopy {
@@ -117,7 +141,7 @@
 
 .animated .closingCopy {
     position: sticky;
-    inset-block-start: calc(var(--opening-sticky-top) + 8rem);
+    inset-block-start: calc(var(--opening-sticky-top) + var(--opening-copy-height) + var(--closing-copy-gap));
     inset-block-end: auto;
 }
 
@@ -172,10 +196,6 @@
     transition-delay: calc(var(--word-index) * 80ms + var(--copy-enter-delay, 100ms));
 }
 
-.copyAbove .revealWord {
-    transform: translateY(calc(-100% - 1em));
-}
-
 @media (prefers-reduced-motion: reduce) {
     .animated .revealWord {
         transform: none;
@@ -197,7 +217,7 @@
 
 @media (max-width: 47.999rem), (max-aspect-ratio: 1/1) {
     .experience {
-        --opening-sticky-top: calc(35svh - var(--opening-copy-size) * 1.35);
+        --opening-sticky-top: calc(35svh - var(--opening-copy-height) / 2);
     }
 }
 

@@ -1,8 +1,8 @@
 @reference "../../styles/globals.css";
 
 .editorialTypography {
-    --about-gap: clamp(1.25rem, 3.34vw, 4rem);
-    --about-space: clamp(5rem, 8.9vw, 10.75rem);
+    --about-gap: var(--layout-gap);
+    --about-space: var(--section-space-large);
     color: var(--foreground);
     background: var(--background);
 }
@@ -13,7 +13,7 @@
     text-wrap: balance;
 }
 .editorialTypography h2:not(.eyebrow) {
-    font-size: clamp(2.5rem, 1.25rem + 3.4vw, 5rem);
+    font-size: var(--editorial-heading-size, var(--section-heading-size));
     line-height: 1.1;
 }
 .editorialTypography p:not(.eyebrow) {
@@ -32,7 +32,7 @@
 }
 .heroHeading h1 {
     max-inline-size: 58rem;
-    font-size: clamp(3.25rem, 1.5rem + 5vw, 7.5rem);
+    font-size: var(--page-heading-size);
     line-height: 1.05;
 }
 .aboutPage .heroHeading {
@@ -128,7 +128,6 @@
         min-block-size: calc(var(--hero-viewport-height) + 4rem);
         padding-block: calc(10rem - var(--site-header-height)) 13rem;
     }
-    .heroHeading h1 { font-size: clamp(2.5rem, 1.5rem + 7vw, 4.25rem); }
     .heroHeading .eyebrow { max-inline-size: 18rem; }
     .threePhotos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .threePhotos > :nth-child(3) { display: none; }

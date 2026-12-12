@@ -5,7 +5,7 @@
 }
 
 .sectionHeading {
-    @apply flex flex-col items-center justify-center pb-section-large text-center md:px-6;
+    @apply flex flex-col items-center justify-center pb-section text-center md:px-6;
 }
 
 .sectionKicker,
@@ -19,10 +19,11 @@
     @apply text-[clamp(0.8rem,1vw,1rem)] italic;
 }
 
-.sectionKicker { @apply mb-8; }
+.sectionKicker { margin-block-end: var(--heading-gap); }
 
 .sectionTitle {
-    @apply text-[clamp(1.5rem,1rem+4.7vw,3.75rem)] font-medium uppercase leading-none tracking-[-0.06em] md:text-[clamp(3.75rem,8.5vw,10rem)];
+    font-size: var(--display-heading-size);
+    @apply font-medium uppercase leading-none tracking-[-0.05em];
 }
 
 .sectionTitle em { @apply font-normal lowercase; }

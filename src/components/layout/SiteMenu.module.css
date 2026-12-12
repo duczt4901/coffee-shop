@@ -103,7 +103,7 @@
 }
 .menuLabel {
     margin: 0 0 1.25rem;
-    color: color-mix(in srgb, var(--foreground) 50%, transparent);
+    color: var(--muted-foreground);
     font-size: 0.65rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;

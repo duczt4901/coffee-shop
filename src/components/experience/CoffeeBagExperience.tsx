@@ -22,13 +22,13 @@ export function CoffeeBagExperience(): ReactElement {
             <div data-coffee-scene className={styles.scene}>
                 <div data-coffee-stage className={styles.stage}>
                     <div className={styles.openingTrack}>
-                        <p data-display-copy className={`${styles.displayReveal} ${styles.openingCopy}`}>
+                        <p data-display-copy="opening" className={`${styles.displayReveal} ${styles.openingCopy}`}>
                             <span className="block">{content.bag_span_1}</span> <span className="block">{content.bag_span_2}</span>
                         </p>
                     </div>
                     <CoffeeParallaxScene ref={modelRef} />
                     <div className={styles.closingTrack}>
-                        <p data-display-copy className={`${styles.displayReveal} ${styles.closingCopy}`}>
+                        <p data-display-copy="closing" className={`${styles.displayReveal} ${styles.closingCopy}`}>
                             <span className="block">{content.bag_span_3}</span>
                         </p>
                     </div>

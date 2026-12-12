@@ -1,5 +1,6 @@
 # Copy to .dev.vars and use a WooCommerce test instance.
 WOO_ORDER_ENDPOINT=
 WOO_ORDER_SECRET=
-# Optional: leave unset to confirm delivery fees by phone below 500,000 VND.
-# SHIPPING_FEE_VND=30000
+# Cloudflare's dummy Turnstile keys are accepted only on localhost.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

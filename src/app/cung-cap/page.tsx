@@ -8,7 +8,6 @@ import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { ZALO_URL } from "@/data/contact";
 import { faqContent, wholesaleContent as content } from "@/data/page-content";
 import { homeImages, productsImages, storyImages, wholesaleImages as images } from "@/data/page-images";
-import { withFreeShippingAmount } from "@/lib/commerce";
 import { createMetadata } from "@/lib/metadata";
 import { WholesaleCatalogue } from "./WholesaleCatalogue";
 import styles from "./page.module.css";
@@ -39,7 +38,7 @@ const faqFields: Record<string, string> = faqContent;
 const questions = content.wholesale_faq_selection.map(id => ({
     id,
     question: faqFields[`faq_question_answer_${id.slice(1)}`],
-    answer: withFreeShippingAmount(faqFields[`faq_question_answer_${Number(id.slice(1)) + 1}`]),
+    answer: faqFields[`faq_question_answer_${Number(id.slice(1)) + 1}`],
 })).filter(({ question, answer }) => question && answer);
 
 export default function WholesalePage() {

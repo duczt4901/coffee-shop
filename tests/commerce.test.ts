@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatListingPrice, formatPrice, getShipping, readCart } from "../src/lib/commerce";
+import { formatListingPrice, formatPrice, readCart } from "../src/lib/commerce";
+import { getShipping } from "../src/lib/checkout-config";
 import { orderSchema, priceOrder } from "../src/lib/orders";
-import worker, { handleOrder, type Env } from "../worker/index";
+import worker, { handleCheckoutConfig, handleOrder, type Env } from "../worker/index";
+import { refreshCheckoutPolicy } from "../worker/checkout-policy";
+import { wooCommerceOrderConfig } from "../worker/woocommerce-order";
 
 const robusta200g = { slug: "trung-toan-coffee-robusta", variationId: 424 };
 test("enabled checkout reaches its static page and old cart URLs redirect there", async () => {
@@ -21,14 +24,13 @@ test("enabled checkout reaches its static page and old cart URLs redirect there"
         assert.equal(response.headers.get("Location"), "https://lavuon.example/thanh-toan/");
     }
 });
-test("enabled checkout exposes shipping config and still validates order requests", async () => {
+test("checkout reports unavailable policy until WordPress is connected and still validates order requests", async () => {
     const env = {
         ASSETS: { async fetch() { throw new Error("The API must not use static assets"); } },
         ORDER_RATE_LIMITER: { async limit() { return { success: true }; } },
     } satisfies Env;
     const config = await worker.fetch(new Request("https://lavuon.example/api/checkout-config"), env);
-    assert.equal(config.status, 200);
-    assert.equal((await config.json() as { shippingFee: null }).shippingFee, null);
+    assert.equal(config.status, 503);
     assert.equal(config.headers.get("Cache-Control"), "no-store");
     for (const path of ["/api/orders", "/api/orders/"]) {
         assert.equal((await worker.fetch(new Request(`https://lavuon.example${path}`), env)).status, 405);
@@ -52,6 +54,8 @@ const input = {
     items: [{ ...robusta200g, quantity: 2 }],
     notes: "Không gửi đơn này",
     website: "",
+    quotedShippingFee: null,
+    turnstileToken: "mock-turnstile-token",
 };
 
 test("cart recovers corrupt storage and rejects unavailable products and invalid quantities", () => {
@@ -80,9 +84,9 @@ test("cart recovers corrupt storage and rejects unavailable products and invalid
 
 test("server prices use catalog values and reject unknown or duplicate items", () => {
     const itemWithClientPrice = { ...robusta200g, quantity: 2, unitPrice: 1 };
-    const result = priceOrder([itemWithClientPrice], "30000");
+    const result = priceOrder([itemWithClientPrice]);
     assert.equal(result.subtotal, 238000);
-    assert.equal(result.total, 268000);
+    assert.equal(result.lines[0].unitPrice, 119000);
     assert.throws(() => priceOrder([{ slug: "deleted", quantity: 1 }]));
     assert.throws(() =>
         priceOrder([
@@ -93,13 +97,12 @@ test("server prices use catalog values and reject unknown or duplicate items", (
 });
 
 test("shipping threshold and unconfigured fees are explicit", () => {
-    assert.equal(getShipping(499999), null);
-    assert.equal(getShipping(500000), 0);
-    assert.equal(getShipping(499999, "30000"), 30000);
-    assert.equal(getShipping(500000, "30000"), 0);
-    assert.throws(() => getShipping(100000, "-1"));
-    assert.throws(() => getShipping(100000, "oops"));
-    assert.equal(priceOrder([{ ...robusta200g, quantity: 5 }]).total, 595000);
+    const policy = { enabled: true, freeShippingThreshold: 700000, shippingFee: null };
+    assert.equal(getShipping(699999, policy), null);
+    assert.equal(getShipping(700000, policy), 0);
+    assert.equal(getShipping(699999, { ...policy, shippingFee: 30000 }), 30000);
+    assert.equal(getShipping(700000, { ...policy, freeShippingThreshold: null, shippingFee: 30000 }), 30000);
+    assert.equal(getShipping(1, { ...policy, freeShippingThreshold: 0, shippingFee: 30000 }), 0);
 });
 
 test("checkout validates customer fields, normalizes phone numbers and rejects honeypot content", () => {
@@ -107,6 +110,7 @@ test("checkout validates customer fields, normalizes phone numbers and rejects h
     assert.equal(orderSchema.safeParse({ ...input, website: "bot" }).success, false);
     assert.equal(orderSchema.safeParse({ ...input, items: [{ ...robusta200g, quantity: 0 }] }).success, false);
     assert.equal(orderSchema.safeParse({ ...input, customer: { ...input.customer, phone: "123" } }).success, false);
+    assert.equal(orderSchema.safeParse({ ...input, quotedShippingFee: -1 }).success, false);
 });
 
 test("order endpoint rejects cross-origin requests, oversized bodies and malformed orders", async () => {
@@ -132,7 +136,11 @@ test("order endpoint rejects cross-origin requests, oversized bodies and malform
 const wooEnv = {
     WOO_ORDER_ENDPOINT: "https://woocommerce.example/index.php/wp-json/lavuon/v1/cod-orders",
     WOO_ORDER_SECRET: "local-test-secret-not-for-production-32",
+    TURNSTILE_SITE_KEY: "mock-site-key",
+    TURNSTILE_SECRET_KEY: "mock-secret-key",
 } as Env;
+const verificationUrl = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const configRequest = new Request("https://coffee.example/api/checkout-config");
 const submitOrder = (body: unknown, env: Env, send: typeof fetch) => handleOrder(
     new Request("https://coffee.example/api/orders", {
         method: "POST",
@@ -140,9 +148,54 @@ const submitOrder = (body: unknown, env: Env, send: typeof fetch) => handleOrder
         body: JSON.stringify(body),
     }),
     env,
-    send,
+    async (url, init) => String(url) === verificationUrl
+        ? Response.json({ success: true, hostname: "coffee.example", action: "checkout_cod" })
+        : send(url, init),
 );
 const wooReceipt = { orderNumber: "123", subtotal: 238000, shippingFee: null, total: null };
+
+test("configuration is fetched from WordPress and returns only validated public fields", async () => {
+    const observed = { enabled: false, freeShippingThreshold: 700000, shippingFee: 32000 };
+    const response = await handleCheckoutConfig(configRequest, wooEnv, async (url, init) => {
+        assert.equal(String(url), wooEnv.WOO_ORDER_ENDPOINT);
+        assert.equal(init?.method, "GET");
+        assert.equal(init?.redirect, "manual");
+        assert.equal(new Headers(init?.headers).get("X-Lavuon-Order-Secret"), wooEnv.WOO_ORDER_SECRET);
+        return Response.json({ ...observed, ignored: "not public" });
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.deepEqual(await response.json(), { ...observed, turnstileSiteKey: "mock-site-key" });
+    const invalid = await handleCheckoutConfig(configRequest, wooEnv, async () => Response.json({ ...observed, shippingFee: -1 }));
+    assert.equal(invalid.status, 503);
+});
+
+test("checkout keeps serving the last WooCommerce policy during an outage and stops using expired data", async () => {
+    let cached: string | null = null;
+    const store = {
+        async get(key: string) { assert.equal(key, "current"); return cached; },
+        async put(key: string, value: string, options: { expirationTtl: number }) {
+            assert.equal(key, "current");
+            assert.equal(options.expirationTtl, 86400);
+            cached = value;
+        },
+    };
+    const config = wooCommerceOrderConfig(wooEnv);
+    assert(config);
+    const policy = { enabled: true, freeShippingThreshold: 500000, shippingFee: 32000 };
+    await refreshCheckoutPolicy(config, store, async () => Response.json(policy));
+    await assert.rejects(refreshCheckoutPolicy(config, store, async () => new Response(null, { status: 503 })));
+    const env = { ...wooEnv, CHECKOUT_POLICY: store };
+    const cachedResponse = await handleCheckoutConfig(configRequest, env, async () => assert.fail("Ordinary checkout should not contact WordPress"));
+    assert.deepEqual(await cachedResponse.json(), { ...policy, turnstileSiteKey: "mock-site-key" });
+    cached = JSON.stringify({ checkedAt: Date.now() - 86400001, policy });
+    const expiredResponse = await handleCheckoutConfig(configRequest, env, async () => new Response(null, { status: 503 }));
+    assert.equal(expiredResponse.status, 503);
+    const paused = { ...policy, enabled: false };
+    const recoveredResponse = await handleCheckoutConfig(configRequest, env, async () => Response.json(paused));
+    assert.deepEqual(await recoveredResponse.json(), { ...paused, turnstileSiteKey: "mock-site-key" });
+    assert.deepEqual(JSON.parse(cached).policy, paused);
+});
 
 test("checkout forwards a server-priced WooCommerce quote and stable retry fingerprint", async () => {
     let saved: { key: string; hash: string } | undefined;
@@ -155,8 +208,9 @@ test("checkout forwards a server-priced WooCommerce quote and stable retry finge
         assert.equal(new Headers(init?.headers).get("X-Lavuon-Order-Secret"), wooEnv.WOO_ORDER_SECRET);
         assert(init?.signal);
         const body = JSON.parse(String(init?.body));
+        assert.equal(body.turnstileToken, undefined);
         assert.equal(body.customer.phone, "0912345678");
-        assert.deepEqual(body.quote, { unitPrices: [119000], shippingFee: null });
+        assert.deepEqual(body.quote, { unitPrices: [119000], shippingFee: calls === 2 ? 30000 : null });
         assert.equal(body.items[0].unitPrice, undefined);
         assert.equal(body.items[0].variationId, 424);
         assert.match(body.requestHash, /^[a-f0-9]{64}$/);
@@ -172,11 +226,48 @@ test("checkout forwards a server-priced WooCommerce quote and stable retry finge
     assert.equal(first.status, 201);
     assert.equal(first.headers.get("Cache-Control"), "no-store");
     assert.deepEqual(await first.json(), wooReceipt);
-    const retry = await submitOrder(input, wooEnv, send);
+    const retry = await submitOrder({ ...input, quotedShippingFee: 30000, turnstileToken: "fresh-token" }, wooEnv, send);
     assert.equal(retry.status, 200);
     assert.deepEqual(await retry.json(), wooReceipt);
     assert.equal((await submitOrder({ ...input, notes: "changed" }, wooEnv, send)).status, 409);
     assert.equal(calls, 3);
+});
+
+test("checkout requires a verified challenge for its hostname and action before contacting WooCommerce", async () => {
+    const post = (body: unknown) => new Request("https://coffee.example/api/orders", {
+        method: "POST", headers: { Origin: "https://coffee.example", "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const noFetch: typeof fetch = async () => assert.fail("Must not contact Turnstile or WooCommerce");
+    assert.equal((await handleOrder(post({ ...input, turnstileToken: undefined }), wooEnv, noFetch)).status, 403);
+    assert.equal((await handleOrder(post(input), { ...wooEnv, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" }, noFetch)).status, 503);
+    for (const [body, status] of [
+        [{ success: false, "error-codes": ["timeout-or-duplicate"] }, 403],
+        [{ success: true, hostname: "other.example", action: "checkout_cod" }, 403],
+        [{ success: true, hostname: "coffee.example", action: "other_action" }, 403],
+        [{ success: false, "error-codes": ["internal-error"] }, 503],
+    ] as const) {
+        let calls = 0;
+        const result = await handleOrder(post(input), wooEnv, async (url, init) => {
+            calls++;
+            assert.equal(String(url), verificationUrl);
+            assert.equal((init?.body as URLSearchParams).get("response"), input.turnstileToken);
+            return Response.json(body);
+        });
+        assert.equal(result.status, status);
+        assert.equal(calls, 1);
+    }
+});
+
+test("checkout config uses its own limiter and rejects over-limit reads before WordPress", async () => {
+    let orderCalls = 0;
+    const res = await worker.fetch(configRequest, {
+        ...wooEnv,
+        ORDER_RATE_LIMITER: { limit: async () => { orderCalls++; return { success: true }; } },
+        CHECKOUT_CONFIG_RATE_LIMITER: { limit: async () => ({ success: false }) },
+    });
+    assert.equal(res.status, 429);
+    assert.equal(res.headers.get("Retry-After"), "60");
+    assert.equal(orderCalls, 0);
 });
 
 test("checkout reports upstream unavailability without exposing the response body", async () => {
@@ -200,4 +291,14 @@ test("checkout rejects misconfigured endpoints before calling out and maps catal
     }
     const changed: typeof fetch = async () => Response.json({ code: "lavuon_product_changed" }, { status: 409 });
     assert.equal((await submitOrder(input, wooEnv, changed)).status, 400);
+    const shippingChanged = await submitOrder(input, wooEnv, async () => Response.json({ code: "lavuon_shipping_changed" }, { status: 409 }));
+    assert.equal(shippingChanged.status, 409);
+    assert.equal((await shippingChanged.json()).code, "shipping_changed");
+    const checkoutConfig = { enabled: true, freeShippingThreshold: 500000, shippingFee: 25000 };
+    const requote = await submitOrder(input, wooEnv, async () => Response.json({
+        code: "lavuon_shipping_changed", data: { checkoutConfig: { ...checkoutConfig, ignored: "private" } },
+    }, { status: 409 }));
+    assert.deepEqual((await requote.json()).checkoutConfig, { ...checkoutConfig, turnstileSiteKey: "mock-site-key" });
+    const paused = await submitOrder(input, wooEnv, async () => Response.json({ code: "lavuon_checkout_paused" }, { status: 503 }));
+    assert.equal(paused.status, 503);
 });

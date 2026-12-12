@@ -7,7 +7,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaqItem } from "@/app/faq/FaqContent";
 
-import { withFreeShippingAmount } from "@/lib/commerce";
 import { createMetadata } from "@/lib/metadata";
 import { getProduct, productDescriptions, products } from "@/data/products";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
@@ -64,7 +63,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 </svg>
                 <div>
                     <p>{faqContent.faq_title_4}</p>
-                    <p>{withFreeShippingAmount(homeContent.home_benefit_2_description)}</p>
+                    <p>{homeContent.home_benefit_2_description}</p>
                 </div>
             </li>
             <li>
@@ -98,7 +97,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                     <FaqItem id="product-storage" question={faqContent.faq_title_3} answer={faqContent.faq_question_answer_18} />
                     <FaqItem id="product-delivery" question={faqContent.faq_title_4} answer={
                         <>
-                            <p>{withFreeShippingAmount(faqContent.faq_question_answer_26)}</p>
+                            <p>{faqContent.faq_question_answer_26}</p>
                             <p>{homeContent.home_benefit_3_description}</p>
                         </>
                     } />

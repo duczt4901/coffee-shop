@@ -38,7 +38,7 @@
 }
 
 .heading {
-    font-size: clamp(1.9rem, 3vw, 2.75rem);
+    font-size: var(--section-heading-size);
     font-weight: 600;
     line-height: 1.1;
 }
@@ -60,6 +60,9 @@
     --faq-question-justify: flex-start;
     --faq-question-gap: 0.5rem;
     --faq-icon-order: -1;
+    --faq-icon-size: 0.75rem;
+    --faq-icon-margin: 0.25rem;
+    --faq-answer-insets: calc(var(--faq-question-inset) + var(--faq-icon-size) + var(--faq-icon-margin) + var(--faq-question-gap)) var(--faq-question-inset);
 }
 
 .specifications > div {

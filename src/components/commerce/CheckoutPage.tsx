@@ -12,11 +12,11 @@ import { openCartDrawer } from "./cart-drawer";
 import { OrderForm, OrderReceipt, useOrder } from "./OrderForm";
 import styles from "./Commerce.module.css";
 
-function CheckoutLayout({ title = "Thanh toán", children }: { title?: string; children: ReactNode }) {
+function CheckoutLayout({ title, children }: { title?: string; children: ReactNode }) {
     return (
         <article className={styles.page}>
             <div className={styles.container}>
-                <h1 className={styles.heading}>{title}</h1>
+                <h1 className={title ? styles.heading : "sr-only"}>{title ?? "Thanh toán"}</h1>
                 <noscript>
                     <p className={styles.summaryNote}>
                         Thanh toán cần JavaScript để đọc giỏ hàng trên thiết bị và gửi đơn. Bạn có thể <Link href="/san-pham/" className={styles.textLink}>xem sản phẩm</Link> hoặc <Link href="/lien-he/" className={styles.textLink}>liên hệ cửa hàng để đặt hàng</Link>.
@@ -31,7 +31,7 @@ function CheckoutLayout({ title = "Thanh toán", children }: { title?: string; c
 function Checkout({ requested }: { requested: string[] }) {
     const cart = useCart();
     const items = getCheckoutItems(cart.items, requested);
-    const order = useOrder(items, { enabled: cart.ready, onOrdered: cart.removeOrdered });
+    const order = useOrder(items, { enabled: cart.ready && items.length > 0, onOrdered: cart.removeOrdered });
 
     return (
         <CheckoutLayout title={order.receipt ? "Cảm ơn bạn." : undefined}>

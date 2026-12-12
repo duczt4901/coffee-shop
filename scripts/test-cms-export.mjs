@@ -27,6 +27,7 @@ const variableProduct = {
     variations: weights.map(({ id, value }) => ({ id, attributes: [{ name: "Khối lượng", value }] })),
 };
 const productImage = readFileSync("public/images/products/trung-toan-robusta-200g.webp");
+const galleryImage = readFileSync("public/images/coffee/coffee-cherry-harvest.webp");
 const generatedFiles = ["src/data/products.ts", "src/data/page-content.ts", "src/data/page-images.ts", "src/data/image-placeholders.json", "src/data/responsive-images.json"];
 const previous = generatedFiles.map(file => readFileSync(file));
 const hits = [];
@@ -66,9 +67,9 @@ const server = createServer((request, response) => {
         response.end(JSON.stringify({ id: 501, slug: "cover", source_url: `http://${request.headers.host}/cover.webp`, alt_text: "CMS Ảnh đại diện", title: { rendered: "Ảnh cà phê" }, media_details: { width: 1200, height: 630 } }));
         return;
     }
-    if (["/fixture-product.webp", "/fixture-variable.webp", "/fixture-description.webp", "/cover.webp"].includes(route)) {
+    if (["/fixture-product.webp", "/fixture-variable.webp", "/fixture-description.webp", "/fixture-gallery.webp", "/cover.webp"].includes(route)) {
         response.writeHead(200, { "Content-Type": "image/webp" });
-        response.end(productImage);
+        response.end(route === "/fixture-gallery.webp" ? galleryImage : productImage);
         return;
     }
     const items = route === "/wp/v2/posts" ? [post, { ...post, id: 43, slug: "c%C3%A0-ph%C3%AA" }] : route === "/wp/v2/categories" ? [category]
@@ -78,7 +79,10 @@ const server = createServer((request, response) => {
         })) : route === "/wc/store/v1/products" ? [{
             ...product,
             description: `${product.description}<h2>Cách pha</h2><p>Thử với <strong>phin</strong>.</p><figure><img src="/fixture-description.webp" alt="Phin cà phê"><figcaption>CMS Ảnh mô tả</figcaption></figure>`,
-            images: [{ src: `http://${request.headers.host}/fixture-product.webp` }],
+            images: [
+                { src: `http://${request.headers.host}/fixture-product.webp` },
+                { src: `http://${request.headers.host}/fixture-gallery.webp`, alt: "CMS Ảnh bộ sưu tập" },
+            ],
         }, { ...variableProduct, images: [{ src: `http://${request.headers.host}/fixture-variable.webp` }] }] : null;
     response.writeHead(items ? 200 : 404, { "Content-Type": "application/json", "X-WP-Total": String(items?.length ?? 0), "X-WP-TotalPages": items ? "1" : "0" });
     response.end(JSON.stringify(items ?? { code: "rest_no_route" }));
@@ -119,10 +123,13 @@ try {
     assert.ok(productHtml.includes(product.name) && productHtml.includes("123.000"), "WooCommerce name and price must already be in static HTML");
     const productHero = productHtml.slice(productHtml.indexOf("data-header-hero"), productHtml.indexOf("data-product-purchase-bar"));
     assert.match(productHero, /data-product-media[\s\S]*<dl[^>]*data-product-specs[\s\S]*<dt[^>]*>Xuất xứ<\/dt>[\s\S]*<section[^>]*data-product-information/);
-    assert.match(productHero, /data-product-add[\s\S]*aria-controls="purchase-dialog"[\s\S]*Mua ngay · [\s\S]*123\.000 ₫[\s\S]*data-product-policies[\s\S]*CMS phí giao hàng từ 500\.000[\s\S]*CMS xác nhận COD trước khi giao\.[\s\S]*<dl[^>]*data-product-specs/);
+    assert.match(productHero, /aria-label="Xem ảnh 2 · CMS Ảnh bộ sưu tập"/);
+    assert.doesNotMatch(productHero, /aria-label="Xem ảnh 3 · /, "Use the WooCommerce gallery when it is present");
+    assert.match(productHero, /data-product-add[\s\S]*aria-controls="purchase-dialog"[\s\S]*Mua ngay · [\s\S]*123\.000 ₫[\s\S]*data-product-policies[\s\S]*Phí giao hàng và ưu đãi miễn phí được hiển thị khi đặt hàng\.[\s\S]*CMS xác nhận COD trước khi giao\.[\s\S]*<dl[^>]*data-product-specs/);
     assert.doesNotMatch(productHero, /CMS Về hạt|product-details-title/);
     assert.doesNotMatch(productHero, /Tạm tính|Số lượng|name="product-weight"|href="\/san-pham\/ca-phe-bien-the\//);
     const variableHtml = readFileSync(`out/san-pham/${variableProduct.slug}/index.html`, "utf8");
+    assert.match(variableHtml, /aria-label="Xem ảnh 2 · Thu hái cà phê chín"/, "Use the existing ACF images when WooCommerce only has the primary image");
     assert.match(variableHtml, /type="radio"[^>]*name="product-weight"[^>]*value="102"[\s\S]*500 g<\/span>/);
     for (const name of ["product-weight", "size"]) {
         const radios = [...variableHtml.matchAll(/<input type="radio"[^>]*>/g)].map(match => match[0]).filter(tag => tag.includes(`name="${name}"`));
@@ -145,7 +152,7 @@ try {
     const inlinePhoto = productInformation.match(/<img src="(\/images\/products\/wp-17-[a-f0-9]+\.webp)" alt="Phin cà phê" width="\d+" height="\d+" loading="lazy"/)?.[1];
     assert.ok(inlinePhoto && existsSync(`out${inlinePhoto}`), "Product description images must be copied into the static export");
     assert.match(productInformation, /data-product-accordion[\s\S]*id="product-returns-question"[\s\S]*CMS Hỗ trợ đổi trả[\s\S]*CMS liên hệ khi nhận hàng có vấn đề\./);
-    assert.match(productInformation, /CMS giao miễn phí từ 500\.000/);
+    assert.match(productInformation, /xem phí giao hàng và ưu đãi miễn phí khi đặt hàng/);
     assert.ok(productHtml.includes("BEST SELLER") || readFileSync("out/san-pham/index.html", "utf8").includes("BEST SELLER"));
     assert.ok(!productHtml.includes("UNSAFE_CATALOG_SCRIPT") && !productHtml.includes(`127.0.0.1:${port}`), "No unsafe content or CMS assets may reach HTML");
     assert.equal(hits.filter(route => route === "/wc/store/v1/products").length, 2, "Only the prebuild may fetch the catalog and its variations");
@@ -179,7 +186,7 @@ try {
     assert.doesNotMatch(contact, /mailto:ipsum@example\.com/);
     assert.match(wholesale, /CMS Bán sỉ/);
     assert.match(wholesale, /id="wholesale-benefits-title"[^>]*>CMS Lợi ích hợp tác<\/h2>[\s\S]*id="wholesale-process-title"[\s\S]*id="wholesale-standards-title"[^>]*>Thông tin từng dòng hạt<\/h2>[\s\S]*id="wholesale-faq-title"/);
-    assert.match(wholesale, /500\.000 ₫/);
+    assert.match(wholesale, /xem phí giao hàng và ưu đãi miễn phí khi đặt hàng/);
     console.log("CMS fixture static export passed. out/ contains test content; rebuild with your real configuration before publishing.");
 } finally {
     generatedFiles.forEach((file, index) => writeFileSync(file, previous[index]));

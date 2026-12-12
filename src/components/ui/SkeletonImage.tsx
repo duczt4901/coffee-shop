@@ -8,7 +8,7 @@ import imagePlaceholders from "@/data/image-placeholders.json";
 import responsiveImages from "@/data/responsive-images.json";
 import { pageImageAlt } from "@/data/page-images";
 
-export function SkeletonImage({ alt, className, onLoad, onError, placeholder, blurDataURL, ...props }: ImageProps) {
+export function SkeletonImage({ alt, className, onLoad, onError, placeholder, blurDataURL, revealOnLoad = true, ...props }: ImageProps & { revealOnLoad?: boolean }) {
     const [settled, setSettled] = useState<{ src: ImageProps["src"]; failed: boolean } | null>(null);
     const finished = settled?.src === props.src;
     const src = typeof props.src === "string" ? props.src : undefined;
@@ -24,7 +24,7 @@ export function SkeletonImage({ alt, className, onLoad, onError, placeholder, bl
             className={cn(className, !finished && !preview && "motion-safe:animate-pulse", (!finished || settled?.failed) && "bg-foreground/10")}
             onLoad={(event) => {
                 setSettled({ src: props.src, failed: false });
-                revealLoadedImage(event.currentTarget);
+                if (revealOnLoad) revealLoadedImage(event.currentTarget);
                 onLoad?.(event);
             }}
             onError={(event) => {

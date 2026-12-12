@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
-import * as jsxRuntime from "react/jsx-runtime";
 
 const source = ts.transpileModule(readFileSync("src/components/experience/coffee-experience-runtime.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
@@ -14,33 +13,38 @@ function classes() {
         toggle(value, enabled) { if (enabled) values.add(value); else values.delete(value); }, has: value => values.has(value) };
 }
 function mount(reduced) {
-    let closingTop = 800, effect, update, stopped = false, reverted = 0, index = 0;
+    let closingTop = 800, update, stopped = false, reverted = 0;
     const media = Object.assign(new EventTarget(), { matches: reduced });
-    const copies = [0, 1].map(() => ({ classList: classes(), parentElement: { getBoundingClientRect: () => ({ top: closingTop }) } }));
-    const section = { classList: classes(), querySelectorAll: () => copies };
+    const opening = { classList: classes() };
+    const closing = { classList: classes(), parentElement: { getBoundingClientRect: () => ({ top: closingTop }) } };
+    const scene = { getBoundingClientRect: () => ({ top: -500, height: 1800 }) };
+    const elements = { "[data-coffee-scene]": scene, '[data-display-copy="opening"]': opening, '[data-display-copy="closing"]': closing };
+    const section = { classList: classes(), querySelector: selector => elements[selector] };
     const progress = [];
-    const refs = [section, { getBoundingClientRect: () => ({ top: -500, height: 1800 }) }, { setProgress: value => progress.push(value) }];
     const exports = {};
     vm.runInNewContext(source, { exports, window: { matchMedia: () => media }, require(name) {
-        if (name === "react/jsx-runtime") return jsxRuntime;
-        if (name === "react") return { useRef: () => ({ current: refs[index++] }), useLayoutEffect(setup) { effect = setup; } };
         if (name.endsWith("native-motion")) return { observeScroll(sync) { update = sync; sync(); return () => { stopped = true; }; } };
-        if (name.endsWith("split-words")) return { splitWords: () => ({ words: [], revert() { reverted++; } }) };
+        if (name.endsWith("split-words")) return { splitWords(element) {
+            assert.equal(element, closing);
+            return { words: [], revert() { reverted++; } };
+        } };
         if (name.endsWith("scroll-viewport")) return { getScrollViewportHeight: () => 800 };
         if (name.endsWith(".css")) return { default: new Proxy({}, { get: (_, key) => key }) };
         return {};
     } });
-    section.querySelector = () => refs[1];
-    const cleanup = exports.setupCoffeeExperience(section, { current: refs[2] });
-    return { section, copies, media, progress, cleanup, stopped: () => stopped, reverted: () => reverted,
-        scroll(top) { closingTop = top; update(); return copies.map(copy => [copy.classList.has("copyVisible"), copy.classList.has("copyAbove")]); } };
+    const cleanup = exports.setupCoffeeExperience(section, { current: { setProgress: value => progress.push(value) } });
+    return { section, media, progress, cleanup, stopped: () => stopped, reverted: () => reverted,
+        scroll(top) { closingTop = top; update(); return closing.classList.has("copyVisible"); } };
 }
 
-test("reduced motion keeps the same sticky copy sequence without rotating the model", () => {
+test("opening copy is always unsplit and closing copy enters at the same threshold in reduce motion", () => {
     const normal = mount(false), reduced = mount(true);
     assert(normal.section.classList.has("animated"));
     assert(reduced.section.classList.has("animated"));
-    for (const top of [800, 550, 470, 200, -100]) assert.deepEqual(reduced.scroll(top), normal.scroll(top));
+    for (const [top, entered] of [[800, false], [561, false], [560, true], [470, true], [-100, true], [800, false]]) {
+        assert.equal(normal.scroll(top), entered);
+        assert.equal(reduced.scroll(top), entered);
+    }
     assert.equal(reduced.progress.length, 0);
     assert(normal.progress.length > 0);
     normal.cleanup();
@@ -58,7 +62,7 @@ test("changing motion preference preserves sticky setup and releases listeners o
     assert(scene.section.classList.has("animated"));
     scene.cleanup();
     assert(scene.stopped());
-    assert.equal(scene.reverted(), 2);
+    assert.equal(scene.reverted(), 1);
     assert(!scene.section.classList.has("animated"));
     const afterCleanup = scene.progress.length;
     scene.media.dispatchEvent(new Event("change"));

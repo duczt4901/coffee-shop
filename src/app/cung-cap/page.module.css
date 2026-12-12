@@ -24,7 +24,7 @@
 .standards,
 .faq,
 .contact {
-    padding: var(--about-space) var(--page-gutter);
+    padding: var(--section-space) var(--page-gutter);
 }
 
 .catalogue,
@@ -142,7 +142,7 @@
 
 .benefits .benefitsHeading h2 {
     max-inline-size: 16ch;
-    font-size: clamp(2.5rem, 1.7rem + 2.2vw, 3.75rem);
+    font-size: var(--section-heading-size);
     text-wrap: wrap;
 }
 
@@ -175,7 +175,7 @@
 }
 
 .benefitCopy h3 {
-    font-size: clamp(2rem, 1.6rem + 1vw, 2.75rem);
+    font-size: var(--card-heading-size);
     font-weight: 400;
     line-height: 1.12;
     letter-spacing: -0.025em;
@@ -243,7 +243,7 @@
 .standardsCopy { gap: 1.25rem var(--editorial-column-gap); }
 
 .standards .standardsCopy h2 {
-    font-size: clamp(2.25rem, 1.65rem + 1.45vw, 3.25rem);
+    font-size: var(--section-heading-size);
     text-wrap: wrap;
 }
 

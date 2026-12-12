@@ -358,9 +358,9 @@
         "label": "Quyền lợi · Mục 2 · Tiêu đề",
         "name": "home_benefit_2_title",
         "type": "text",
-        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng tiêu đề chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 1,
-        "default_value": "Miễn phí giao hàng từ {free_shipping}",
+        "default_value": "Giao hàng tận nơi",
         "maxlength": 10000
       },
       {
@@ -368,9 +368,9 @@
         "label": "Quyền lợi · Mục 2 · Nội dung",
         "name": "home_benefit_2_description",
         "type": "textarea",
-        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng nội dung chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+        "default_value": "Phí giao hàng và ưu đãi miễn phí được hiển thị khi đặt hàng. Nếu chưa xác định được phí, cửa hàng sẽ liên hệ trước khi gửi.",
         "maxlength": 10000,
         "rows": 3,
         "new_lines": ""
@@ -1769,9 +1769,9 @@
         "label": "question_answer: Đơn từ 500.000đ được miễn phí giao hàng. Với đơn dưới mức này, vu",
         "name": "faq_question_answer_26",
         "type": "textarea",
-        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng nội dung chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "Đơn từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, vui lòng liên hệ Zalo để được xác nhận phí trước khi gửi hàng.",
+        "default_value": "Bạn có thể xem phí giao hàng và ưu đãi miễn phí khi đặt hàng. Nếu chưa xác định được phí, cửa hàng sẽ liên hệ để xác nhận trước khi gửi.",
         "maxlength": 10000,
         "rows": 3,
         "new_lines": ""

@@ -10,13 +10,15 @@
     "not_found_handling": "404-page",
     "html_handling": "force-trailing-slash"
   },
-  "kv_namespaces": [{ "binding": "ADDRESS_CATALOG" }],
-  "triggers": { "crons": ["17 21 * * *"] },
-  "ratelimits": [{
-    "name": "ORDER_RATE_LIMITER",
-    "namespace_id": "73011",
-    "simple": { "limit": 20, "period": 60 }
-  }],
+  "kv_namespaces": [
+    { "binding": "ADDRESS_CATALOG" },
+    { "binding": "CHECKOUT_POLICY", "id": "f0c01b6027094bac8491d2ba52176973" }
+  ],
+  "triggers": { "crons": ["17 21 * * *", "*/3 * * * *"] },
+  "ratelimits": [
+    { "name": "ORDER_RATE_LIMITER", "namespace_id": "73011", "simple": { "limit": 20, "period": 60 } },
+    { "name": "CHECKOUT_CONFIG_RATE_LIMITER", "namespace_id": "73012", "simple": { "limit": 30, "period": 60 } }
+  ],
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "invocation_logs": false }

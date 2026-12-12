@@ -53,7 +53,7 @@ function fieldValue(value, field, label) {
         const url = URL.parse(text);
         assert(url?.origin === "https://zalo.me" && !url.username && !url.password && /^\/\w[\w-]+\/?$/.test(url.pathname), `Invalid Zalo URL ${label}`);
     }
-    return field.legacyToken ? text.replaceAll(field.legacyToken, field.token) : text;
+    return field.legacyTokens?.some(token => text.includes(token)) ? field.default : text;
 }
 
 function hasAttachment(value) {

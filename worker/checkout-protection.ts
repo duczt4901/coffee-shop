@@ -1,5 +1,6 @@
 export interface CheckoutProtectionEnv {
     ORDER_RATE_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
+    CHECKOUT_CONFIG_RATE_LIMITER?: CheckoutProtectionEnv["ORDER_RATE_LIMITER"];
 }
 
 const unavailable = () =>
@@ -8,12 +9,13 @@ const unavailable = () =>
         { status: 503, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
     );
 
-export async function protectCheckout(request: Request, env: CheckoutProtectionEnv, submit: () => Promise<Response>) {
+export async function protectCheckout(request: Request, env: CheckoutProtectionEnv, submit: () => Promise<Response>, kind: "order" | "config" = "order") {
     const started = performance.now();
+    const limiter = kind === "order" ? env.ORDER_RATE_LIMITER : env.CHECKOUT_CONFIG_RATE_LIMITER;
 
     function finish(response: Response, outcome: string) {
         const entry = {
-            event: "checkout_order_request",
+            event: kind === "order" ? "checkout_order_request" : "checkout_config_request",
             outcome,
             status: response.status,
             durationMs: Math.round(performance.now() - started),
@@ -23,16 +25,16 @@ export async function protectCheckout(request: Request, env: CheckoutProtectionE
         return response;
     }
 
-    if (env.ORDER_RATE_LIMITER) {
+    if (limiter) {
         let success: boolean;
         try {
-            ({ success } = await env.ORDER_RATE_LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" }));
+            ({ success } = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" }));
         } catch {
             return finish(unavailable(), "rate_limiter_unavailable");
         }
         if (!success) {
             const response = Response.json(
-                { error: "Bạn đã gửi nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau." },
+                { error: kind === "order" ? "Bạn đã gửi nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau." : "Bạn đã tải thông tin giao hàng nhiều lần. Vui lòng thử lại sau." },
                 { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60", "X-Content-Type-Options": "nosniff" } },
             );
             return finish(response, "rate_limited");

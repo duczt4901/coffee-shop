@@ -81,6 +81,15 @@ const makeContext = async options => {
     await context.route('**/*.mp4', route => route.abort());
     return context;
 };
+const mockCheckoutConfig = async context => {
+    await context.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({
+        contentType: 'application/javascript',
+        body: 'window.turnstile = {render(_, options) {this.callback = options.callback; return "qa";}, execute() {this.callback("QA-ONLY");}, remove() {}};',
+    }));
+    await context.route('**/api/checkout-config', route => route.fulfill({
+        json: { enabled: true, shippingFee: 30000, freeShippingThreshold: 500000, turnstileSiteKey: 'qa-site-key' },
+    }));
+};
 const ready = async page => {
     await page.waitForFunction(() => [...document.querySelectorAll('[data-page-reveal]')].every(e => e.hidden || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden'), null, { timeout: 15000 });
     await page.evaluate(() => document.fonts.ready);
@@ -130,13 +139,14 @@ try {
                             await document.fonts.ready;
                             const cormorant = element => /cormorant/i.test(getComputedStyle(element).fontFamily);
                             const homeCopy = '[data-section="coffee-processing"] :is([class*="sectionKicker"], [class*="storyKicker"], [class*="storyTitle"]), [data-coffee-experience] [data-display-copy]';
-                            const heading = 'h1, h2:not(#footer-explore-title, #footer-menu-title)';
+                            const footerLabels = '#footer-explore-title, #footer-menu-title, #footer-contact-title';
+                            const heading = `h1, h2:not(${footerLabels})`;
                             const footerLinks = 'nav[aria-labelledby="footer-explore-title"] a';
-                            const display = `${heading}, ${footerLinks}, ${menuLinks}${isHome ? `, ${homeCopy}` : ''}`;
+                            const display = `${heading}, ${footerLinks}, ${menuLinks}, [data-product-details] h3${isHome ? `, ${homeCopy}` : ''}`;
                             const extra = [...document.body.querySelectorAll('*')].filter(element => !element.closest(display) && cormorant(element));
                             const displayElements = [...document.querySelectorAll(display)];
                             const footer = document.querySelector('[data-site-footer]');
-                            const footerLabelStyles = [...footer.querySelectorAll('#footer-explore-title, #footer-menu-title, h3')].map(label => {
+                            const footerLabelStyles = [...footer.querySelectorAll(footerLabels)].map(label => {
                                 const { fontFamily, fontWeight } = getComputedStyle(label);
                                 return { fontFamily, fontWeight };
                             });
@@ -285,7 +295,7 @@ try {
     } else if (phase === 'checkout-addresses') {
         const catalogue = JSON.parse(await fs.readFile(path.join(root, 'data/vietnam-addresses.json'), 'utf8'));
         const [firstProvince, secondProvince] = catalogue.provinces;
-        for (const [mode, width] of [['selection', 1280], ['missing ward', 390], ['unavailable catalogue', 320]]) {
+        for (const [mode, width] of [['selection', 1280], ['search', 390], ['unavailable catalogue', 320]]) {
             await record(`${width}px checkout: ${mode}`, async () => {
                 const context = await makeContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
                 const requests = [];
@@ -297,9 +307,9 @@ try {
                         }
                     });
                     if (mode === 'unavailable catalogue') {
-                        await context.route('**/data/vietnam-addresses.json', route => route.fulfill({ status: 503 }));
+                        await context.route('**/data/vietnam-addresses.json', route => route.fulfill({ status: 503 }), { times: 1 });
                     }
-                    await context.route('**/api/checkout-config', route => route.fulfill({ json: { shippingFee: 30000 } }));
+                    await mockCheckoutConfig(context);
                     await context.route('**/api/orders', route => {
                         orders.push(route.request().postDataJSON());
                         return route.fulfill({ status: 201, json: { orderNumber: 'QA-ONLY', subtotal: 119000, shippingFee: 30000, total: 149000 } });
@@ -314,37 +324,34 @@ try {
                     await page.goto(base + '/thanh-toan/?item=trung-toan-coffee-robusta~424:1');
                     await ready(page);
                     const form = page.locator('main form');
-                    const city = form.getByLabel('Tỉnh / Thành phố', { exact: false }).first();
-                    const ward = form.getByLabel('Phường / Xã / Đặc khu', { exact: false }).first();
-                    const missingWard = 'Phường chưa có trong danh mục';
-                    let expected;
+                    const city = form.locator('[data-address-control="city"]');
+                    const ward = form.locator('[data-address-control="ward"]');
                     if (mode === 'unavailable catalogue') {
-                        await form.getByText('Chưa tải được danh mục.', { exact: false }).waitFor();
-                        await city.fill('Tỉnh nhập tay');
-                        await ward.fill(missingWard);
-                        expected = { city: 'Tỉnh nhập tay', ward: missingWard };
-                    } else {
-                        await form.getByRole('option', { name: firstProvince[1], exact: true }).waitFor({ state: 'attached' });
-                        assert(await ward.isDisabled());
-                        await city.selectOption(firstProvince[0]);
-                        await ward.selectOption(catalogue.wards[firstProvince[0]][0][0]);
-                        await city.selectOption(secondProvince[0]);
-                        assert.equal(await ward.inputValue(), '');
-                        assert.equal(await ward.locator(`option[value="${catalogue.wards[firstProvince[0]][0][0]}"]`).count(), 0);
-                        if (mode === 'missing ward') {
-                            await ward.selectOption('manual');
-                            await form.locator('[name="ward"]').fill(missingWard);
-                            expected = { city: secondProvince[1], ward: missingWard };
-                        } else {
-                            const [code, name] = catalogue.wards[secondProvince[0]][0];
-                            await ward.selectOption(code);
-                            expected = { city: secondProvince[1], ward: name };
-                        }
+                        await form.getByText('Chưa tải được danh mục địa chỉ.', { exact: true }).waitFor();
+                        assert(await city.isDisabled());
+                        await form.getByRole('button', { name: 'Thử tải lại', exact: true }).click();
                     }
-                    assert.equal(requests.length, 1);
+                    assert(await ward.isDisabled());
+                    await city.click();
+                    await form.getByRole('option', { name: firstProvince[1], exact: true }).click();
+                    await ward.click();
+                    await form.getByRole('option', { name: catalogue.wards[firstProvince[0]][0][1], exact: true }).click();
+                    await city.click();
+                    if (mode === 'search') {
+                        const search = form.getByRole('combobox');
+                        const unaccented = secondProvince[1].normalize('NFD').replace(/\p{Diacritic}/gu, '').replaceAll('Đ', 'D').replaceAll('đ', 'd');
+                        await search.fill(unaccented);
+                    }
+                    await form.getByRole('option', { name: secondProvince[1], exact: true }).click();
+                    assert.equal(await form.locator('[name="ward"]').inputValue(), '');
+                    const name = catalogue.wards[secondProvince[0]][0][1];
+                    await ward.click();
+                    await form.getByRole('option', { name, exact: true }).click();
+                    const expected = { city: secondProvince[1], ward: name };
+                    assert.equal(requests.length, mode === 'unavailable catalogue' ? 2 : 1);
                     assert.equal(new URL(requests[0]).origin, base);
                     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-                    if (mode === 'missing ward') await capture(page, 'mobile-manual-ward');
+                    if (mode === 'search') await capture(page, 'mobile-address-search');
                     for (const [name, value] of Object.entries({ name: 'Khách thử nghiệm', phone: '0912345678', address: '123 Đường thử nghiệm' })) {
                         await form.locator(`[name="${name}"]`).fill(value);
                     }
@@ -371,7 +378,7 @@ try {
                     ]));
                 });
                 const attempts = [], errors = [];
-                await context.route('**/api/checkout-config', route => route.fulfill({ json: { shippingFee: 30000, freeShippingThreshold: 500000 } }));
+                await mockCheckoutConfig(context);
                 await context.route('**/api/orders', route => {
                     attempts.push(route.request().postDataJSON());
                     if (attempts.length === 1) return route.fulfill({ status: 429, json: { error: 'QA: gửi đơn quá nhanh' } });
@@ -436,9 +443,11 @@ try {
                 await page.waitForURL(url => url.pathname === '/thanh-toan/'); await ready(page); await closed();
                 const form = page.locator('main form');
                 await form.getByRole('heading', { name: 'Đơn hàng của bạn' }).waitFor();
-                await form.locator('#checkout-information-city option').nth(1).waitFor({ state: 'attached' });
-                await form.getByRole('button', { name: 'Nhập địa chỉ bằng tay' }).click();
-                for (const [name, value] of Object.entries({ name: 'Khách thử nghiệm', phone: '0912345678', city: 'Hồ Chí Minh', ward: 'Phường thử nghiệm', address: '123 Đường thử nghiệm' })) await form.locator(`[name="${name}"]`).fill(value);
+                await form.locator('[data-address-control="city"]').click();
+                await form.getByRole('option').first().click();
+                await form.locator('[data-address-control="ward"]').click();
+                await form.getByRole('option').first().click();
+                for (const [name, value] of Object.entries({ name: 'Khách thử nghiệm', phone: '0912345678', address: '123 Đường thử nghiệm' })) await form.locator(`[name="${name}"]`).fill(value);
                 await capture(page, `${label}-checkout`);
                 const submit = form.getByRole('button', { name: /Đặt hàng COD/ });
                 await submit.click(); await page.getByRole('alert').filter({ hasText: 'QA: gửi đơn quá nhanh' }).waitFor();

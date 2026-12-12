@@ -8,13 +8,12 @@
     max-width: 100%;
     min-height: 3.25rem;
     min-width: 0;
-    padding: 0.9rem 2.5rem;
+    padding: 0.9rem clamp(1.25rem, 3vw, 2.5rem);
     border: 0;
     background: var(--white);
     color: var(--foreground);
-    box-shadow: 0 0.75rem 3rem rgb(37 31 24 / 8%);
     font-family: var(--font-lexend), Arial, sans-serif;
-    font-size: clamp(0.875rem, 1vw, 1rem);
+    font-size: var(--label-size);
     font-weight: 400;
     line-height: 1.4;
     letter-spacing: 0.04em;
@@ -26,6 +25,11 @@
         background-color 0.2s,
         color 0.2s;
 }
+:global([data-site-header]) .button,
+:global([data-site-footer]) .button {
+    border: 1px solid var(--control-border);
+}
+
 .fullWidth {
     width: 100%;
 }
@@ -56,11 +60,6 @@
     .button:hover:not(:disabled) {
         background: var(--foreground);
         color: var(--background);
-    }
-}
-@media (max-width: 47.999rem) {
-    .button {
-        padding-inline: 1.25rem;
     }
 }
 @media (prefers-reduced-motion: reduce) {

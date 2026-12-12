@@ -1,7 +1,6 @@
 "use client";
 import { faqContent as content } from "@/data/page-content";
 import { faqImages, pageImageAlt } from "@/data/page-images";
-import { withFreeShippingAmount } from "@/lib/commerce";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { getSmoothScroll } from "@/lib/smooth-scroll";
 
@@ -46,7 +45,7 @@ const categories = [
         title: content.faq_title_4,
         questions: [
             [content.faq_question_answer_23, content.faq_question_answer_24],
-            [content.faq_question_answer_25, withFreeShippingAmount(content.faq_question_answer_26)],
+            [content.faq_question_answer_25, content.faq_question_answer_26],
             [content.faq_question_answer_27, content.faq_question_answer_28],
             [content.faq_question_answer_29, content.faq_question_answer_30],
         ],

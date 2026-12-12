@@ -9,9 +9,15 @@ const input = {
     notes: "LOCAL_INTEGRATION_TEST",
     website: "",
     subtotal: 1,
+    turnstileToken: "XXXX.DUMMY.TOKEN.XXXX",
 };
 const post = (body, origin = "http://localhost:3000") =>
     fetch(`${base}/api/orders`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const configResponse = await fetch(`${base}/api/checkout-config`);
+assert.equal(configResponse.status, 200);
+const config = await configResponse.json();
+assert.equal(config.enabled, true, "Enable the storefront only on the disposable WooCommerce fixture");
+input.quotedShippingFee = config.freeShippingThreshold !== null && 238000 >= config.freeShippingThreshold ? 0 : config.shippingFee;
 const first = await post(input);
 assert.equal(first.status, 201, await first.clone().text());
 const receipt = await first.json();

@@ -156,9 +156,7 @@
     .header {
         --header-button-height: 2.75rem;
     }
-    .row {
-        padding-inline: 1rem;
-    }
+    .row { padding-inline: 1rem; }
     .logo {
         width: clamp(4rem, 22vw, 5.25rem);
     }

@@ -6,20 +6,21 @@
 }
 
 .container {
-    width: calc(100% - 2 * var(--page-gutter));
+    inline-size: var(--content-frame);
     margin-inline: auto;
 }
 
 .hero {
-    padding-block: 1.25rem 4rem;
+    padding-block: var(--section-space) var(--layout-gap);
 }
 .hero p {
-    margin-bottom: 1.5rem;
-    font-size: 0.875rem;
+    margin-block-end: var(--heading-gap);
+    color: var(--muted-foreground);
+    font-size: var(--label-size);
 }
 .hero h1 {
     max-width: 60rem;
-    font-size: clamp(2.25rem, 4.2vw, 4.5rem);
+    font-size: var(--page-heading-size);
     font-weight: 400;
     line-height: 1.1;
     letter-spacing: -0.055em;
@@ -29,7 +30,7 @@
     display: grid;
     grid-template-columns: minmax(9rem, 15.3%) minmax(0, 1fr);
     align-items: start;
-    gap: 1.2rem;
+    gap: var(--layout-gap);
 }
 
 .categoryNav {
@@ -42,7 +43,7 @@
     min-height: 2.9rem;
     padding: 0.8rem;
     border-left: 1px solid transparent;
-    font-size: 0.75rem;
+    font-size: var(--label-size);
     line-height: 1.5;
     text-align: left;
     text-decoration: none;
@@ -50,7 +51,7 @@
 }
 .categoryNav a[aria-current] {
     border-color: currentColor;
-    background: rgb(37 31 24 / 4%);
+    background: var(--surface);
 }
 .categoryNav a:hover {
     text-decoration: underline;
@@ -66,11 +67,11 @@
     scroll-margin-block-start: 1rem;
 }
 .group + .group {
-    margin-top: 2rem;
+    margin-block-start: var(--layout-gap);
 }
 .group h2 {
     margin-bottom: 1.25rem;
-    font-size: clamp(1.4rem, 2.1vw, 2rem);
+    font-size: var(--section-heading-size);
     font-weight: 400;
     line-height: 1.25;
     letter-spacing: -0.04em;
@@ -120,10 +121,10 @@
 .plus {
     position: relative;
     order: var(--faq-icon-order, 0);
-    flex: 0 0 0.75rem;
-    width: 0.75rem;
-    height: 0.75rem;
-    margin-right: 0.25rem;
+    flex: 0 0 var(--faq-icon-size, 0.75rem);
+    inline-size: var(--faq-icon-size, 0.75rem);
+    block-size: var(--faq-icon-size, 0.75rem);
+    margin-inline-end: var(--faq-icon-margin, 0.25rem);
 }
 .plus::before,
 .plus::after {
@@ -160,17 +161,18 @@
 }
 .answer > div {
     min-height: 0;
+    padding-inline: var(--faq-answer-insets, 0 2rem);
     overflow: hidden;
 }
 .answer p {
     @apply body-copy;
-    margin-inline-end: 2rem;
     padding-block-end: 1.5rem;
 }
 .contact {
     max-width: 48rem;
-    margin: 7rem 0 0 auto;
-    padding-bottom: 7rem;
+    margin-block-start: var(--section-space);
+    margin-inline-start: auto;
+    padding-block-end: var(--section-space);
 }
 .contact p {
     margin-bottom: 1.5rem;
@@ -178,7 +180,7 @@
 }
 .contact h2 {
     margin-bottom: 2.5rem;
-    font-size: clamp(2.5rem, 5vw, 5rem);
+    font-size: var(--section-heading-size);
     font-weight: 400;
     line-height: 1.1;
     letter-spacing: -0.05em;
@@ -230,10 +232,7 @@
     .hero p {
         margin-bottom: 1.25rem;
     }
-    .hero h1 {
-        max-width: 18rem;
-        line-height: 1.2;
-    }
+    .hero h1 { text-wrap: balance; }
     .layout {
         display: block;
     }
@@ -249,12 +248,8 @@
     .questionRow {
         min-height: var(--faq-question-height, 4.6rem);
     }
-    .answer p {
-        padding-right: 1rem;
-    }
-    .contact {
-        margin-top: 5rem;
-        padding-bottom: 5rem;
+    .answer > div {
+        padding-inline: var(--faq-answer-insets, 0 3rem);
     }
 }
 

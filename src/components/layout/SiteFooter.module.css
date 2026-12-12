@@ -5,10 +5,13 @@
 }
 
 .footer {
+    --footer-ink: #322018;
+    --foreground: var(--footer-ink);
+    --footer-muted: color-mix(in srgb, var(--footer-ink) 66%, transparent);
     --footer-gutter: max(1.25rem, var(--page-gutter));
-    --footer-heading-gap: clamp(1.625rem, 2.5vw, 3rem);
 
     border-block-start: 1px solid var(--line);
+    color: color-mix(in srgb, var(--footer-ink) 90%, transparent);
     font-weight: 400;
 }
 
@@ -20,7 +23,7 @@
 }
 
 .explore,
-.menu,
+.navigationColumn,
 .consultation {
     min-inline-size: 0;
     padding: 2.25rem var(--footer-gutter);
@@ -30,17 +33,18 @@
     padding-block-start: 3rem;
 }
 
-.menu,
+.navigationColumn,
 .consultation {
     border-block-start: 1px solid var(--line);
 }
 
 .contact {
-    margin-block-start: var(--footer-heading-gap);
+    margin-block-start: clamp(1.75rem, 2.5vw, 2.5rem);
 }
 
 .consultationTitle {
-    margin-block-end: var(--footer-heading-gap);
+    margin-block-end: var(--layout-gap);
+    color: var(--footer-ink);
     font-family: var(--font-cormorant-upright), Georgia, serif;
     font-size: clamp(2rem, 1.5rem + 1vw, 3rem);
     line-height: 1.08;
@@ -48,8 +52,8 @@
 }
 
 .heading {
-    margin-block-end: var(--footer-heading-gap);
-    color: color-mix(in srgb, var(--foreground) 63%, var(--background));
+    margin-block-end: 0.75rem;
+    color: var(--footer-muted);
     font-family: var(--font-lexend), Arial, sans-serif;
     font-size: 0.75rem;
     font-weight: 400;
@@ -57,8 +61,9 @@
     text-transform: uppercase;
 }
 
-.explore .heading {
-    margin-block-end: calc(var(--footer-heading-gap) - 0.375rem);
+.explore > .heading,
+.menu > .heading {
+    margin-block-end: 1rem;
 }
 
 .explore ul {
@@ -70,6 +75,7 @@
     display: flex;
     align-items: center;
     min-block-size: 3.5rem;
+    color: var(--footer-ink);
     font-family: var(--font-cormorant-upright), Georgia, serif;
     font-size: clamp(2.5rem, 1.2rem + 2.2vw, 3.5rem);
     line-height: 1.08;
@@ -79,6 +85,7 @@
 .menu ul {
     display: grid;
     gap: 0.625rem;
+    overflow-wrap: anywhere;
     font-size: 0.8125rem;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -109,6 +116,7 @@
     min-block-size: 4.25rem;
     padding: 1.25rem var(--footer-gutter);
     border-block-start: 1px solid var(--line);
+    color: var(--footer-muted);
     font-size: 0.8125rem;
 }
 
@@ -188,11 +196,6 @@
 }
 
 @media (max-width: 64rem) {
-    .menu ul {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 1rem;
-        overflow-wrap: anywhere;
-    }
     .coffee { min-block-size: 15rem; }
 }
 
@@ -202,12 +205,12 @@
     }
 
     .explore,
-    .menu,
+    .navigationColumn,
     .consultation {
         padding-block-start: 3.375rem;
     }
 
-    .menu {
+    .navigationColumn {
         border-block-start: 0;
         border-inline-start: 1px solid var(--line);
     }
@@ -228,7 +231,7 @@
     }
 
     .explore,
-    .menu,
+    .navigationColumn,
     .consultation {
         padding-block: clamp(3.375rem, 5vw, 5rem);
     }

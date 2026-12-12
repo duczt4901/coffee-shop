@@ -2,7 +2,7 @@
 /**
  * Plugin Name: La Vuon COD Orders
  * Description: Receive COD orders from the La Vuon storefront.
- * Version: 1.0.0
+ * Version: 1.1.3
  * Requires Plugins: woocommerce
  * Requires PHP: 7.4
  */
@@ -17,6 +17,119 @@ defined( 'ABSPATH' ) || exit;
 
 const SOURCE = 'lavuon-cod';
 const FINALIZE_HOOK = 'lavuon_cod_finalize_orders';
+const DEFAULT_FREE_SHIPPING_THRESHOLD = 500000;
+const POLICY_OPTION = 'lavuon_cod_policy';
+
+function shipping_amount( $value, $max ) {
+	if ( ! is_string( $value ) && ! is_int( $value ) ) {
+		return false;
+	}
+	$value = trim( (string) $value );
+	if ( $value === '' ) {
+		return null;
+	}
+	return preg_match( '/^[0-9]+$/D', $value ) && (float) $value <= $max ? (int) $value : false;
+}
+
+function policy_settings() {
+	$settings = get_option( POLICY_OPTION );
+	if ( is_array( $settings ) ) {
+		return $settings;
+	}
+	$cod = get_option( 'woocommerce_cod_settings', array() );
+	return array(
+		'lavuon_storefront_enabled'      => $cod['lavuon_storefront_enabled'] ?? 'no',
+		'lavuon_free_shipping_threshold' => $cod['lavuon_free_shipping_threshold'] ?? (string) DEFAULT_FREE_SHIPPING_THRESHOLD,
+		'lavuon_shipping_fee'            => $cod['lavuon_shipping_fee'] ?? '',
+	);
+}
+
+function sanitize_policy( $settings ) {
+	$threshold = shipping_amount( $settings['lavuon_free_shipping_threshold'] ?? '', 1000000000 );
+	$fee       = shipping_amount( $settings['lavuon_shipping_fee'] ?? '', 1000000 );
+	if ( $threshold === false || $fee === false ) {
+		add_settings_error( POLICY_OPTION, 'lavuon_invalid_shipping', 'Phí và ngưỡng giao hàng phải là số nguyên không âm trong khoảng hiển thị.' );
+		return policy_settings();
+	}
+	return array(
+		'lavuon_storefront_enabled'      => ( $settings['lavuon_storefront_enabled'] ?? '' ) === 'yes' ? 'yes' : 'no',
+		'lavuon_free_shipping_threshold' => (string) $threshold,
+		'lavuon_shipping_fee'            => (string) $fee,
+	);
+}
+
+add_action( 'admin_init', static function () {
+	register_setting( POLICY_OPTION, POLICY_OPTION, array(
+		'type'              => 'array',
+		'sanitize_callback' => __NAMESPACE__ . '\\sanitize_policy',
+	) );
+} );
+add_filter( 'option_page_capability_' . POLICY_OPTION, static function () { return 'manage_woocommerce'; } );
+add_action( 'admin_menu', static function () {
+	add_submenu_page( 'woocommerce', 'Đặt hàng Là Vườn', 'Đặt hàng Là Vườn', 'manage_woocommerce', 'lavuon-cod-orders', __NAMESPACE__ . '\\render_policy_settings' );
+} );
+
+function render_policy_settings() {
+	if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		return;
+	}
+	$settings = policy_settings();
+	?>
+	<div class="wrap">
+		<h1>Đặt hàng Là Vườn</h1>
+		<p>Cấu hình dưới đây áp dụng cho lavuon.cafe. Bật <a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&section=cod' ) ); ?>">Thanh toán khi nhận hàng</a> trong WooCommerce để nhận đơn COD.</p>
+		<p>Quản lý người nhận tại <a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=email' ) ); ?>">Email đơn hàng WooCommerce</a>.</p>
+		<?php settings_errors(); ?>
+		<form method="post" action="options.php">
+			<?php settings_fields( POLICY_OPTION ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="lavuon_storefront_enabled">Nhận đơn COD</label></th>
+					<td><input id="lavuon_storefront_enabled" type="checkbox" name="lavuon_cod_policy[lavuon_storefront_enabled]" value="yes" <?php checked( $settings['lavuon_storefront_enabled'] ?? '', 'yes' ); ?>> Bật nhận đơn từ lavuon.cafe</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="lavuon_free_shipping_threshold">Ngưỡng miễn phí giao hàng (₫)</label></th>
+					<td>
+						<input id="lavuon_free_shipping_threshold" type="number" min="0" max="1000000000" step="1" name="lavuon_cod_policy[lavuon_free_shipping_threshold]" value="<?php echo esc_attr( $settings['lavuon_free_shipping_threshold'] ?? DEFAULT_FREE_SHIPPING_THRESHOLD ); ?>" aria-describedby="lavuon_threshold_help">
+						<p class="description" id="lavuon_threshold_help">Để trống để tắt miễn phí theo ngưỡng. Nhập 0 để miễn phí mọi đơn.</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="lavuon_shipping_fee">Phí giao hàng (₫)</label></th>
+					<td>
+						<input id="lavuon_shipping_fee" type="number" min="0" max="1000000" step="1" name="lavuon_cod_policy[lavuon_shipping_fee]" value="<?php echo esc_attr( $settings['lavuon_shipping_fee'] ?? '' ); ?>" aria-describedby="lavuon_fee_help">
+						<p class="description" id="lavuon_fee_help">Áp dụng khi đơn chưa đủ ngưỡng miễn phí. Để trống nếu cửa hàng xác nhận phí qua điện thoại.</p>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button(); ?>
+		</form>
+	</div>
+	<?php
+}
+
+function checkout_policy() {
+	if ( ! function_exists( 'get_woocommerce_currency' ) || get_woocommerce_currency() !== 'VND' || wc_tax_enabled() ) {
+		return error( 'lavuon_order_unavailable', 503 );
+	}
+	$cod       = get_option( 'woocommerce_cod_settings', array() );
+	$settings  = policy_settings();
+	$threshold = shipping_amount( $settings['lavuon_free_shipping_threshold'] ?? DEFAULT_FREE_SHIPPING_THRESHOLD, 1000000000 );
+	$fee       = shipping_amount( $settings['lavuon_shipping_fee'] ?? '', 1000000 );
+	if ( $threshold === false || $fee === false ) {
+		return error( 'lavuon_order_unavailable', 503 );
+	}
+	return array(
+		'enabled'               => ( $cod['enabled'] ?? '' ) === 'yes' && ( $settings['lavuon_storefront_enabled'] ?? '' ) === 'yes',
+		'freeShippingThreshold' => $threshold,
+		'shippingFee'           => $fee,
+	);
+}
+
+function checkout_config_response() {
+	$policy = checkout_policy();
+	return is_wp_error( $policy ) ? $policy : response( $policy, 200 );
+}
 
 function table_name() {
 	global $wpdb;
@@ -49,17 +162,32 @@ add_action( 'before_woocommerce_init', static function () {
 
 add_action( 'rest_api_init', static function () {
 	register_rest_route( 'lavuon/v1', '/cod-orders', array(
-		'methods'             => 'POST',
-		'callback'            => __NAMESPACE__ . '\\create_order',
-		'permission_callback' => __NAMESPACE__ . '\\authorize',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\checkout_config_response',
+			'permission_callback' => __NAMESPACE__ . '\\authorize',
+		),
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\create_order',
+			'permission_callback' => __NAMESPACE__ . '\\authorize',
+		),
 	) );
 } );
 
 function authorize( $request ) {
-	$expected = defined( 'LAVUON_ORDER_SECRET' ) ? LAVUON_ORDER_SECRET : '';
 	$received = $request->get_header( 'X-Lavuon-Order-Secret' );
+	if ( ! is_string( $received ) || ! preg_match( '/^[a-zA-Z0-9_-]{32,}$/D', $received ) ) {
+		return false;
+	}
+	if ( defined( 'LAVUON_ORDER_SECRET_HASH' ) ) {
+		$hash = LAVUON_ORDER_SECRET_HASH;
+		return is_string( $hash ) && preg_match( '/^[a-f0-9]{64}$/D', $hash )
+			&& hash_equals( $hash, hash( 'sha256', $received ) );
+	}
+	$expected = defined( 'LAVUON_ORDER_SECRET' ) ? LAVUON_ORDER_SECRET : '';
 	return is_string( $expected ) && preg_match( '/^[a-zA-Z0-9_-]{32,}$/D', $expected )
-		&& is_string( $received ) && hash_equals( $expected, $received );
+		&& hash_equals( $expected, $received );
 }
 
 function error( $code, $status ) {
@@ -90,7 +218,7 @@ function supports_transactions() {
 	return (int) $count === count( $tables );
 }
 
-function prepare_order( $input ) {
+function prepare_order( $input, $policy ) {
 	$items = $input['items'] ?? null;
 	$quote = $input['quote'] ?? null;
 	$unit_prices = $quote['unitPrices'] ?? null;
@@ -151,9 +279,10 @@ function prepare_order( $input ) {
 		$order->add_item( $line );
 	}
 
-	$shipping_fee = $quote['shippingFee'];
-	if ( $shipping_fee !== null && ( ! is_int( $shipping_fee ) || $shipping_fee < 0 || $shipping_fee > 1000000 ) ) {
-		return error( 'lavuon_product_changed', 400 );
+	$threshold    = $policy['freeShippingThreshold'];
+	$shipping_fee = $threshold !== null && $subtotal >= $threshold ? 0 : $policy['shippingFee'];
+	if ( $shipping_fee !== $quote['shippingFee'] ) {
+		return new \WP_Error( 'lavuon_shipping_changed', 'lavuon_shipping_changed', array( 'status' => 409, 'checkoutConfig' => $policy ) );
 	}
 	$shipping = new \WC_Order_Item_Shipping();
 	$shipping->set_method_title( $shipping_fee === null ? 'Phí giao hàng sẽ được xác nhận qua điện thoại' : 'Giao hàng' );
@@ -212,10 +341,14 @@ function create_order( $request ) {
 			}
 			return response( json_decode( $row->receipt, true ), 200 );
 		}
-		if ( get_woocommerce_currency() !== 'VND' || wc_tax_enabled() ) {
-			return error( 'lavuon_order_unavailable', 503 );
+		$policy = checkout_policy();
+		if ( is_wp_error( $policy ) ) {
+			return $policy;
 		}
-		$prepared = prepare_order( $input );
+		if ( ! $policy['enabled'] ) {
+			return error( 'lavuon_checkout_paused', 503 );
+		}
+		$prepared = prepare_order( $input, $policy );
 		if ( is_wp_error( $prepared ) ) {
 			return $prepared;
 		}

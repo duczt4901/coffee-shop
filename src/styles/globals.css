@@ -3,12 +3,26 @@
 :root {
     --background: #f4f1ea;
     --foreground: #251f18;
+    --muted-foreground: #625649;
+    --surface: #ece6da;
+    --control-border: #8c7d6d;
     --white: #fff;
-    --line: rgba(17, 17, 17, 0.14);
+    --line: rgb(76 57 41 / 23%);
     --page-gutter: 1rem;
+    --content-frame: calc(100% - 2 * var(--page-gutter));
+    --reading-width: 31rem;
+    --page-heading-size: clamp(2.75rem, 1.7rem + 4.5vw, 5.5rem);
+    --display-heading-size: clamp(2.25rem, 1.15rem + 6.5vw, 7rem);
+    --section-heading-size: clamp(2rem, 1.45rem + 2.7vw, 4rem);
+    --card-heading-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.7rem);
+    --body-size: clamp(0.9375rem, 0.85rem + 0.25vw, 1.125rem);
+    --label-size: 0.875rem;
+    --heading-gap: clamp(1rem, 2vw, 2rem);
+    --layout-gap: clamp(1.5rem, 4vw, 4rem);
+    --grid-gap: clamp(0.75rem, 1.7vw, 1.5rem);
     --route-transition-background: #251f18;
-    --section-space: clamp(3rem, 6vw, 6rem);
-    --section-space-large: clamp(5rem, 10vw, 10rem);
+    --section-space: clamp(3.25rem, 6.5vw, 6.25rem);
+    --section-space-large: clamp(4.5rem, 8.5vw, 8.5rem);
     --site-header-height: 3.75rem;
     --visible-header-height: var(--site-header-height);
     --header-slide: 800ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -28,6 +42,8 @@
 @theme inline {
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-muted: var(--muted-foreground);
+    --color-surface: var(--surface);
     --spacing-page: var(--page-gutter);
     --spacing-section: var(--section-space);
     --spacing-section-large: var(--section-space-large);
@@ -40,14 +56,23 @@
 }
 
 @utility body-copy {
-    max-inline-size: 31rem;
-    font-size: clamp(0.9rem, 0.8rem + 0.25vw, 1.1rem);
+    max-inline-size: var(--reading-width);
+    font-size: var(--body-size);
     font-weight: 300;
     line-height: 1.7;
     letter-spacing: normal;
     text-align: start;
     text-wrap: pretty;
     overflow-wrap: anywhere;
+}
+
+@utility product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 3rem) var(--grid-gap);
+    @media (min-width: 56rem) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 @media (min-width: 48rem) {

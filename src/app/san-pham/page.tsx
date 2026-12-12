@@ -48,7 +48,7 @@ export default function ProductsPage() {
                                         </div>
                                         <div data-product-details className={styles.productInfo}>
                                             <h2>{product.name}</h2>
-                                            <p>{formatListingPrice(product.priceVnd)}</p>
+                                            <p>{product.available ? formatListingPrice(product.priceVnd) : "Hết hàng"}</p>
                                         </div>
                                     </Link>
                                 </div>

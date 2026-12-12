@@ -1,19 +1,20 @@
 @reference "../../styles/globals.css";
 
 .page {
-    --collection-gutter: clamp(1rem, 2.85vw, 4rem);
     background: var(--background);
     color: var(--foreground);
 }
 
 .intro {
-    padding: clamp(2.5rem, 5vw, 4.5rem) var(--collection-gutter) 3rem;
+    inline-size: var(--content-frame);
+    margin-inline: auto;
+    padding-block: var(--section-space) var(--layout-gap);
     text-align: center;
 }
 
 .intro h1 {
     margin: 0;
-    font-size: clamp(2.75rem, 4.25vw, 4.5rem);
+    font-size: var(--page-heading-size);
     font-weight: 400;
     line-height: 1.1;
     letter-spacing: -0.055em;
@@ -21,18 +22,20 @@
 
 .intro p {
     @apply body-copy;
-    margin: 4rem auto 0;
+    margin: var(--heading-gap) auto 0;
+    color: var(--muted-foreground);
+    text-align: center;
 }
 
 .collection {
-    padding: 0 var(--collection-gutter) clamp(4rem, 7vw, 7.5rem);
+    inline-size: var(--content-frame);
+    margin-inline: auto;
+    padding-block-end: var(--section-space);
     scroll-margin-block-start: 1rem;
 }
 
 .productGrid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 3rem 1.25rem;
+    @apply product-grid;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -53,7 +56,7 @@
     position: relative;
     aspect-ratio: 4 / 5;
     overflow: hidden;
-    background: #ede8dd;
+    background: var(--surface);
 }
 
 .packshot {
@@ -85,16 +88,18 @@
 }
 
 .productInfo {
-    padding-top: 1.5rem;
+    padding-block-start: clamp(0.75rem, 1.35vw, 1.25rem);
 }
 
 .productInfo h2 {
     margin: 0;
-    font-size: 0.875rem;
-    font-weight: 400;
-    line-height: 1.45;
-    letter-spacing: -0.035em;
+    font-size: var(--card-heading-size);
+    font-weight: 600;
+    line-height: 1.25;
+    min-block-size: 2lh;
+    letter-spacing: -0.02em;
     text-underline-offset: 0.2em;
+    text-wrap: balance;
 }
 
 .productCard:hover h2 {
@@ -103,8 +108,9 @@
 
 .productInfo p {
     margin: 0.25rem 0 0;
-    color: rgb(37 31 24 / 60%);
-    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    font-size: var(--label-size);
+    font-variant-numeric: tabular-nums;
     line-height: 1.4;
 }
 
@@ -115,7 +121,10 @@
 .feature {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-block: clamp(4rem, 6vw, 6rem);
+    inline-size: var(--content-frame);
+    gap: var(--layout-gap);
+    margin-inline: auto;
+    padding-block: var(--section-space);
 }
 
 .featureImage {
@@ -128,13 +137,13 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: flex-end;
-    padding: 3rem clamp(1.5rem, 2.85vw, 4rem);
+    justify-content: center;
+    padding-block: var(--heading-gap);
 }
 
 .featureCopy h2 {
     margin: 0;
-    font-size: clamp(1.75rem, 2.2vw, 2.5rem);
+    font-size: var(--section-heading-size);
     line-height: 1.2;
     font-weight: 400;
     letter-spacing: -0.045em;
@@ -163,25 +172,7 @@
     border-left: 0.55rem solid transparent;
 }
 
-@media (max-width: 63.999rem) {
-    .productGrid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 @media (max-width: 47.999rem) {
-    .intro {
-        padding-bottom: 2.5rem;
-    }
-    .intro p {
-        margin-top: 2rem;
-    }
-    .productGrid {
-        gap: 2rem 0.75rem;
-    }
-    .productInfo {
-        padding-top: 1rem;
-    }
     .sizeLabel,
     .badge {
         left: 0.5rem;
@@ -200,7 +191,7 @@
         aspect-ratio: 1;
     }
     .featureCopy {
-        padding: 2.5rem var(--collection-gutter) 0;
+        padding-block: 0;
     }
 }
 

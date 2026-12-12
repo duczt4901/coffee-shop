@@ -51,22 +51,20 @@ export function SiteFooter() {
                             </ul>
                         </nav>
 
-                        <nav aria-labelledby="footer-menu-title" className={styles.menu}>
-                            <h2 id="footer-menu-title" className={styles.heading}>{content.site_footer_navigation}</h2>
-                            <ul>
-                                {siteLinks.map(({ href, ariaLabel }) => (
-                                    <li key={href}>
-                                        <Link href={href} aria-current={pathname === href ? "page" : undefined}>{ariaLabel}</Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </nav>
+                        <div className={styles.navigationColumn}>
+                            <nav aria-labelledby="footer-menu-title" className={styles.menu}>
+                                <h2 id="footer-menu-title" className={styles.heading}>{content.site_footer_navigation}</h2>
+                                <ul>
+                                    {siteLinks.map(({ href, ariaLabel }) => (
+                                        <li key={href}>
+                                            <Link href={href} aria-current={pathname === href ? "page" : undefined}>{ariaLabel}</Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </nav>
 
-                        <section className={styles.consultation} aria-labelledby="footer-consultation-title">
-                            <h2 id="footer-consultation-title" className={styles.consultationTitle}>{content.site_contact_title}</h2>
-                            <ContactForm />
-                            <div className={styles.contact}>
-                                <h3 className={styles.heading}>{content.site_footer_contact}</h3>
+                            <section className={styles.contact} aria-labelledby="footer-contact-title">
+                                <h2 id="footer-contact-title" className={styles.heading}>{content.site_footer_contact}</h2>
                                 <address>
                                     {CONTACT_ADDRESS.length > 0 && <p>{CONTACT_ADDRESS.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</p>}
                                     <ul>
@@ -74,7 +72,12 @@ export function SiteFooter() {
                                         {CONTACT_EMAIL && <li>Email · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>}
                                     </ul>
                                 </address>
-                            </div>
+                            </section>
+                        </div>
+
+                        <section className={styles.consultation} aria-labelledby="footer-consultation-title">
+                            <h2 id="footer-consultation-title" className={styles.consultationTitle}>{content.site_contact_title}</h2>
+                            <ContactForm />
                         </section>
                     </div>
 

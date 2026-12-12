@@ -26,6 +26,8 @@ function load(file, imports = {}, globals = {}) {
 
 const catalog = load("src/data/products.ts");
 const commerce = load("src/lib/commerce.ts", { "../data/products": catalog }, { URLSearchParams });
+const checkoutConfig = load("src/lib/checkout-config.ts");
+const testPolicy = { enabled: true, freeShippingThreshold: 700000, shippingFee: null, turnstileSiteKey: "mock-site-key" };
 const product = catalog.products[0];
 const selection = product => ({ slug: product.slug, variationId: commerce.getInitialProductOption(product).id });
 const primary = selection(product);
@@ -46,6 +48,8 @@ const baseImports = {
     "@/data/page-content": { siteContent: { site_nav_products: "Sản phẩm" } },
     "@/data/contact": { ZALO_PHONE: "0356597539", ZALO_URL: "https://zalo.me/0356597539" },
     "@/lib/commerce": commerce,
+    "@/lib/checkout-config": { ...checkoutConfig, loadCheckoutConfig: async () => testPolicy },
+    "@/lib/checkout-turnstile": { runCheckoutTurnstile: async () => "mock-token" },
     "@/components/ui/SkeletonImage": { SkeletonImage: () => null },
     "@/components/ui/EditorialReveal": { EditorialReveal: ({ children }) => children, RevealLine: () => null },
     "@/components/ui/Button": { Button },
@@ -55,6 +59,7 @@ const baseImports = {
     "./PurchaseDialog": { PurchaseDialog: ({ children }) => children(() => {}), PURCHASE_DIALOG_ID: "purchase-dialog" },
     "./cart-drawer": { openCartDrawer() {} },
     "./ShippingAddressFields": { ShippingAddressFields() { return null; } },
+    "./ProductGallery": { ProductGallery() { return null; } },
 };
 
 function cartStore(items = [], failWrite = false, catalogCommerce = commerce) {
@@ -92,7 +97,7 @@ function mount(file, exportName, imports, globals = {}) {
         useEffect: effect,
         useLayoutEffect: effect,
     };
-    const Component = load(file, { ...baseImports, ...imports, react: hooks }, globals)[exportName];
+    const Component = load(file, { ...baseImports, ...imports, react: hooks }, { AbortController, ...globals })[exportName];
     return {
         render(...args) { cursor = 0; effects = []; return Component(...args); },
         flush() { effects.splice(0).forEach(run => run()); },
@@ -238,11 +243,15 @@ test("checkout submits only the selected products and reuses the order key on re
     const requests = [];
     const confirmed = [];
     let allowFirstResponse;
-    const view = mount("src/components/commerce/OrderForm.tsx", "useOrder", {}, {
+    let challenges = 0;
+    const view = mount("src/components/commerce/OrderForm.tsx", "useOrder", {
+        "@/lib/checkout-turnstile": { runCheckoutTurnstile: async () => `token-${++challenges}` },
+    }, {
+        AbortController,
         AbortSignal,
         DOMException,
         crypto: { randomUUID: () => `checkout-key-${requests.length}` },
-        FormData: class { get(key) { return key === "name" ? "  Người mua  " : ""; } },
+        FormData: class { get(key) { return { name: "  Người mua  ", city: "Thành phố Hà Nội", ward: "Phường Ba Đình" }[key] ?? ""; } },
         fetch: async (_path, options) => {
             requests.push(JSON.parse(options.body));
             if (requests.length === 1) {
@@ -254,7 +263,11 @@ test("checkout submits only the selected products and reuses the order key on re
     });
     const event = { currentTarget: {}, preventDefault() {} };
     const render = () => view.render(items, { onOrdered: ordered => confirmed.push(ordered) });
+    assert.equal(render().config, undefined);
+    view.flush();
+    await new Promise(resolve => setImmediate(resolve));
     const order = render();
+    assert.equal(challenges, 0);
     const firstSubmit = order.submit(event);
     await order.submit(event);
     assert.equal(requests.length, 1);
@@ -265,7 +278,10 @@ test("checkout submits only the selected products and reuses the order key on re
     await render().submit(event);
     assert.deepEqual(requests[0].items, items);
     assert.equal(requests[0].customer.name, "Người mua");
+    assert.equal(requests[0].quotedShippingFee, null);
     assert.equal(requests[0].checkoutId, requests[1].checkoutId);
+    assert.equal(challenges, 2);
+    assert.notEqual(requests[0].turnstileToken, requests[1].turnstileToken);
     assert.deepEqual(confirmed, [items]);
     assert.equal(render().receipt.orderNumber, "CF-TEST");
 });
@@ -373,14 +389,18 @@ test("cart drawer keeps first-open state during hydration and stays modal until 
     assert.equal(closes, 1); assert.equal(drawer.dataset.closing, undefined);
 });
 
-test("cart drawer shows a shipping shortfall only below the free shipping threshold", () => {
-    const freeQuantity = Math.ceil(commerce.FREE_SHIPPING_THRESHOLD / product.priceVnd);
+test("cart drawer loads the WooCommerce policy when opened and shows a shipping shortfall", async () => {
+    const freeQuantity = Math.ceil(testPolicy.freeShippingThreshold / product.priceVnd);
     const store = cartStore([{ ...primary, quantity: 1 }]);
     const view = mount("src/components/commerce/CartDrawer.tsx", "CartDrawer", {
         "next/navigation": { usePathname: () => "/" },
         "./useCart": store,
         "./CartItems": { CartItems: () => null },
     });
+    view.render().props.onToggle({ newState: "open" });
+    view.render();
+    view.flush();
+    await new Promise(resolve => setImmediate(resolve));
     assert.match(renderToStaticMarkup(view.render()), /Thêm .* để được miễn phí giao hàng/);
     store.replace([{ ...primary, quantity: freeQuantity }]);
     assert.doesNotMatch(renderToStaticMarkup(view.render()), /miễn phí giao hàng/);

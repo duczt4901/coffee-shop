@@ -1,22 +1,21 @@
 @reference "../../styles/globals.css";
 
 .page {
-    padding: clamp(3rem, 5vw, 5rem) 0 3rem;
+    padding-block: var(--section-space);
     background: var(--background);
     color: var(--foreground);
-    font-size: 1rem;
-    line-height: 1.5;
-    letter-spacing: -0.035em;
+    font-size: var(--body-size);
+    line-height: 1.7;
 }
 
 .content {
-    width: min(73.333333%, 80rem);
+    inline-size: min(var(--content-frame), 52rem);
     margin-inline: auto;
 }
 
 .content h1 {
-    margin: 0 0 5rem;
-    font-size: clamp(2rem, 3.4vw, 3rem);
+    margin-block-end: var(--layout-gap);
+    font-size: var(--page-heading-size);
     font-weight: 400;
     line-height: 1;
     letter-spacing: -0.045em;
@@ -30,14 +29,14 @@
 .intro { @apply body-copy; }
 
 .contactGroup {
-    margin-top: 3rem;
+    margin-block-start: var(--layout-gap);
 }
 
 .contactGroup h2 {
     margin: 0;
-    font-size: inherit;
+    font-size: var(--card-heading-size);
     font-weight: 400;
-    line-height: inherit;
+    line-height: 1.25;
 }
 
 .contactGroup address {
@@ -45,12 +44,12 @@
 }
 
 .emailGroup {
-    margin-top: 1.5rem;
+    margin-block-start: var(--layout-gap);
 }
 
 .emailGroup h2 {
     margin: 0;
-    font-size: clamp(1.75rem, 2.55vw, 2.25rem);
+    font-size: var(--card-heading-size);
     font-weight: 400;
     line-height: 1.12;
     letter-spacing: -0.045em;
@@ -77,19 +76,6 @@
 }
 
 @media (max-width: 47.999rem) {
-    .content {
-        width: calc(100% - 2 * var(--page-gutter));
-    }
-
-    .content h1 {
-        margin-bottom: 3rem;
-        line-height: 1.15;
-    }
-
-    .contactGroup {
-        margin-top: 2.5rem;
-    }
-
     .emailGroup li {
         margin-top: 0.5rem;
     }

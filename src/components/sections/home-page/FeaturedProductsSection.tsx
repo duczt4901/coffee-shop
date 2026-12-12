@@ -63,7 +63,7 @@ export function FeaturedProducts({ limit = products.length, align = "center", cl
                                 </Link>
                             </h3>
 
-                            <p className={styles.productPrice}>{formatListingPrice(product.priceVnd)}</p>
+                            <p className={styles.productPrice}>{product.available ? formatListingPrice(product.priceVnd) : "Hết hàng"}</p>
                         </div>
                     </li>
                 ))}

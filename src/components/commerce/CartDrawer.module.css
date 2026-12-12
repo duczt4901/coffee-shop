@@ -108,9 +108,14 @@
 .body [data-cart-item] > a { aspect-ratio: 1; }
 .body [data-cart-item] > a img { height: auto; aspect-ratio: 1; }
 .body [data-cart-item] > :last-child { grid-column: 3; padding: 0; }
-.summary { padding: 1.5rem 1.5rem max(1.5rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.summary {
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.5rem 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+}
 .subtotal { display: flex; justify-content: space-between; gap: 1rem; }
 .subtotal strong { font-weight: 500; }
-.note { margin: 0.75rem 0 1.25rem; font-size: 0.75rem; line-height: 1.7; }
-.continue { display: block; margin: 1rem auto 0; background: transparent; text-decoration: underline; text-underline-offset: 0.25em; font-size: 0.75rem; cursor: pointer; }
+.note { font-size: var(--label-size); line-height: 1.65; color: var(--muted-foreground); }
+.continue { justify-self: center; background: transparent; text-decoration: underline; text-underline-offset: 0.25em; font-size: var(--label-size); cursor: pointer; }
 .close:focus-visible, .continue:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

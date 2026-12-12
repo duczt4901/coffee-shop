@@ -1,12 +1,11 @@
 import { homeContent as content } from "@/data/page-content";
-import { withFreeShippingAmount } from "@/lib/commerce";
 import styles from "./BenefitsSection.module.css";
 
 const benefits = [
     [content.home_benefit_1_title, content.home_benefit_1_description],
     [content.home_benefit_2_title, content.home_benefit_2_description],
     [content.home_benefit_3_title, content.home_benefit_3_description],
-].map(([title, description]) => ({ title: withFreeShippingAmount(title), description: withFreeShippingAmount(description) }));
+].map(([title, description]) => ({ title, description }));
 
 export function BenefitsSection() {
     return (

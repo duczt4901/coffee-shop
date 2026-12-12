@@ -64,7 +64,7 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     assert.ok(description.includes(result[0].gallery[0].src));
     const commerce = typeScriptModuleURL(new URL("../src/lib/commerce.ts", import.meta.url), { "../data/products": products });
     const { priceOrder } = await importTypeScript(new URL("../src/lib/orders.ts", import.meta.url), { zod: import.meta.resolve("zod"), "../data/products": products, "./commerce": commerce });
-    assert.equal(priceOrder([{ slug: fixture.slug, quantity: 2 }], "30000").total, 276000);
+    assert.equal(priceOrder([{ slug: fixture.slug, quantity: 2 }]).subtotal, 246000);
     assert.throws(() => priceOrder([{ slug: unavailable.slug, quantity: 1 }]), /hết hàng/);
     assert.throws(() => priceOrder([{ slug: expensive.slug, quantity: 2 }]), /giới hạn/);
     assert.throws(() => priceOrder([{ slug: expensive.slug, quantity: 1 }, { slug: fixture.slug, quantity: 1 }]), /giới hạn/);

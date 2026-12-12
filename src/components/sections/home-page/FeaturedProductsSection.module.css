@@ -5,26 +5,33 @@
 }
 
 .sectionHeading {
-    @apply flex flex-col items-center justify-center px-3 py-section-large text-center md:px-6;
+    @apply flex flex-col items-center justify-center px-3 py-section text-center md:px-6;
 }
 
-.sectionKicker { @apply mb-8 text-[clamp(0.8rem,1vw,1rem)] italic; }
+.sectionKicker {
+    margin-block-end: var(--heading-gap);
+    @apply text-[clamp(0.8rem,1vw,1rem)] italic;
+}
 
 .sectionTitle {
-    @apply text-[clamp(2.75rem,14vw,3.75rem)] font-medium uppercase leading-none tracking-[-0.06em] md:text-[clamp(3.75rem,8.5vw,10rem)];
+    font-size: var(--display-heading-size);
+    @apply font-medium uppercase leading-none tracking-[-0.05em];
 }
 
 .sectionTitle em { @apply font-normal lowercase; }
 
-.productShelf { @apply flex flex-col items-center gap-20; }
+.productShelf {
+    @apply flex flex-col items-center;
+    gap: var(--layout-gap);
+}
 .productShelf.alignStart { @apply items-start text-left; }
 
 .productGrid {
-    @apply grid grid-cols-2 gap-x-3 gap-y-8 self-stretch sm:gap-x-5 sm:gap-y-12 lg:grid-cols-4;
+    @apply product-grid self-stretch;
 }
 
 .productMedia {
-    @apply relative flex aspect-4/5 items-center justify-center overflow-hidden bg-[#ede8dd];
+    @apply relative flex aspect-4/5 items-center justify-center overflow-hidden bg-surface;
 }
 
 .productImage { @apply h-auto w-2/3 object-contain transition-transform duration-120; }
@@ -34,13 +41,22 @@
 }
 
 .productBadge {
-    @apply absolute bottom-4 left-4 bg-[#b64d4e] px-1.5 py-0.5 text-xs font-medium uppercase leading-none text-white;
+    @apply absolute bg-foreground px-2 py-1 text-xs font-medium leading-none text-background;
+    inset-block-end: var(--grid-gap);
+    inset-inline-start: var(--grid-gap);
 }
 
-.productDetails { @apply pt-4 sm:pt-7; }
+.productDetails { padding-block-start: clamp(0.75rem, 1.35vw, 1.25rem); }
 
 .productName {
-    @apply text-[clamp(1rem,1.2vw,1.2rem)] font-semibold leading-tight tracking-[-0.02em] text-neutral-800;
+    font-family: var(--font-cormorant-upright), Georgia, serif;
+    font-size: var(--card-heading-size);
+    min-block-size: 2lh;
+    text-wrap: balance;
+    @apply font-semibold leading-tight tracking-[-0.02em];
 }
 
-.productPrice { @apply mt-1 text-[clamp(1rem,1.2vw,1.2rem)] text-neutral-400; }
+.productPrice {
+    @apply mt-1 text-muted tabular-nums;
+    font-size: var(--label-size);
+}

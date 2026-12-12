@@ -165,17 +165,19 @@
       },
       "home_benefit_2_title": {
         "label": "Quyền lợi · Mục 2 · Tiêu đề",
-        "default": "Miễn phí giao hàng từ {free_shipping}",
+        "default": "Giao hàng tận nơi",
         "allowMissing": true,
         "required": true,
-        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng."
+        "instructions": "Dùng tiêu đề chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn.",
+        "legacyTokens": ["{free_shipping}", "500.000đ", "500.000 ₫"]
       },
       "home_benefit_2_description": {
         "label": "Quyền lợi · Mục 2 · Nội dung",
-        "default": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+        "default": "Phí giao hàng và ưu đãi miễn phí được hiển thị khi đặt hàng. Nếu chưa xác định được phí, cửa hàng sẽ liên hệ trước khi gửi.",
         "allowMissing": true,
         "type": "textarea",
-        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng."
+        "instructions": "Dùng nội dung chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn.",
+        "legacyTokens": ["{free_shipping}", "500.000đ", "500.000 ₫"]
       },
       "home_benefit_3_title": {
         "label": "Quyền lợi · Mục 3 · Tiêu đề",
@@ -748,10 +750,9 @@
       },
       "faq_question_answer_26": {
         "label": "question_answer: Đơn từ 500.000đ được miễn phí giao hàng. Với đơn dưới mức này, vu",
-        "default": "Đơn từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, vui lòng liên hệ Zalo để được xác nhận phí trước khi gửi hàng.",
-        "instructions": "Dùng {free_shipping} ở vị trí hiển thị ngưỡng miễn phí giao hàng. Số tiền lấy từ quy tắc tính phí đơn hàng.",
-        "token": "{free_shipping}",
-        "legacyToken": "500.000đ"
+        "default": "Bạn có thể xem phí giao hàng và ưu đãi miễn phí khi đặt hàng. Nếu chưa xác định được phí, cửa hàng sẽ liên hệ để xác nhận trước khi gửi.",
+        "instructions": "Dùng nội dung chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn.",
+        "legacyTokens": ["{free_shipping}", "500.000đ", "500.000 ₫"]
       },
       "faq_question_answer_27": {
         "label": "question_answer: Tôi có thể thay đổi thông tin đơn hàng không?",

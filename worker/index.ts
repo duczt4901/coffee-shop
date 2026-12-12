@@ -1,16 +1,33 @@
 import { orderSchema } from "../src/lib/orders";
-import { CHECKOUT_ENABLED, FREE_SHIPPING_THRESHOLD, getShipping } from "../src/lib/commerce";
 import { protectCheckout, type CheckoutProtectionEnv } from "./checkout-protection";
 import { submitWooCommerceOrder, wooCommerceOrderConfig, type WooCommerceOrderEnv } from "./woocommerce-order";
 import { ADDRESS_CATALOG_PATH } from "../src/lib/vietnam-addresses";
 import { currentAddressCatalog, refreshAddressCatalog, type AddressCatalogStore } from "./address-catalog";
+import { checkoutChallengeConfig, verifyCheckoutChallenge, type CheckoutChallengeEnv } from "./checkout-challenge";
+import { CHECKOUT_POLICY_CRON, readCheckoutPolicy, refreshCheckoutPolicy, type CheckoutPolicyStore } from "./checkout-policy";
 
-export interface Env extends WooCommerceOrderEnv, CheckoutProtectionEnv {
+const ADDRESS_CATALOG_CRON = "17 21 * * *";
+
+export interface Env extends WooCommerceOrderEnv, CheckoutProtectionEnv, CheckoutChallengeEnv {
     ASSETS: { fetch(request: Request): Promise<Response> };
     ADDRESS_CATALOG?: AddressCatalogStore;
+    CHECKOUT_POLICY?: CheckoutPolicyStore;
 }
 
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+const unavailable = () => json({ error: "Cửa hàng chưa thể nhận đơn lúc này. Vui lòng thử lại sau." }, 503);
+
+export async function handleCheckoutConfig(request: Request, env: Env, send: typeof fetch = fetch) {
+    const config = wooCommerceOrderConfig(env);
+    const challenge = checkoutChallengeConfig(env, new URL(request.url).hostname);
+    if (!config || !challenge) return unavailable();
+    try {
+        const policy = await readCheckoutPolicy(env.CHECKOUT_POLICY) ?? await refreshCheckoutPolicy(config, env.CHECKOUT_POLICY, send);
+        return json({ ...policy, turnstileSiteKey: challenge.siteKey });
+    } catch {
+        return unavailable();
+    }
+}
 
 async function readBody(request: Request) {
     const reader = request.body?.getReader();
@@ -62,10 +79,26 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
     if (!parsed.success) return json({ error: "Vui lòng kiểm tra họ tên, số điện thoại, địa chỉ và sản phẩm trong đơn." }, 400);
 
     const config = wooCommerceOrderConfig(env);
-    if (!config) return json({ error: "Cửa hàng chưa thể nhận đơn lúc này. Vui lòng thử lại sau." }, 503);
+    const challenge = checkoutChallengeConfig(env, url.hostname);
+    if (!config || !challenge) return unavailable();
+    const token = (body as { turnstileToken?: unknown }).turnstileToken;
+    const challengeFailed = () => json({ code: "challenge_failed", error: "Chưa xác minh được lượt đặt hàng. Vui lòng bấm đặt hàng để thử lại." }, 403);
+    if (typeof token !== "string" || !token.trim() || token.length > 2048) return challengeFailed();
     try {
-        const result = await submitWooCommerceOrder(parsed.data, config, env.SHIPPING_FEE_VND, send);
-        if (result.status === 409) return json({ error: "Thông tin đơn đã thay đổi. Vui lòng tải lại và thử lại." }, 409);
+        if (!await verifyCheckoutChallenge(token, url.hostname, challenge, send)) return challengeFailed();
+    } catch {
+        return json({ code: "challenge_unavailable", error: "Dịch vụ xác minh đang gián đoạn. Vui lòng thử lại." }, 503);
+    }
+    try {
+        const result = await submitWooCommerceOrder(parsed.data, config, send);
+        if (result.status === 409) {
+            if (result.reason === "shipping_changed") {
+                const checkoutConfig = result.checkoutConfig && { ...result.checkoutConfig, turnstileSiteKey: challenge.siteKey };
+                return json({ code: result.reason, checkoutConfig, error: "Phí giao hàng vừa thay đổi. Vui lòng kiểm tra tổng tiền rồi gửi lại đơn." }, 409);
+            }
+            return json({ error: "Thông tin đơn đã thay đổi. Vui lòng tải lại và thử lại." }, 409);
+        }
+        if (result.status === 503) return unavailable();
         if (result.status === 400) return json({ error: "Sản phẩm hoặc phí giao hàng chưa hợp lệ. Vui lòng thử lại sau." }, 400);
         return json(result.receipt, result.status);
     } catch {
@@ -75,8 +108,14 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
 }
 
 const worker = {
-    async scheduled(_controller: unknown, env: Env) {
-        if (env.ADDRESS_CATALOG) await refreshAddressCatalog(env.ADDRESS_CATALOG);
+    async scheduled({ cron }: { cron: string }, env: Env) {
+        if (cron === ADDRESS_CATALOG_CRON && env.ADDRESS_CATALOG) await refreshAddressCatalog(env.ADDRESS_CATALOG);
+        if (cron === CHECKOUT_POLICY_CRON && env.CHECKOUT_POLICY) {
+            const config = wooCommerceOrderConfig(env);
+            if (!config) throw new Error("Checkout policy sync requires WordPress configuration");
+            const policy = await refreshCheckoutPolicy(config, env.CHECKOUT_POLICY);
+            console.info({ event: "checkout_policy_refreshed", enabled: policy.enabled });
+        }
     },
     async fetch(request: Request, env: Env) {
         const path = new URL(request.url).pathname.replace(/\/$/, "");
@@ -84,20 +123,9 @@ const worker = {
             return await currentAddressCatalog(env.ADDRESS_CATALOG) ?? env.ASSETS.fetch(request);
         }
         if (path === "/gio-hang" || path === "/gio-hang/index.html") return Response.redirect(new URL("/thanh-toan/", request.url), 301);
-        if (!CHECKOUT_ENABLED && (path === "/thanh-toan" || path.startsWith("/thanh-toan/"))) {
-            const page = await env.ASSETS.fetch(new Request(new URL("/404.html", request.url)));
-            const headers = new Headers(page.headers);
-            headers.set("Cache-Control", "no-store");
-            return new Response(page.body, { status: 404, headers });
-        }
-        if (!CHECKOUT_ENABLED && (path === "/api/orders" || path === "/api/checkout-config")) return json({ error: "Not found" }, 404);
-        if (path === "/api/checkout-config" && request.method === "GET") {
-            try {
-                return json({ shippingFee: getShipping(0, env.SHIPPING_FEE_VND), freeShippingThreshold: FREE_SHIPPING_THRESHOLD });
-            } catch {
-                return json({ error: "Phí giao hàng chưa được cấu hình." }, 503);
-            }
-        }
+        if (path === "/api/checkout-config") return request.method === "GET"
+            ? protectCheckout(request, env, () => handleCheckoutConfig(request, env), "config")
+            : json({ error: "Method not allowed" }, 405);
         if (path === "/api/orders") {
             if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
             return protectCheckout(request, env, () => handleOrder(request, env));

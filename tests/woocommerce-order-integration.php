@@ -42,6 +42,32 @@ $submit = static function ( $body, $authenticate = true ) {
 	return rest_do_request( $request );
 };
 
+$config = static function ( $authenticate = true ) {
+	$request = new WP_REST_Request( 'GET', '/lavuon/v1/cod-orders' );
+	if ( $authenticate ) {
+		$request->set_header( 'X-Lavuon-Order-Secret', LAVUON_ORDER_SECRET );
+	}
+	return rest_do_request( $request );
+};
+$policy = array(
+	'lavuon_storefront_enabled'      => 'no',
+	'lavuon_free_shipping_threshold' => '500000',
+	'lavuon_shipping_fee'            => '',
+);
+update_option( 'woocommerce_cod_settings', array( 'enabled' => 'yes' ) );
+update_option( \LaVuon\COD\POLICY_OPTION, $policy );
+$expect( $config( false )->get_status() === 401, 'COD config must require the Worker secret' );
+$expect( $config()->get_data()['enabled'] === false && $submit( $input )->get_status() === 503, 'Paused checkout accepted a new order' );
+$policy['lavuon_storefront_enabled'] = 'yes';
+$policy['lavuon_shipping_fee'] = '30000';
+update_option( \LaVuon\COD\POLICY_OPTION, $policy );
+$expect( $config()->get_data() === array( 'enabled' => true, 'freeShippingThreshold' => 500000, 'shippingFee' => 30000 ), 'Config did not read the WooCommerce settings' );
+$requoted = $submit( $input );
+$expect( $requoted->get_status() === 409 && $requoted->get_data()['code'] === 'lavuon_shipping_changed', 'WordPress accepted a stale shipping quote' );
+$expect( $requoted->get_data()['data']['checkoutConfig'] === $config()->get_data(), 'WordPress did not return the current policy with the stale quote rejection' );
+$policy['lavuon_shipping_fee'] = '';
+update_option( \LaVuon\COD\POLICY_OPTION, $policy );
+
 $expect( $submit( $input, false )->get_status() === 401, 'An unsigned order was accepted' );
 $first = $submit( $input );
 $expect( $first->get_status() === 201, 'Woo order was not created: ' . $first->get_status() );
@@ -70,8 +96,13 @@ $expect( $count_orders() === $before_overflow, 'Stock rejection left an orphan W
 $product->set_regular_price( '139000' );
 $product->set_price( '139000' );
 $product->save();
+$policy['lavuon_shipping_fee'] = '30000';
+$policy['lavuon_storefront_enabled'] = 'no';
+update_option( \LaVuon\COD\POLICY_OPTION, $policy );
 $retry = $submit( array_replace( $input, array( 'quote' => null ) ) );
 $expect( $retry->get_status() === 200 && $retry->get_data() === $receipt, 'A replay lost the original receipt after a catalog update' );
+$policy['lavuon_storefront_enabled'] = 'yes';
+update_option( \LaVuon\COD\POLICY_OPTION, $policy );
 $expect( $submit( array_replace( $input, array( 'requestHash' => hash( 'sha256', 'changed' ) ) ) )->get_status() === 409, 'A changed order reused the checkout ID' );
 
 $stale = array_replace( $input, array( 'checkoutId' => wp_generate_uuid4() ) );

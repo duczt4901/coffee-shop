@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Product } from "@/data/products";
 import { siteContent } from "@/data/page-content";
-import { CHECKOUT_ENABLED, formatPrice, getInitialProductOption, getProductOptions } from "@/lib/commerce";
+import { formatPrice, getInitialProductOption, getProductOptions } from "@/lib/commerce";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { Button } from "@/components/ui/Button";
+import { ProductGallery } from "./ProductGallery";
 import { PURCHASE_DIALOG_ID, PurchaseDialog, type PurchaseMode } from "./PurchaseDialog";
 import { useCart } from "./useCart";
 import styles from "./Commerce.module.css";
@@ -50,11 +51,9 @@ export function ProductPurchase({ product, details, policies, galleryTitle }: { 
             <Button data-product-add onClick={() => open("cart")} disabled={purchaseDisabled} aria-haspopup="dialog" aria-controls={PURCHASE_DIALOG_ID}>
                 {available ? "Thêm vào giỏ hàng" : "Tạm hết hàng"}
             </Button>
-            {CHECKOUT_ENABLED && (
-                <Button className={styles.buyNowButton} onClick={() => open("checkout")} disabled={purchaseDisabled} aria-haspopup="dialog" aria-controls={PURCHASE_DIALOG_ID}>
-                    <span>Mua ngay · <span className="whitespace-nowrap">{formatPrice(selected.priceVnd)}</span></span>
-                </Button>
-            )}
+            <Button className={styles.buyNowButton} onClick={() => open("checkout")} disabled={purchaseDisabled} aria-haspopup="dialog" aria-controls={PURCHASE_DIALOG_ID}>
+                <span>Mua ngay · <span className="whitespace-nowrap">{formatPrice(selected.priceVnd)}</span></span>
+            </Button>
         </div>
     );
 
@@ -62,32 +61,7 @@ export function ProductPurchase({ product, details, policies, galleryTitle }: { 
         <>
             <section data-header-hero className="px-page pb-section pt-6 md:pt-8">
                 <div className={styles.purchaseLayout}>
-                    <div className={styles.purchaseGallery}>
-                        <div data-product-media className={styles.purchaseMedia} style={{ backgroundColor: `color-mix(in srgb, ${product.accent} 5%, var(--background))` }}>
-                            <Image
-                                src={product.image}
-                                alt={product.imageAlt || product.name}
-                                width={1200}
-                                height={1200}
-                                loading="eager"
-                                fetchPriority="high"
-                                sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
-                                className={styles.purchasePackshot}
-                            />
-                        </div>
-                        {!!product.gallery?.length && (
-                            <section className="mt-8" aria-labelledby="product-gallery-title">
-                                <h2 id="product-gallery-title" className="mb-5 text-2xl">{galleryTitle}</h2>
-                                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="list">
-                                    {product.gallery.map(({ src, alt }) => (
-                                        <li key={src} className="relative aspect-square bg-foreground/5">
-                                            <Image src={src} alt={alt} fill sizes="(min-width: 768px) 16vw, 45vw" className="object-contain" />
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        )}
-                    </div>
+                    <ProductGallery product={product} title={galleryTitle} />
                     <div className="min-w-0">
                         <nav aria-label="Đường dẫn" className={styles.purchaseBreadcrumb}>
                             <Link href="/san-pham/">{siteContent.site_nav_products}</Link>

@@ -32,7 +32,8 @@ export function collectViewportLayout() {
         coffeeStage: measure("[data-coffee-stage]"),
         coffeeScene: measure("[data-coffee-scene]"),
         coffeeText: copies.length ? {
-            visible: copies.map((element) => [...element.classList].some((name) => name.includes("__copyVisible"))),
+            openingVisible: getComputedStyle(copies[0]).visibility === "visible" && !copies[0].querySelector('[class*="__revealWord"]'),
+            closingVisible: [...copies[1].classList].some((name) => name.includes("__copyVisible")),
             closingTop: copies[1].parentElement.getBoundingClientRect().top,
         } : null,
         gallery: measure("[data-process-gallery]"),
@@ -72,7 +73,8 @@ if (process.argv[1]?.endsWith("check-viewport-layout.mjs")) {
             assert(Math.abs(snapshot.canvas.height - snapshot.coffeeFrame.height - snapshot.canvasPaddingTop) <= 1, `${label}: padding must not stretch the render frame`);
             assert(Math.abs(snapshot.coffeeStage.height - snapshot.canvas.height) <= 1, `${label}: stage height must follow canvas`);
             assert(Math.abs(snapshot.coffeeScene.height - snapshot.canvas.height) <= 1, `${label}: scene height must follow canvas`);
-            assert.deepEqual(snapshot.coffeeText.visible, [snapshot.coffeeText.closingTop > snapshot.stableHeight * 0.6, snapshot.coffeeText.closingTop <= snapshot.stableHeight * 0.7], `${label}: opening and closing must overlap briefly`);
+            assert(snapshot.coffeeText.openingVisible, `${label}: opening copy stays visible`);
+            assert.equal(snapshot.coffeeText.closingVisible, snapshot.coffeeText.closingTop <= snapshot.stableHeight * 0.7, `${label}: closing copy enters on scroll`);
         }
         if (snapshot.productMedia) assert(Math.abs(snapshot.productMedia.height - snapshot.productMedia.width) <= 1, `${label}: product media must be square`);
         if (report.before) {

@@ -3,12 +3,9 @@ import { getProduct, type Product } from "../data/products";
 type ProductSelection = { slug: string; variationId?: number };
 export type CartItem = ProductSelection & { quantity: number };
 type ProductOption = Pick<Product, "sizeLabel" | "priceVnd" | "available"> & { id?: number };
-export const CHECKOUT_ENABLED = true;
-export const FREE_SHIPPING_THRESHOLD = 500000;
 export const MAX_QUANTITY = 99;
 const priceFormatter = new Intl.NumberFormat("vi-VN");
 export const formatPrice = (amount: number) => `${priceFormatter.format(amount)} ₫`;
-export const withFreeShippingAmount = (text: string) => text.replaceAll("{free_shipping}", formatPrice(FREE_SHIPPING_THRESHOLD));
 export const formatListingPrice = (amount: number) => `${priceFormatter.format(amount)} vnđ`;
 
 export function getProductOptions(product: Product): ProductOption[] {
@@ -80,12 +77,4 @@ export function getCartLines(items: CartItem[]) {
         const product = getPurchasableProduct(item);
         return product ? [{ ...item, product, lineTotal: product.priceVnd * item.quantity }] : [];
     });
-}
-
-export function getShipping(subtotal: number, configuredFee?: string): number | null {
-    if (subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
-    if (configuredFee === undefined || configuredFee.trim() === "") return null;
-    const fee = Number(configuredFee);
-    if (!Number.isSafeInteger(fee) || fee < 0 || fee > 1000000) throw new Error("SHIPPING_FEE_VND is invalid");
-    return fee;
 }

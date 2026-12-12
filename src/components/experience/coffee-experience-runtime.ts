@@ -7,31 +7,23 @@ import styles from "./CoffeeBagExperience.module.css";
 export function setupCoffeeExperience(section: HTMLElement, modelRef: { current: CoffeeParallaxHandle | null }) {
     const model = modelRef.current;
     const scene = section.querySelector<HTMLElement>("[data-coffee-scene]");
-    if (!scene) return;
+    const closingCopy = section.querySelector<HTMLElement>('[data-display-copy="closing"]');
+    const closingTrack = closingCopy?.parentElement;
+    if (!scene || !closingCopy || !closingTrack) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     section.classList.add(styles.animated);
-    const copies = Array.from(section.querySelectorAll<HTMLElement>("[data-display-copy]"));
-    const closingTrack = copies[1].parentElement!;
     const sync = () => {
         const bounds = scene.getBoundingClientRect();
         const viewport = getScrollViewportHeight();
         const progress = Math.max(0, Math.min(1, (viewport - bounds.top) / (viewport + bounds.height)));
         if (!reducedMotion.matches) modelRef.current?.setProgress(progress);
         // The track keeps moving after sticky text reaches its viewport anchor.
-        const closingTop = closingTrack.getBoundingClientRect().top;
-        const openingExited = closingTop <= viewport * 0.6;
-        const closingEntered = closingTop <= viewport * 0.7;
-        copies[0].classList.toggle(styles.copyVisible, !openingExited);
-        copies[0].classList.toggle(styles.copyAbove, openingExited);
-        copies[1].classList.toggle(styles.copyVisible, closingEntered);
+        closingCopy.classList.toggle(styles.copyVisible, closingTrack.getBoundingClientRect().top <= viewport * 0.7);
     };
 
-    const splits = copies.map((copy) => {
-        const split = splitWords(copy, styles.revealWord, styles.revealLine);
-        split.words.forEach((word, index) => word.style.setProperty("--word-index", String(index)));
-        return split;
-    });
+    const split = splitWords(closingCopy, styles.revealWord, styles.revealLine);
+    split.words.forEach((word, index) => word.style.setProperty("--word-index", String(index)));
     const stop = observeScroll(sync);
     const updateMotion = () => {
         if (reducedMotion.matches) modelRef.current?.setProgress(0.5);
@@ -43,10 +35,8 @@ export function setupCoffeeExperience(section: HTMLElement, modelRef: { current:
         stop();
         reducedMotion.removeEventListener("change", updateMotion);
         model?.setProgress(0.5);
-        splits.forEach((split) => split.revert());
-        copies.forEach((copy) => {
-            copy.classList.remove(styles.copyVisible, styles.copyAbove);
-        });
+        split.revert();
+        closingCopy.classList.remove(styles.copyVisible);
         section.classList.remove(styles.animated);
     };
 }

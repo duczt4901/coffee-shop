@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cartItemKey, getPurchasableProduct, getShipping, MAX_QUANTITY } from "./commerce";
+import { cartItemKey, getPurchasableProduct, MAX_QUANTITY } from "./commerce";
 
 export const orderSchema = z.object({
     checkoutId: z.string().uuid(),
@@ -22,10 +22,11 @@ export const orderSchema = z.object({
         .max(20),
     notes: z.string().trim().max(1000).default(""),
     website: z.literal("").default(""),
+    quotedShippingFee: z.number().int().min(0).max(1000000).nullable(),
 });
 export type OrderInput = z.infer<typeof orderSchema>;
 
-export function priceOrder(items: OrderInput["items"], shippingFee?: string) {
+export function priceOrder(items: OrderInput["items"]) {
     const seen = new Set<string>();
     const lines = items.map(({ slug, variationId, quantity }) => {
         const product = getPurchasableProduct({ slug, variationId });
@@ -37,8 +38,6 @@ export function priceOrder(items: OrderInput["items"], shippingFee?: string) {
         return { slug, ...(variationId === undefined ? {} : { variationId }), quantity, name: product.name, sizeLabel: product.sizeLabel, unitPrice: product.priceVnd, lineTotal };
     });
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-    const shipping = getShipping(subtotal, shippingFee);
-    const total = shipping === null ? null : subtotal + shipping;
-    if (!Number.isSafeInteger(subtotal) || (total !== null && !Number.isSafeInteger(total))) throw new Error("Giá trị đơn hàng vượt giới hạn cho phép.");
-    return { lines, subtotal, shippingFee: shipping, total };
+    if (!Number.isSafeInteger(subtotal)) throw new Error("Giá trị đơn hàng vượt giới hạn cho phép.");
+    return { lines, subtotal };
 }
