@@ -21,7 +21,7 @@ function group(name, suffix, description, fields) {
     };
 }
 
-const names = Object.keys(ids);
+const names = Object.keys(ids).filter(name => name !== "site");
 const groups = names.map(name => group(name, "", pageFields[name].path ?? "Thông tin công khai dùng chung cho toàn website.",
     Object.entries(pageFields[name].fields).map(([key, field]) => {
         const type = field.choices ? "select" : field.type === "phone" ? "text" : field.type === "zalo" ? "url" : field.type ?? (field.default.length > 100 ? "textarea" : "text");
@@ -55,11 +55,15 @@ const mediaGroups = names.map(name => group(name, "Ảnh và video · ", "Ảnh 
 const outputs = [
     ["acf-page-fields.json", groups],
     ["acf-page-images.json", mediaGroups],
+    ["lavuon-site-settings/fields.json", Object.fromEntries([
+        ...Object.entries(pageFields.site.fields).filter(([key]) => !["site_name", "site_short_name", "site_title", "site_description"].includes(key)),
+        ...Object.entries(pageImageFields.site).filter(([key]) => key !== "site_image_share").map(([key, field]) => [key, { ...field, type: "image", default: 0 }]),
+    ])],
 ];
 for (const [file, values] of outputs) {
     await writeFile(new URL(`../wordpress/${file}`, import.meta.url), `${JSON.stringify(values, null, 2)}\n`);
 }
 console.log(`Exported ACF field groups for ${names.length} pages in wordpress/.`);
 for (const [name, page] of Object.entries(pageFields)) {
-    if (!ids[name] && page.idEnv) console.log(`Set ${page.idEnv} to include ${page.title} in the export.`);
+    if (name !== "site" && !ids[name] && page.idEnv) console.log(`Set ${page.idEnv} to include ${page.title} in the export.`);
 }

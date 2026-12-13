@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/layout/BrandIntro";
+import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { FeaturedProductsSection } from "@/components/sections/home-page";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { ImageReveal } from "@/components/ui/ImageReveal";
@@ -12,6 +13,7 @@ import styles from "./page.module.css";
 export default function StoryPage() {
     return (
         <article className={styles.page} data-story-page>
+            <BreadcrumbSchema path="/cau-chuyen/" />
             <section className={styles.opening} aria-labelledby="story-title">
                 <EditorialReveal>
                     <div className={styles.intro} data-story-intro>

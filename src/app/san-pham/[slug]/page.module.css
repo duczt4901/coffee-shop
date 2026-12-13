@@ -3,14 +3,13 @@
 .information {
     display: grid;
     gap: clamp(2.75rem, 4vw, 4rem);
-    margin-block-start: clamp(2.5rem, 4vw, 3.75rem);
 }
 
 .purchasePolicies {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     gap: 1rem 1.5rem;
-    padding-block-start: 0.375rem;
+    margin-block: clamp(1.125rem, 2.5vw, 2rem);
     font-size: 0.8125rem;
     line-height: 1.55;
 }
@@ -63,6 +62,7 @@
     --faq-icon-size: 0.75rem;
     --faq-icon-margin: 0.25rem;
     --faq-answer-insets: calc(var(--faq-question-inset) + var(--faq-icon-size) + var(--faq-icon-margin) + var(--faq-question-gap)) var(--faq-question-inset);
+    --faq-answer-max-width: none;
 }
 
 .specifications > div {

@@ -678,65 +678,6 @@
     "description": "Ảnh hoặc video dùng trên La Vườn Coffee."
   },
   {
-    "key": "group_coffee_site_images",
-    "title": "Coffee-shop · Ảnh và video · Thông tin website",
-    "fields": [
-      {
-        "key": "field_coffee_site_image_logo",
-        "name": "site_image_logo",
-        "label": "Wordmark header · Ảnh ngang nền trong suốt",
-        "type": "image",
-        "instructions": "Để trống dùng ảnh mặc định hoặc ẩn ảnh tùy chọn. Thêm văn bản thay thế trong Media Library cho ảnh có nội dung. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "return_format": "id",
-        "preview_size": "medium",
-        "library": "all",
-        "required": 0,
-        "max_size": 10,
-        "mime_types": "jpg,jpeg,png,webp"
-      },
-      {
-        "key": "field_coffee_site_image_footer",
-        "name": "site_image_footer",
-        "label": "Ảnh ngang dưới footer · Ưu tiên ảnh rộng",
-        "type": "image",
-        "instructions": "Để trống dùng ảnh mặc định hoặc ẩn ảnh tùy chọn. Thêm văn bản thay thế trong Media Library cho ảnh có nội dung. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "return_format": "id",
-        "preview_size": "medium",
-        "library": "all",
-        "required": 0,
-        "max_size": 10,
-        "mime_types": "jpg,jpeg,png,webp"
-      },
-      {
-        "key": "field_coffee_site_image_share",
-        "name": "site_image_share",
-        "label": "Ảnh chia sẻ mặc định · 1200 × 630 px",
-        "type": "image",
-        "instructions": "Để trống dùng ảnh mặc định hoặc ẩn ảnh tùy chọn. Thêm văn bản thay thế trong Media Library cho ảnh có nội dung. Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "return_format": "id",
-        "preview_size": "medium",
-        "library": "all",
-        "required": 0,
-        "max_size": 10,
-        "mime_types": "jpg,jpeg,png,webp"
-      }
-    ],
-    "location": [
-      [
-        {
-          "param": "page",
-          "operator": "==",
-          "value": "293"
-        }
-      ]
-    ],
-    "position": "normal",
-    "style": "default",
-    "active": true,
-    "show_in_rest": 1,
-    "description": "Ảnh hoặc video dùng trên La Vườn Coffee."
-  },
-  {
     "key": "group_coffee_wholesale_images",
     "title": "Coffee-shop · Ảnh và video · Hợp tác bán sỉ",
     "fields": [
@@ -744,6 +685,19 @@
         "key": "field_coffee_wholesale_image_hero",
         "name": "wholesale_image_hero",
         "label": "Bán sỉ · Ảnh hero",
+        "type": "image",
+        "instructions": "Để trống dùng ảnh mặc định hoặc ẩn ảnh tùy chọn. Thêm văn bản thay thế trong Media Library cho ảnh có nội dung. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "return_format": "id",
+        "preview_size": "medium",
+        "library": "all",
+        "required": 0,
+        "max_size": 10,
+        "mime_types": "jpg,jpeg,png,webp"
+      },
+      {
+        "key": "field_coffee_wholesale_image_benefit_4",
+        "name": "wholesale_image_benefit_4",
+        "label": "Lợi ích · Ảnh ba túi cà phê",
         "type": "image",
         "instructions": "Để trống dùng ảnh mặc định hoặc ẩn ảnh tùy chọn. Thêm văn bản thay thế trong Media Library cho ảnh có nội dung. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "return_format": "id",

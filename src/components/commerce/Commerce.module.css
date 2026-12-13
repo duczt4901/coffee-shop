@@ -417,13 +417,19 @@
     @media (min-width: 48rem) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    @media (min-width: 64rem) {
+        container-type: inline-size;
+    }
 }
 
 .purchaseGallery {
     --thumbnail-size: clamp(3.25rem, 6vw, 4.5rem);
+    --gallery-gap: 0.75rem;
+    --thumbnail-rail-width: 0px;
     display: grid;
     grid-template-areas: "image" "thumbnails";
-    gap: 0.75rem;
+    gap: var(--gallery-gap);
     min-inline-size: 0;
     align-self: start;
 
@@ -431,14 +437,17 @@
         grid-template-areas: "image";
 
         &:has(.purchaseThumbnails) {
+            --thumbnail-rail-width: calc(var(--thumbnail-size) + var(--gallery-gap));
             grid-template-areas: "thumbnails image";
             grid-template-columns: var(--thumbnail-size) minmax(0, 1fr);
         }
     }
 
     @media (min-width: 64rem) {
+        /* The square image determines the gallery's height. */
+        --gallery-height: calc((100cqi - var(--layout-gap)) / 2 - var(--thumbnail-rail-width));
         position: sticky;
-        inset-block-start: var(--visible-header-height);
+        inset-block-start: max(calc(var(--visible-header-height) + 0.75rem), calc((var(--stable-viewport-height) - var(--gallery-height)) / 2));
     }
 }
 

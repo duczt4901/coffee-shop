@@ -1,0 +1,253 @@
+{
+  "site_nav_order": {
+    "label": "Thứ tự mục trong menu chính",
+    "default": [
+      "about",
+      "story",
+      "products",
+      "wholesale"
+    ],
+    "allowMissing": true,
+    "choices": {
+      "about": "Về chúng tôi",
+      "story": "Câu chuyện",
+      "products": "Sản phẩm",
+      "wholesale": "Hợp tác bán sỉ"
+    },
+    "required": true
+  },
+  "site_nav_home": {
+    "label": "Menu · Trang chủ",
+    "default": "Trang chủ",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_nav_about": {
+    "label": "Menu · Về chúng tôi",
+    "default": "Về chúng tôi",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_nav_story": {
+    "label": "Menu · Câu chuyện",
+    "default": "Câu chuyện",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_nav_products": {
+    "label": "Menu · Sản phẩm",
+    "default": "Sản phẩm",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_nav_wholesale": {
+    "label": "Menu · Hợp tác bán sỉ",
+    "default": "Hợp tác bán sỉ",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_nav_faq": {
+    "label": "Menu · Câu hỏi thường gặp",
+    "default": "Câu hỏi thường gặp",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_nav_faq_short": {
+    "label": "Header · Nhãn FAQ ngắn",
+    "default": "FAQ",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_nav_contact": {
+    "label": "Menu · Liên hệ",
+    "default": "Liên hệ",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_drawer_products": {
+    "label": "Menu mở rộng · Tất cả sản phẩm",
+    "default": "Tất cả sản phẩm",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_drawer_cart": {
+    "label": "Menu mở rộng · Giỏ hàng",
+    "default": "Giỏ hàng",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_drawer_contact": {
+    "label": "Menu mở rộng · Liên hệ",
+    "default": "Gửi lời nhắn",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_drawer_zalo": {
+    "label": "Menu mở rộng · Nút Zalo",
+    "default": "Liên hệ Zalo ↗",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_phone": {
+    "label": "Điện thoại công khai",
+    "default": "0356597539",
+    "allowMissing": true,
+    "type": "phone",
+    "required": true,
+    "instructions": "Dùng chung cho menu, footer, trang Liên hệ và khối tư vấn."
+  },
+  "site_zalo_url": {
+    "label": "Đường dẫn Zalo (https://zalo.me/…) · Để trống dùng số điện thoại",
+    "default": "",
+    "allowMissing": true,
+    "type": "zalo"
+  },
+  "site_address_1": {
+    "label": "Địa chỉ · Dòng 1",
+    "default": "",
+    "allowMissing": true,
+    "instructions": "Dùng cho footer và trang Liên hệ. Để trống dòng không dùng."
+  },
+  "site_address_2": {
+    "label": "Địa chỉ · Dòng 2",
+    "default": "",
+    "allowMissing": true,
+    "instructions": "Dùng cho footer và trang Liên hệ. Để trống dòng không dùng."
+  },
+  "site_address_3": {
+    "label": "Địa chỉ · Dòng 3",
+    "default": "",
+    "allowMissing": true,
+    "instructions": "Dùng cho footer và trang Liên hệ. Để trống dòng không dùng."
+  },
+  "site_email": {
+    "label": "Email liên hệ chung",
+    "default": "",
+    "allowMissing": true,
+    "type": "email",
+    "instructions": "Dùng cho footer và trang Liên hệ. Để trống để ẩn."
+  },
+  "site_footer_explore": {
+    "label": "Footer · Tiêu đề cột Khám phá",
+    "default": "Khám phá",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_footer_navigation": {
+    "label": "Footer · Tiêu đề cột Điều hướng",
+    "default": "Điều hướng",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_footer_contact": {
+    "label": "Footer · Tiêu đề cột Liên hệ",
+    "default": "Liên hệ",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_footer_copyright": {
+    "label": "Footer · Nội dung bản quyền",
+    "default": "Là Vườn Coffee",
+    "allowMissing": true
+  },
+  "site_footer_cta_products": {
+    "label": "Ảnh dưới footer · Nút Sản phẩm",
+    "default": "Sản phẩm",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_footer_cta_wholesale": {
+    "label": "Ảnh dưới footer · Nút Hợp tác bán sỉ",
+    "default": "Hợp tác bán sỉ",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_title": {
+    "label": "Khối Liên hệ · Tiêu đề",
+    "default": "Cùng Vườn chọn hạt phù hợp.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_description": {
+    "label": "Khối Liên hệ · Đoạn giới thiệu",
+    "default": "Bạn đang chọn cà phê cho quán hay tìm một vị hợp với cách pha ở nhà? Để lại thông tin để Vườn trao đổi cùng bạn.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_call": {
+    "label": "Khối Liên hệ · Nhãn gọi điện",
+    "default": "Gọi Vườn",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_zalo": {
+    "label": "Khối Liên hệ · Nhãn mở Zalo",
+    "default": "Nhắn Zalo",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_name": {
+    "label": "Khối Liên hệ · Nhãn ô họ tên",
+    "default": "Họ và tên",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_phone": {
+    "label": "Khối Liên hệ · Nhãn ô số điện thoại",
+    "default": "Số điện thoại",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_submit": {
+    "label": "Khối Liên hệ · Nút Nhận tư vấn",
+    "default": "Nhận tư vấn",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_message_intro": {
+    "label": "Khối Liên hệ · Lời mở đầu trong tin nhắn",
+    "default": "Chào Vườn, mình muốn được tư vấn về cà phê.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_message_label": {
+    "label": "Khối Liên hệ · Nhãn ô nội dung tin nhắn",
+    "default": "Nội dung tin nhắn",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_draft_hint": {
+    "label": "Khối Liên hệ · Hướng dẫn gửi tin nhắn",
+    "default": "Sao chép nội dung rồi gửi cho Vườn trong Zalo.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_copy": {
+    "label": "Khối Liên hệ · Nút sao chép",
+    "default": "Sao chép nội dung",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_copied": {
+    "label": "Khối Liên hệ · Thông báo sao chép",
+    "default": "Đã sao chép. Mở Zalo để dán và gửi tin nhắn.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_contact_copy_manual": {
+    "label": "Khối Liên hệ · Hướng dẫn sao chép thủ công",
+    "default": "Hãy sao chép nội dung đã chọn rồi gửi trong Zalo.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_image_logo": {
+    "label": "Wordmark header · Ảnh ngang nền trong suốt",
+    "default": 0,
+    "type": "image"
+  },
+  "site_image_footer": {
+    "label": "Ảnh ngang dưới footer · Ưu tiên ảnh rộng",
+    "default": 0,
+    "type": "image"
+  }
+}

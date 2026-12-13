@@ -17,8 +17,7 @@ const sceneLayers = [
     { id: "front", x: 100, y: -80, rotate: 16, photo: false },
 ] as const;
 const bundledPhoto = layers.desktop.products.src;
-// shortcut: WP attachment 290 still selects the studio original; remove this alias when the cutout is selected in WP.
-const productPhoto = homeImages.home_image_scene_products === "/images/pages/wp-290-fe3ab9240d5dca13.webp" ? bundledPhoto : homeImages.home_image_scene_products;
+const productPhoto = homeImages.home_image_scene_products;
 
 export function CoffeeParallaxScene({ ref }: { ref: Ref<CoffeeParallaxHandle> }) {
     const rootRef = useRef<HTMLDivElement>(null);
@@ -53,16 +52,19 @@ export function CoffeeParallaxScene({ ref }: { ref: Ref<CoffeeParallaxHandle> })
 
     const fallback = status === "fallback";
     const visibleLayers = fallback ? [{ id: "products", x: 0, y: 0, rotate: 0, photo: true }] as const : sceneLayers;
+    const mobilePhoto = layers.mobile.products;
     const aspect = {
         "--frame-ratio": layers.desktop.products.frameWidth / layers.desktop.products.frameHeight,
-        "--mobile-frame-ratio": layers.mobile.products.frameWidth / layers.mobile.products.frameHeight,
-        "--mobile-product-height": layers.mobile.products.displayHeight / 100,
+        "--mobile-frame-ratio": mobilePhoto.frameWidth / mobilePhoto.frameHeight,
+        "--mobile-product-width": mobilePhoto.displayWidth / 100,
+        "--mobile-product-height": mobilePhoto.displayHeight / 100,
+        "--mobile-product-center-offset": (mobilePhoto.left + mobilePhoto.displayWidth / 2 - 50) / 100,
     } as CSSProperties;
 
     return (
-        <div ref={rootRef} data-coffee-canvas data-coffee-state="2d" data-coffee-parallax data-parallax-ready={status === "ready"} data-parallax-fallback={fallback} className={`${framing.canvas} ${styles.scene}`} role="img" aria-label="Cà phê Robusta Lâm Đồng">
+        <div ref={rootRef} data-coffee-canvas data-coffee-state="2d" data-coffee-parallax data-parallax-ready={status === "ready"} data-parallax-fallback={fallback} className={`${framing.canvas} ${styles.scene}`} style={aspect} role="img" aria-label="Cà phê Robusta Lâm Đồng">
             <div data-coffee-frame className={styles.frame}>
-                <div className={styles.artboard} style={aspect}>
+                <div className={styles.artboard}>
                 {visibleLayers.map(item => {
                     const desktop = layers.desktop[item.id], mobile = layers.mobile[item.id];
                     const desktopSrc = item.id === "products" ? productPhoto : homeImages[`home_image_beans_${item.id}_desktop`];

@@ -7,6 +7,7 @@ import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { SkeletonHtml } from "@/components/ui/SkeletonHtml";
 import { database } from "@/lib/database";
 import { createMetadata } from "@/lib/metadata";
+import { yoastMetadata } from "@/lib/seo-data";
 import { blogCategoryPath, blogPostPath, getWordPressBlog, getWordPressFeaturedMedia } from "@/lib/wordpress-blog";
 import { sanitizeWordPressHtml, wordPressText } from "@/lib/wordpress-content";
 import styles from "./page.module.css";
@@ -35,14 +36,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { post, category } = await resolvePage(params);
     const title = post ? wordPressText(post.title.rendered) : category ? wordPressText(category.name) : "Bài viết";
     const description = post ? wordPressText(post.excerpt.rendered) : category ? wordPressText(category.description) : "Những bài viết từ Là Vườn Coffee.";
-    const featured = post && await getWordPressFeaturedMedia(post.featured_media);
+    const featured = post && await getWordPressFeaturedMedia(post.lavuon_share_image_id || post.featured_media);
     const metadata = createMetadata({
         title: `${title} | ${database.site.name}`,
         description: description || database.site.description,
         path: post ? blogPostPath(post.slug) : category ? blogCategoryPath(category.slug) : "/bai-viet/",
         image: featured?.src,
+        page: yoastMetadata(post?.yoast_head_json ?? category?.yoast_head_json, true, new URL(database.site.url).origin),
     });
-    if (post) metadata.openGraph = { ...metadata.openGraph, type: "article" };
+    if (post && metadata.openGraph) metadata.openGraph = { ...metadata.openGraph, type: "article" };
     return metadata;
 }
 

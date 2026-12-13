@@ -32,8 +32,7 @@ export function collectViewportLayout() {
         coffeeStage: measure("[data-coffee-stage]"),
         coffeeScene: measure("[data-coffee-scene]"),
         coffeeText: copies.length ? {
-            openingVisible: getComputedStyle(copies[0]).visibility === "visible" && !copies[0].querySelector('[class*="__revealWord"]'),
-            closingVisible: [...copies[1].classList].some((name) => name.includes("__copyVisible")),
+            visible: copies.map((element) => [...element.classList].some((name) => name.includes("__copyVisible"))),
             closingTop: copies[1].parentElement.getBoundingClientRect().top,
         } : null,
         gallery: measure("[data-process-gallery]"),
@@ -68,13 +67,13 @@ if (process.argv[1]?.endsWith("check-viewport-layout.mjs")) {
             assert(Math.abs(width / height - snapshot.coffeeFrame.width / snapshot.coffeeFrame.height) < 0.005, `${label}: buffer aspect ratio`);
             assert.equal(snapshot.coffeeStage.position, "relative", `${label}: coffee stage must stay in document flow`);
             assert(snapshot.coffeeFrame.height >= snapshot.canvasMinimumHeight, `${label}: frame must respect 100vh minimum`);
-            const expectedPaddingTop = snapshot.width < 768 ? 0 : snapshot.coffeeFrame.height / 2;
+            const paddingRatio = Math.max(0, Math.min(0.5, (snapshot.width - 768) / 1024));
+            const expectedPaddingTop = snapshot.coffeeFrame.height * paddingRatio;
             assert(Math.abs(snapshot.canvasPaddingTop - expectedPaddingTop) <= 1, `${label}: top padding must match the responsive frame spacing`);
             assert(Math.abs(snapshot.canvas.height - snapshot.coffeeFrame.height - snapshot.canvasPaddingTop) <= 1, `${label}: padding must not stretch the render frame`);
             assert(Math.abs(snapshot.coffeeStage.height - snapshot.canvas.height) <= 1, `${label}: stage height must follow canvas`);
             assert(Math.abs(snapshot.coffeeScene.height - snapshot.canvas.height) <= 1, `${label}: scene height must follow canvas`);
-            assert(snapshot.coffeeText.openingVisible, `${label}: opening copy stays visible`);
-            assert.equal(snapshot.coffeeText.closingVisible, snapshot.coffeeText.closingTop <= snapshot.stableHeight * 0.7, `${label}: closing copy enters on scroll`);
+            assert.deepEqual(snapshot.coffeeText.visible, [snapshot.coffeeText.closingTop > snapshot.stableHeight * 0.6, snapshot.coffeeText.closingTop <= snapshot.stableHeight * 0.7], `${label}: opening and closing must overlap briefly`);
         }
         if (snapshot.productMedia) assert(Math.abs(snapshot.productMedia.height - snapshot.productMedia.width) <= 1, `${label}: product media must be square`);
         if (report.before) {

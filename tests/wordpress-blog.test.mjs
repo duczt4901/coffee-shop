@@ -128,6 +128,7 @@ test("blog metadata and sitemap use the public canonical domain and escaped path
     const { default: sitemap } = await importTypeScript(new URL("../src/app/sitemap.ts", import.meta.url), {
         "@/lib/database": databaseURL,
         "@/data/products": typeScriptModuleURL(new URL("../src/data/products.ts", import.meta.url)),
+        "@/data/page-content": "data:text/javascript,export const pageSeo={};export const siteSeo={};",
         "@/lib/wordpress-blog": moduleURL(`
             export const getWordPressBlog = async () => ({ posts: [{ slug: 'cà-phê' }], categories: [{ slug: 'vuon' }] });
             export const blogPostPath = ${blog.blogPostPath.toString()};

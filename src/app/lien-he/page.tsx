@@ -1,6 +1,7 @@
 import { contactContent as content } from "@/data/page-content";
 import { contactImages, pageImageAlt } from "@/data/page-images";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
+import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import type { Metadata } from "next";
 import { createMetadata } from "@/lib/metadata";
 import styles from "./page.module.css";
@@ -24,6 +25,7 @@ const intro = content.contact_intro_1;
 export default function ContactPage() {
     return (
         <article className={styles.page}>
+            <BreadcrumbSchema path="/lien-he/" />
             <div className={styles.content}>
                 <EditorialReveal>
                     <header>

@@ -1,6 +1,7 @@
 import { aboutImages as images } from "@/data/page-images";
 import { aboutContent as content } from "@/data/page-content";
 import { BrandMark } from "@/components/layout/BrandIntro";
+import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { createMetadata } from "@/lib/metadata";
 import { EditorialDivider, EditorialHero, EditorialPhoto as Photo } from "./EditorialHero";
@@ -11,6 +12,7 @@ export const metadata = createMetadata({ title: "Về chúng tôi | Là Vườn 
 export default function AboutPage() {
     return (
         <article className={`${styles.editorialTypography} ${styles.aboutPage}`}>
+            <BreadcrumbSchema path="/ve-chung-toi/" />
             <EditorialHero image={images.about_image_coffee_drinks_assortment} title={<>{content.about_h1_1}<br />{content.about_h1_2}</>}>
                 <div className={styles.aboutSections}>
                     <section className={styles.sectionGallery} aria-labelledby="about-values-title">

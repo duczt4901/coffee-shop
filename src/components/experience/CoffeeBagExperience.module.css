@@ -1,12 +1,12 @@
 .experience {
+    --scene-scale: 1;
+    --scene-padding: 0.5;
     --opening-copy-size: clamp(4.5rem, 8.5vw, 9.5rem);
+    --opening-copy-padding: clamp(4rem, 10vw, 10rem);
     --closing-copy-size: clamp(2.75rem, 7.5vw, 7.5rem);
-    /* Two 1.05em lines plus 0.3em padding on both sides. */
-    --opening-copy-height: calc(var(--opening-copy-size) * 2.7);
-    --opening-sticky-top: calc(50svh - var(--opening-copy-height) / 2);
+    --opening-sticky-top: calc(50svh - var(--opening-copy-size) * 1.35);
     --copy-overlap: clamp(3rem, 8.5vw, 10rem);
     --closing-copy-gap: clamp(1rem, 2vw, 2rem);
-    --copy-end-clearance: calc(var(--copy-overlap) * 4 / 3 + var(--closing-copy-gap));
     position: relative;
     z-index: 10;
     isolation: isolate;
@@ -28,14 +28,17 @@
 }
 
 .canvas {
+    --canvas-full-height: max(100vh, var(--coffee-geometry-height));
+    --canvas-min-height: calc(100vh * var(--scene-scale));
+    --canvas-height: max(calc(var(--canvas-full-height) * var(--scene-scale)), var(--canvas-content-min-height, 0px));
     box-sizing: content-box;
     position: relative;
     z-index: 1;
     inline-size: 100%;
     min-inline-size: 0;
-    min-height: 100vh;
-    block-size: max(100vh, var(--coffee-geometry-height));
-    padding-block-start: calc(max(100vh, var(--coffee-geometry-height)) / 2);
+    min-height: var(--canvas-min-height);
+    block-size: var(--canvas-height);
+    padding-block-start: calc(var(--canvas-height) * var(--scene-padding));
 }
 
 .renderFrame {
@@ -67,16 +70,14 @@
 }
 
 .openingTrack {
-    padding-block-start: clamp(4rem, 10vw, 10rem);
-    /* Leave room for a wrapped closing phrase as both lines leave the stage. */
-    padding-block-end: calc(var(--copy-end-clearance) + var(--closing-copy-size) * 2.7 + var(--closing-copy-gap));
+    padding-block-start: var(--opening-copy-padding);
     z-index: 0;
 }
 
 .closingTrack {
     inset-block-start: 65%;
     /* Stop sticky text above the content overlap and its fade. */
-    padding-block-end: var(--copy-end-clearance);
+    padding-block-end: calc(var(--copy-overlap) * 4 / 3 + var(--closing-copy-gap));
     z-index: 2;
 }
 
@@ -107,28 +108,9 @@
 
 .animated .openingCopy {
     position: sticky;
+    /* Half of two 1.05em lines plus their accent clearance. */
     inset-block-start: var(--opening-sticky-top);
     transform: none;
-}
-
-@keyframes openingDescent {
-    from { transform: translateY(calc(-1 * min(18svh, var(--opening-copy-size) * 1.5))); }
-    to { transform: none; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    @supports ((animation-timeline: view()) and (animation-range: cover 22% cover 70%)) {
-        .scene {
-            view-timeline-name: --coffee-scene;
-            view-timeline-inset: 0;
-        }
-
-        .animated .openingCopy {
-            animation: openingDescent auto linear both;
-            animation-timeline: --coffee-scene;
-            animation-range: cover 22% cover 70%;
-        }
-    }
 }
 
 .closingCopy {
@@ -141,7 +123,7 @@
 
 .animated .closingCopy {
     position: sticky;
-    inset-block-start: calc(var(--opening-sticky-top) + var(--opening-copy-height) + var(--closing-copy-gap));
+    inset-block-start: calc(var(--opening-sticky-top) + 8rem);
     inset-block-end: auto;
 }
 
@@ -196,6 +178,10 @@
     transition-delay: calc(var(--word-index) * 80ms + var(--copy-enter-delay, 100ms));
 }
 
+.copyAbove .revealWord {
+    transform: translateY(calc(-100% - 1em));
+}
+
 @media (prefers-reduced-motion: reduce) {
     .animated .revealWord {
         transform: none;
@@ -208,8 +194,17 @@
     }
 }
 
+@media (max-width: 79.999rem) {
+    .experience {
+        --scene-scale: 0.85;
+        --scene-padding: 0.375;
+    }
+}
+
 @media (max-width: 63.999rem) {
     .experience {
+        --scene-scale: 0.7;
+        --scene-padding: 0.125;
         --opening-copy-size: clamp(3rem, 15vw, 4.5rem);
         --closing-copy-size: clamp(2.5rem, 12vw, 3.75rem);
     }
@@ -217,12 +212,20 @@
 
 @media (max-width: 47.999rem), (max-aspect-ratio: 1/1) {
     .experience {
-        --opening-sticky-top: calc(35svh - var(--opening-copy-height) / 2);
+        --opening-sticky-top: calc(35svh - var(--opening-copy-size) * 1.35);
     }
 }
 
 @media (max-width: 47.999rem) {
-    .canvas {
-        padding-block-start: 0;
+    .experience {
+        --scene-scale: 0.5;
+        --scene-padding: 0;
+    }
+}
+
+@supports (opacity: calc(1px / 1px)) {
+    .experience {
+        --scene-scale: clamp(0.5, calc(0.5 + (100vw - 390px) / 1780px), 1);
+        --scene-padding: clamp(0, calc((100vw - 768px) / 1024px), 0.5);
     }
 }

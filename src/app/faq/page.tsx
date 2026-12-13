@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { createMetadata } from "@/lib/metadata";
 import { FaqContent } from "./FaqContent";
 
@@ -9,5 +10,5 @@ export const metadata: Metadata = createMetadata({
 });
 
 export default function FaqPage() {
-    return <FaqContent />;
+    return <><BreadcrumbSchema path="/faq/" /><FaqContent /></>;
 }

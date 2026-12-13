@@ -39,8 +39,8 @@ test("server HTML contains the shared product photo and three independent bean l
     assert.deepEqual([...html.matchAll(/data-coffee-layer="([^"]+)"/g)].map(match => match[1]), ["back", "products", "middle", "front"]);
     assert.doesNotMatch(html, /<canvas[\s>]|\.glb|data-coffee-layer="background"/);
     assert.match(html, /data-parallax-ready="false"/);
-    assert(html.includes(layers.desktop.products.src), "the current studio selection resolves to the new local cutout");
-    for (const variant of ["desktop", "mobile"]) for (const layer of ["middle", "back", "front"]) assert(html.includes(layers[variant][layer].src));
+    assert(html.includes(pageImages.homeImages.home_image_scene_products));
+    for (const variant of ["desktop", "mobile"]) for (const layer of ["middle", "back", "front"]) assert(html.includes(pageImages.homeImages[`home_image_beans_${layer}_${variant}`]));
     const nextImage = "/images/pages/wp-999-replacement.webp";
     const ChangedScene = load(React, { ...pageImages.homeImages, home_image_scene_products: nextImage });
     const changed = renderToStaticMarkup(React.createElement(ChangedScene, { ref: null }));

@@ -846,7 +846,7 @@
         "type": "textarea"
       },
       "site_nav_order": {
-        "label": "Menu chính · Chọn mục và kéo để sắp xếp",
+        "label": "Thứ tự mục trong menu chính",
         "default": [
           "about",
           "story",

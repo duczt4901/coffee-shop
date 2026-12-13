@@ -58,8 +58,14 @@ test("page copy and Yoast change only on sync; invalid CMS data preserves the co
         assert.equal(await readFile(file, "utf8"), valid);
         pages[pageFields.contact.id].acf.contact_email_1 = "contact@example.com";
         delete pages[pageFields.faq.id].yoast_head_json;
-        await assert.rejects(generatePages(options), /schema/);
+        await assert.rejects(generatePages(options), /Missing SEO or WordPress title/);
         assert.equal(await readFile(file, "utf8"), valid);
+        pages[pageFields.faq.id].title = { rendered: "Tiêu đề WordPress" };
+        pages[pageFields.faq.id].excerpt = { rendered: "Mô tả WordPress" };
+        await generatePages(options);
+        const current = await readFile(file, "utf8");
+        assert.match(current, /"title": "Tiêu đề WordPress"/);
+        assert.match(current, /"description": "Mô tả WordPress"/);
     } finally {
         await rm(directory, { recursive: true, force: true });
     }
@@ -67,8 +73,8 @@ test("page copy and Yoast change only on sync; invalid CMS data preserves the co
 
 test("metadata uses page Yoast text with the public frontend canonical", async () => {
     const { createMetadata } = await importTypeScript(new URL("../src/lib/metadata.ts", import.meta.url), {
-        "@/lib/database": `data:text/javascript,export const database=${encodeURIComponent(JSON.stringify({ site: { url: "https://lavuon.cafe", name: "Là Vườn Coffee", title: "Fallback", description: "Fallback", locale: "vi_VN", keywords: [] } }))}`,
-        "@/data/page-content": `data:text/javascript,export const defaultShareImage="/default.webp";export const pageSeo=${encodeURIComponent(JSON.stringify({ "/san-pham/": { title: "Yoast title", description: "Yoast description", ogTitle: "Social title", image: "/product-list.webp" } }))}`,
+        "@/lib/database": `data:text/javascript,export const database=${encodeURIComponent(JSON.stringify({ site: { url: "https://lavuon.cafe", name: "Là Vườn Coffee", title: "Fallback", description: "Fallback", language: "vi", locale: "vi_VN", keywords: [] } }))}`,
+        "@/data/page-content": `data:text/javascript,export const defaultShareImage="/default.webp";export const siteSeo={};export const pageSeo=${encodeURIComponent(JSON.stringify({ "/san-pham/": { title: "Yoast title", description: "Yoast description", ogTitle: "Social title", image: "/product-list.webp", twitterCreator: "@lavuon", ogLocale: "vi_VN", canonical: "https://lavuon.cafe/san-pham/" } }))}`,
     });
     const metadata = createMetadata({ path: "/san-pham/", title: "Old title" });
     assert.equal(metadata.title, "Yoast title");
@@ -76,6 +82,7 @@ test("metadata uses page Yoast text with the public frontend canonical", async (
     assert.equal(metadata.alternates.canonical, "https://lavuon.cafe/san-pham/");
     assert.equal(metadata.openGraph.title, "Social title");
     assert.equal(metadata.twitter.title, "Yoast title");
+    assert.equal(metadata.twitter.creator, "@lavuon");
     assert.deepEqual(metadata.openGraph.images, ["https://lavuon.cafe/product-list.webp"]);
     assert.deepEqual(createMetadata().openGraph.images, ["https://lavuon.cafe/default.webp"]);
     assert.equal(metadata.robots.index, false);
@@ -95,12 +102,19 @@ test("page image selections are mirrored locally at build time and invalid media
     let mediaUrl = "https://cms.example/photo.webp";
     let mime = "image/webp";
     let image = bytes;
+    let timedOut = false;
     const hits = [];
     const options = { root, baseUrl: "https://cms.example/wp-json/", env: {}, fetch: async (input, init) => {
         const url = new URL(input);
         hits.push(url.pathname);
         assert.equal(init.redirect, "error");
-        if (url.pathname === "/photo.webp") return new Response(image, { headers: { "Content-Type": mime } });
+        if (url.pathname === "/photo.webp") {
+            if (!timedOut) {
+                timedOut = true;
+                throw new DOMException("The request timed out", "TimeoutError");
+            }
+            return new Response(image, { headers: { "Content-Type": mime } });
+        }
         if (url.pathname.endsWith("/media/501")) return Response.json({ id: 501, slug: "photo", source_url: mediaUrl, alt_text: "Vườn &amp; hạt", title: { rendered: "Photo" } });
         if (url.pathname === "/hero.mp4") return new Response(video, { headers: { "Content-Type": "video/mp4" } });
         if (url.pathname.endsWith("/media/502")) return Response.json({ id: 502, slug: "hero", source_url: "https://cms.example/hero.mp4", alt_text: "", title: { rendered: "Hero" } });
@@ -115,7 +129,7 @@ test("page image selections are mirrored locally at build time and invalid media
     assert((await readFile(new URL(`public${src}`, root))).length > 0);
     const videoSrc = valid.match(/\/videos\/pages\/wp-502-[a-f0-9]+\.mp4/)[0];
     assert.equal((await readFile(new URL(`public${videoSrc}`, root))).length, video.length);
-    assert.equal(hits.filter(path => path === "/photo.webp").length, 1);
+    assert.equal(hits.filter(path => path === "/photo.webp").length, 2);
     for (const badUrl of ["https://evil.example/private", "http://169.254.169.254/private"]) {
         mediaUrl = badUrl;
         await assert.rejects(generatePages(options), /Untrusted image origin/);

@@ -1,4 +1,5 @@
 import { productsImages as images } from "@/data/page-images";
+import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { productsContent as content } from "@/data/page-content";
 import type { Metadata } from "next";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
@@ -18,6 +19,7 @@ export const metadata: Metadata = createMetadata({
 export default function ProductsPage() {
     return (
         <div className={styles.page}>
+            <BreadcrumbSchema path="/san-pham/" />
             <EditorialReveal>
                 <header className={styles.intro}>
                     <h1 data-reveal="words">{content.products_h1_1}</h1>

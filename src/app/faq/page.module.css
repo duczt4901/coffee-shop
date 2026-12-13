@@ -166,6 +166,7 @@
 }
 .answer p {
     @apply body-copy;
+    max-inline-size: var(--faq-answer-max-width, var(--reading-width));
     padding-block-end: 1.5rem;
 }
 .contact {

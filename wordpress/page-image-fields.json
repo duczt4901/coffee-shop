@@ -204,6 +204,10 @@
       "label": "Bán sỉ · Ảnh hero",
       "default": "/images/coffee/coffee-drying-beds-aerial.webp"
     },
+    "wholesale_image_benefit_4": {
+      "label": "Lợi ích · Ảnh ba túi cà phê",
+      "default": "/images/pages/coffee-products-photo.webp"
+    },
     "wholesale_image_step_1": {
       "label": "Quy trình · Ảnh bước 1",
       "default": "/images/wholesale/gui-nhu-cau-solid-light.webp"

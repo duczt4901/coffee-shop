@@ -1,5 +1,5 @@
 import { productsImages as images } from "@/data/page-images";
-import { faqContent, homeContent, productsContent as content, siteContent, storyContent } from "@/data/page-content";
+import { faqContent, homeContent, productsContent as content, siteContent, siteSeo, storyContent } from "@/data/page-content";
 import type { Metadata } from "next";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import { SkeletonHtml } from "@/components/ui/SkeletonHtml";
@@ -8,7 +8,8 @@ import { notFound } from "next/navigation";
 import { FaqItem } from "@/app/faq/FaqContent";
 
 import { createMetadata } from "@/lib/metadata";
-import { getProduct, productDescriptions, products } from "@/data/products";
+import { getProduct, productDescriptions, products, productSeo } from "@/data/products";
+import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { ProductPurchase } from "@/components/commerce/ProductPurchase";
 import { FeaturedProducts } from "@/components/sections/home-page/FeaturedProductsSection";
@@ -34,6 +35,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
               description: product.tagline,
               path: `/san-pham/${product.slug}/`,
               image: product.image,
+              page: productSeo[slug],
           })
         : {};
 }
@@ -43,6 +45,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
     const product = getProduct(slug);
 
     if (!product) notFound();
+    const productPath = `/san-pham/${product.slug}/`;
+    const yoastTrail = productSeo[slug]?.breadcrumbs ?? [];
+    const breadcrumb = siteSeo.breadcrumbs === false ? [] : [
+        ...yoastTrail.filter(item => item.path === "/"),
+        { path: "/san-pham/", name: siteContent.site_nav_products },
+        { path: productPath, name: yoastTrail.find(item => item.path === productPath)?.name ?? product.name },
+    ];
 
     const details = [
         ["Xuất xứ", product.origin],
@@ -54,7 +63,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     ];
 
     const purchasePolicies = (
-        <ul data-product-policies className={styles.purchasePolicies} role="list">
+        <ul data-product-policies data-reveal-skip className={styles.purchasePolicies} role="list">
             <li>
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M2.5 16V6.5h13V16m0-6h3.7l2.3 3v3h-2m-4 0h-6m-4 0h-3" />
@@ -115,7 +124,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
     return (
         <article className="bg-background text-foreground">
-            <ProductPurchase key={product.slug} product={product} details={productDetails} policies={purchasePolicies} galleryTitle={content.products_gallery_title} />
+            <BreadcrumbSchema path={productPath} items={breadcrumb} seo={productSeo[slug]} />
+            <ProductPurchase key={product.slug} product={product} details={productDetails} policies={purchasePolicies} galleryTitle={content.products_gallery_title} breadcrumb={breadcrumb} separator={siteSeo.separator} />
 
             <section className="px-page pb-section" aria-labelledby="product-related-title">
                 <h2 id="product-related-title" className={`${styles.heading} ${styles.relatedHeading}`}>{content.products_h2_2} {content.products_h2_3}</h2>

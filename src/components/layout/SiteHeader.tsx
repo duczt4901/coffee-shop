@@ -41,11 +41,11 @@ export function SiteHeader() {
         let hidden = false;
         return observeScroll(() => {
             const y = scrollPosition();
-            const hideAt = getScrollViewportHeight() * 0.8;
+            const hideAt = home ? getScrollViewportHeight() : 0;
             const headerHeight = header.offsetHeight;
             // Ignore trackpad jitter and mobile overscroll when deciding which way to slide.
             const delta = y - lastY;
-            if (y < hideAt || lastY < hideAt || Math.abs(delta) >= 4) {
+            if (y === 0 || y < hideAt || lastY < hideAt || Math.abs(delta) >= 4) {
                 hidden = y >= hideAt && delta > 0;
                 lastY = y;
             }

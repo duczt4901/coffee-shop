@@ -6,9 +6,12 @@ import { importTypeScript } from "./lib/import-typescript.mjs";
 const root = resolve("out");
 const origin = "https://lavuon.cafe";
 assert.ok(existsSync(join(root, "index.html")), "Run the production build first");
-const sitemap = readFileSync(join(root, "sitemap.xml"), "utf8");
+const { pageSeo, siteSeo } = await importTypeScript(new URL("../src/data/page-content.ts", import.meta.url));
+const sitemapFile = join(root, "sitemap.xml");
+assert.equal(existsSync(sitemapFile), siteSeo.sitemap !== false, "Sitemap publication must match Yoast");
+const sitemap = siteSeo.sitemap === false ? "" : readFileSync(sitemapFile, "utf8");
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]));
-assert.ok(locations.length >= 2, "Sitemap must contain public pages");
+assert.ok(locations.length >= 2 || siteSeo.sitemap !== undefined, "Sitemap must contain public pages");
 for (const url of locations) {
     assert.equal(url.origin, origin, "Sitemap must use the public domain");
     assert.ok(!/^\/(gio-hang|thanh-toan)(\/|$)/.test(url.pathname), "Private commerce pages must not enter the sitemap");
@@ -26,11 +29,11 @@ const robots = readFileSync(join(root, "robots.txt"), "utf8");
 assert.ok(robots.includes("Allow: /") && !robots.includes("Sitemap:"), "Crawlers must read noindex; sitemap promotion stays disabled");
 assert.ok(readFileSync(join(root, "_headers"), "utf8").includes("X-Robots-Tag: noindex, nofollow"), "Missing noindex response header");
 const { products } = await importTypeScript(new URL("../src/data/products.ts", import.meta.url));
-const { pageSeo } = await importTypeScript(new URL("../src/data/page-content.ts", import.meta.url));
 for (const path of Object.keys(pageSeo)) {
     const html = readFileSync(join(root, path, "index.html"), "utf8");
     assert.ok(html.includes('name="description"') && html.includes(`href="${origin}${path}"`), `Missing page SEO: ${path}`);
-    assert.match(html, /name="robots" content="noindex, nofollow"/, `Missing noindex: ${path}`);
+    const robots = html.match(/name="robots" content="([^"]+)"/)?.[1].split(", ") ?? [];
+    assert.ok(robots.includes("noindex") && robots.includes("nofollow"), `Missing noindex: ${path}`);
 }
 for (const product of products) {
     assert.ok(existsSync(join(root, "san-pham", product.slug, "index.html")), `Missing static product page: ${product.slug}`);

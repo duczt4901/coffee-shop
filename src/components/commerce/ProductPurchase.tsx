@@ -2,9 +2,10 @@
 
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Product } from "@/data/products";
 import { siteContent } from "@/data/page-content";
+import type { Breadcrumb } from "@/lib/seo-data";
 import { formatPrice, getInitialProductOption, getProductOptions } from "@/lib/commerce";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { Button } from "@/components/ui/Button";
@@ -13,7 +14,9 @@ import { PURCHASE_DIALOG_ID, PurchaseDialog, type PurchaseMode } from "./Purchas
 import { useCart } from "./useCart";
 import styles from "./Commerce.module.css";
 
-export function ProductPurchase({ product, details, policies, galleryTitle }: { product: Product; details: ReactNode; policies: ReactNode; galleryTitle: string }) {
+export function ProductPurchase({ product, details, policies, galleryTitle, breadcrumb = [{ name: siteContent.site_nav_products, path: "/san-pham/" }, { name: product.name }], separator }: {
+    product: Product; details: ReactNode; policies: ReactNode; galleryTitle: string; breadcrumb?: Breadcrumb[]; separator?: string;
+}) {
     const [variationId, setVariationId] = useState(() => getInitialProductOption(product).id);
     const barRef = useRef<HTMLDivElement>(null);
     const cart = useCart();
@@ -63,11 +66,16 @@ export function ProductPurchase({ product, details, policies, galleryTitle }: { 
                 <div className={styles.purchaseLayout}>
                     <ProductGallery product={product} title={galleryTitle} />
                     <div className="min-w-0">
-                        <nav aria-label="Đường dẫn" className={styles.purchaseBreadcrumb}>
-                            <Link href="/san-pham/">{siteContent.site_nav_products}</Link>
-                            <span aria-hidden="true">/</span>
-                            <span aria-current="page">{product.name}</span>
-                        </nav>
+                        {breadcrumb.length > 1 && (
+                            <nav aria-label="Đường dẫn" className={styles.purchaseBreadcrumb}>
+                                {breadcrumb.map(({ name, path }, index) => (
+                                    <Fragment key={path ?? name}>
+                                        {index > 0 && <span aria-hidden="true">{separator || "/"}</span>}
+                                        {index < breadcrumb.length - 1 && path ? <Link href={path}>{name}</Link> : <span aria-current="page">{name}</span>}
+                                    </Fragment>
+                                ))}
+                            </nav>
+                        )}
                         <EditorialReveal>
                             <h1 data-reveal="words" className={styles.purchaseTitle}>
                                 {product.name}
@@ -96,13 +104,13 @@ export function ProductPurchase({ product, details, policies, galleryTitle }: { 
                                 </div>
                             </fieldset>
                             {renderActions(open)}
-                            {policies}
                             <noscript>
                                 <p className={styles.purchaseFeedback}>
                                     Giỏ hàng cần JavaScript để thêm sản phẩm. Bạn có thể <Link href="/lien-he/" className="underline underline-offset-4">liên hệ cửa hàng để đặt hàng</Link>.
                                 </p>
                             </noscript>
                         </div>
+                        {policies}
                         {details}
                     </div>
                 </div>

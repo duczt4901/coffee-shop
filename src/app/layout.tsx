@@ -14,6 +14,8 @@ import "lenis/dist/lenis.css";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { CartDrawer } from "@/components/commerce/CartDrawer";
 import { ToastProvider } from "@/components/ui/Toast";
+import { siteSeo } from "@/data/page-content";
+import { CONTACT_ADDRESS, CONTACT_EMAIL, ZALO_PHONE } from "@/data/contact";
 
 export const metadata: Metadata = {
     metadataBase: new URL(database.site.url),
@@ -43,10 +45,26 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
                         "@context": "https://schema.org",
                         "@type": "WebSite",
                         name: database.site.name,
+                        ...(database.site.shortName !== database.site.name ? { alternateName: database.site.shortName } : {}),
                         url: database.site.url,
                         description: database.site.description,
+                        ...(siteSeo.organization ? { publisher: { "@id": new URL("/#organization", database.site.url).href } } : {}),
                     }}
                 />
+                {siteSeo.organization && (
+                    <JsonLd data={{
+                        "@context": "https://schema.org",
+                        "@type": "Organization",
+                        "@id": new URL("/#organization", database.site.url).href,
+                        name: siteSeo.organization,
+                        url: database.site.url,
+                        ...(siteSeo.logo ? { logo: new URL(siteSeo.logo, database.site.url).href } : {}),
+                        ...(siteSeo.sameAs?.length ? { sameAs: siteSeo.sameAs } : {}),
+                        ...(ZALO_PHONE ? { telephone: ZALO_PHONE } : {}),
+                        ...(CONTACT_EMAIL ? { email: CONTACT_EMAIL } : {}),
+                        ...(CONTACT_ADDRESS.length ? { address: { "@type": "PostalAddress", streetAddress: CONTACT_ADDRESS.join(", ") } } : {}),
+                    }} />
+                )}
 
                 {/* Stable CSS viewport shared by the existing scroll effects. */}
                 <div data-scroll-viewport aria-hidden="true" className="pointer-events-none invisible fixed top-0 left-0 w-0" />

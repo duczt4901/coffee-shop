@@ -3,17 +3,21 @@ import { createHash } from "node:crypto";
 import { readFile, mkdir, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { importTypeScript } from "./lib/import-typescript.mjs";
+import { importTypeScript, typeScriptModuleURL } from "./lib/import-typescript.mjs";
 
-const { createWordPressClient } = await importTypeScript(new URL("../src/lib/wordpress.ts", import.meta.url), { zod: import.meta.resolve("zod") });
-const { wordPressText } = await importTypeScript(new URL("../src/lib/wordpress-content.ts", import.meta.url), { "sanitize-html": import.meta.resolve("sanitize-html") });
+const { createWordPressClient, WordPressApiError } = await importTypeScript(new URL("../src/lib/wordpress.ts", import.meta.url), { zod: import.meta.resolve("zod") });
+const contentModule = typeScriptModuleURL(new URL("../src/lib/wordpress-content.ts", import.meta.url), { "sanitize-html": import.meta.resolve("sanitize-html") });
+const { wordPressText } = await import(contentModule);
+export const { yoastMetadata, yoastBreadcrumbs, seoHttpsUrl } = await importTypeScript(new URL("../src/lib/seo-data.ts", import.meta.url), { "./wordpress-content": contentModule });
 export const pageFields = JSON.parse(await readFile(new URL("../wordpress/page-fields.json", import.meta.url), "utf8"));
 export const pageImageFields = JSON.parse(await readFile(new URL("../wordpress/page-image-fields.json", import.meta.url), "utf8"));
 export const pageVideoFields = JSON.parse(await readFile(new URL("../wordpress/page-video-fields.json", import.meta.url), "utf8"));
 const require = createRequire(import.meta.url);
 const sharp = createRequire(require.resolve("next/package.json"))("sharp");
 const defaultBase = "https://lavuon.cu.ma/index.php/wp-json/";
+export const publicOrigin = new URL(JSON.parse(await readFile(new URL("../src/data/db.json", import.meta.url), "utf8")).site.url).origin;
 const legacyContactKeys = {
     site_address_1: "contact_address_1",
     site_address_2: "contact_address_2",
@@ -60,27 +64,64 @@ function hasAttachment(value) {
     return ![undefined, null, false, "", 0].includes(value);
 }
 
+function retryableReadError(error) {
+    if (error instanceof WordPressApiError) return error.status === undefined || [408, 429, 500, 502, 503, 504].includes(error.status);
+    return error instanceof TypeError || ["AbortError", "TimeoutError"].includes(error.name);
+}
+
+async function retryWordPressRead(read) {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await read();
+        } catch (error) {
+            if (!retryableReadError(error) || attempt === 3) throw error;
+            await delay(250 * attempt);
+        }
+    }
+}
+
+export async function readSiteSettings(client, env, baseUrl) {
+    const required = env.WORDPRESS_SITE_SETTINGS === "true";
+    if (!required && new URL(baseUrl).origin !== new URL(defaultBase).origin) return;
+    return retryWordPressRead(() => client.getSiteSettings()).catch(error => {
+        if (!required && error instanceof WordPressApiError && error.status === 404) return;
+        throw error;
+    });
+}
+
 export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
-    const client = createWordPressClient({ baseUrl, fetch: send });
+    const client = createWordPressClient({ baseUrl, fetch: send, timeoutMs: 45000 });
     const ids = configuredPageIds(env, baseUrl);
+    const settings = await readSiteSettings(client, env, baseUrl);
     const exports = [];
     const seo = {};
+    const pagesWithSeo = [];
     const images = [];
     const assets = new Map();
     const media = new Map();
     const alt = {};
     const videos = {};
     let defaultShareImage = "";
+    const siteSeo = {};
     let legacySiteContact = {};
     async function attachment(value, label, accept, sizeLimit) {
         const kind = accept === "video/mp4" ? "video" : "image";
         assert(Number.isSafeInteger(value) && value > 0, `Invalid ${kind} attachment ID for ${label}`);
+        return retryWordPressRead(() => readAttachment(value, label, kind, accept, sizeLimit)).catch(error => {
+            throw new Error(`Cannot sync ${kind} ${label} (attachment ${value}): ${error.message}`, { cause: error });
+        });
+    }
+
+    async function readAttachment(value, label, kind, accept, sizeLimit) {
         const item = await client.getMediaItem(value);
         assert.equal(item.id, value, `Unexpected media ID for ${label}`);
         const url = new URL(item.source_url);
         assert(url.origin === new URL(baseUrl).origin && !url.username && !url.password && !url.hash, `Untrusted ${kind} origin for ${label}`);
-        const response = await send(url, { headers: { Accept: accept, Connection: "close" }, redirect: "error", signal: AbortSignal.timeout(30000) });
-        assert(response.ok, `Media for ${label} returned HTTP ${response.status}`);
+        const response = await send(url, { headers: { Accept: accept, Connection: "close" }, redirect: "error", signal: AbortSignal.timeout(120000) });
+        if (!response.ok) {
+            await response.body?.cancel();
+            throw new WordPressApiError(`HTTP ${response.status}`, response.status);
+        }
         const mime = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
         assert(accept.split(",").includes(mime), `Invalid ${kind} content type for ${label}`);
         const chunks = [];
@@ -110,8 +151,8 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
         return image.src;
     }
     for (const [name, config] of Object.entries(pageFields)) {
-        const id = ids[name];
-        const page = id ? await client.getPage(id, { seo: Boolean(config.path) }).catch(error => {
+        const id = name === "site" && settings ? undefined : ids[name];
+        const page = id ? await retryWordPressRead(() => client.getPage(id)).catch(error => {
             throw new Error(`Cannot read ${config.title} (Page ${id}). Check ACF Show in REST API and Yoast SEO: ${error.message}`);
         }) : undefined;
         if (page) assert.equal(page.id, id, `Unexpected WordPress page for ${config.title}`);
@@ -120,13 +161,26 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
             legacySiteContact = Object.fromEntries(Object.entries(legacyContactKeys).map(([key, legacyKey]) => [key, page.acf[legacyKey]]));
         }
         const fields = {};
+        const values = name === "site" && settings ? {
+            ...settings.fields,
+            site_name: settings.seo.name || undefined,
+            site_short_name: settings.seo.shortName || settings.seo.name || undefined,
+            site_title: settings.seo.name || undefined,
+            site_description: settings.seo.description,
+        } : page?.acf;
         for (const [key, field] of Object.entries(config.fields)) {
-            const value = page ? page.acf[key] : legacySiteContact[key] ?? field.default;
+            const value = values ? values[key] : legacySiteContact[key] ?? field.default;
             fields[key] = fieldValue(value, field, `${name}.${key}`);
         }
         exports.push(`export const ${name}Content = ${JSON.stringify(fields, null, 4)};`);
         const pageImages = {};
-        for (const [key, field] of Object.entries(pageImageFields[name] ?? {})) pageImages[key] = await imageFor(page?.acf[key], field, `${name}.${key}`);
+        const imageValues = name === "site" && settings ? settings.images : page?.acf;
+        const imageFields = Object.entries(pageImageFields[name] ?? {});
+        for (let offset = 0; offset < imageFields.length; offset += 4) {
+            const batch = imageFields.slice(offset, offset + 4);
+            const resolved = await Promise.all(batch.map(async ([key, field]) => [key, await imageFor(imageValues?.[key], field, `${name}.${key}`)]));
+            Object.assign(pageImages, Object.fromEntries(resolved));
+        }
         images.push(`export const ${name}Images = ${JSON.stringify(pageImages, null, 4)};`);
         for (const [key, field] of Object.entries(pageVideoFields[name] ?? {})) {
             const value = page?.acf[key];
@@ -140,22 +194,54 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
             videos[key] = src;
         }
         const head = page?.yoast_head_json;
-        if (name === "site") defaultShareImage = pageImages.site_image_share;
-        if (config.path && head) {
-            seo[config.path] = Object.fromEntries(Object.entries({ title: head.title, description: head.description, ogTitle: head.og_title, ogDescription: head.og_description, twitterTitle: head.twitter_title, twitterDescription: head.twitter_description })
-                .filter(([, value]) => value).map(([key, value]) => [key, wordPressText(value)]));
+        if (name === "site") {
+            defaultShareImage = pageImages.site_image_share;
+            if (settings) Object.assign(siteSeo, {
+                organization: wordPressText(settings.seo.organization ?? ""),
+                logo: await imageFor(settings.images.organization_logo, { default: "" }, "site.organization_logo"),
+                breadcrumbs: settings.seo.breadcrumbs,
+                separator: wordPressText(settings.seo.separator ?? ""),
+                sitemap: settings.seo.sitemap,
+                openGraph: settings.seo.openGraph,
+                twitter: settings.seo.twitter,
+            });
+        }
+        if (config.path && page) {
+            assert(head?.title || page.title?.rendered, `Missing SEO or WordPress title for ${config.title}`);
+            seo[config.path] = {
+                title: wordPressText(page.title?.rendered ?? ""),
+                description: wordPressText(page.excerpt?.rendered ?? ""),
+                ...yoastMetadata(head, Boolean(settings?.seo.public), publicOrigin),
+            };
             if (pageImages[`${name}_image_share`]) seo[config.path].image = pageImages[`${name}_image_share`];
+            if (page.lavuon_share_image_id) seo[config.path].image = await imageFor(page.lavuon_share_image_id, { default: "" }, `${name}.yoast_share_image`);
+            pagesWithSeo.push({ page, path: config.path });
+        }
+    }
+    const organization = pagesWithSeo.find(({ path }) => path === "/")?.page.yoast_head_json?.schema?.["@graph"].find(node => [node["@type"]].flat().includes("Organization"));
+    if (organization?.sameAs?.length) siteSeo.sameAs = organization.sameAs.map(seoHttpsUrl).filter(Boolean);
+    if (settings?.seo.breadcrumbs) {
+        const cmsOrigin = new URL(baseUrl).origin;
+        const paths = new Map([[`${cmsOrigin}/`, "/"]]);
+        for (const { page, path } of pagesWithSeo) {
+            const link = page.link && URL.parse(page.link);
+            if (link?.origin === cmsOrigin) paths.set(link.href, path);
+        }
+        for (const { page, path } of pagesWithSeo) {
+            const crumbs = yoastBreadcrumbs(page.yoast_head_json, (item, last) => last ? path : paths.get(item));
+            if (crumbs.length > 1) seo[path].breadcrumbs = crumbs;
         }
     }
     // Publish only a complete snapshot. CMS errors must fail the build, leaving the previous deploy intact.
     const target = new URL("src/data/page-content.ts", root);
-    const source = `// Generated by scripts/generate-pages.mjs. Edit content in WordPress Pages.\n${exports.join("\n\n")}\n\nexport const defaultShareImage = ${JSON.stringify(defaultShareImage)};\n\nexport const pageSeo: Record<string, {title?: string; description?: string; ogTitle?: string; ogDescription?: string; twitterTitle?: string; twitterDescription?: string; image?: string}> = ${JSON.stringify(seo, null, 4)};\n`;
+    const source = `// Generated by scripts/generate-pages.mjs. Edit content in WordPress.\nimport type { PageSeo, SiteSeo } from "../lib/seo-data";\n\n${exports.join("\n\n")}\n\nexport const defaultShareImage = ${JSON.stringify(defaultShareImage)};\nexport const siteSeo: SiteSeo = ${JSON.stringify(siteSeo, null, 4)};\n\nexport const pageSeo: Record<string, PageSeo> = ${JSON.stringify(seo, null, 4)};\n`;
     await mkdir(new URL("src/data/", root), { recursive: true });
     await mkdir(new URL("public/images/pages/", root), { recursive: true });
     if ([...assets.keys()].some(path => path.startsWith("/videos/"))) await mkdir(new URL("public/videos/pages/", root), { recursive: true });
     for (const [path, bytes] of assets) await writeFile(new URL(`public${path}`, root), bytes);
     const imageTarget = new URL("src/data/page-images.ts", root);
-    await writeFile(`${fileURLToPath(imageTarget)}.tmp`, `// Generated by scripts/generate-pages.mjs. Select media in WordPress Pages.\n${images.join("\n\n")}\n\nexport const pageImageAlt: Record<string, string | undefined> = ${JSON.stringify(alt, null, 4)};\n\nexport const pageVideos = ${JSON.stringify(videos, null, 4)};\n`);
+    const sortedAlt = Object.fromEntries(Object.keys(alt).sort().map(path => [path, alt[path]]));
+    await writeFile(`${fileURLToPath(imageTarget)}.tmp`, `// Generated by scripts/generate-pages.mjs. Select media in WordPress Pages.\n${images.join("\n\n")}\n\nexport const pageImageAlt: Record<string, string | undefined> = ${JSON.stringify(sortedAlt, null, 4)};\n\nexport const pageVideos = ${JSON.stringify(videos, null, 4)};\n`);
     await writeFile(`${fileURLToPath(target)}.tmp`, source);
     await rename(`${fileURLToPath(imageTarget)}.tmp`, imageTarget);
     await rename(`${fileURLToPath(target)}.tmp`, target);

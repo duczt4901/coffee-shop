@@ -3,11 +3,12 @@ import { FaqItem } from "@/app/faq/FaqContent";
 import { EditorialHero } from "@/app/ve-chung-toi/EditorialHero";
 import editorialStyles from "@/app/ve-chung-toi/page.module.css";
 import { BrandMark } from "@/components/layout/BrandIntro";
+import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { ZALO_URL } from "@/data/contact";
 import { faqContent, wholesaleContent as content } from "@/data/page-content";
-import { homeImages, productsImages, storyImages, wholesaleImages as images } from "@/data/page-images";
+import { productsImages, storyImages, wholesaleImages as images } from "@/data/page-images";
 import { createMetadata } from "@/lib/metadata";
 import { WholesaleCatalogue } from "./WholesaleCatalogue";
 import styles from "./page.module.css";
@@ -22,7 +23,7 @@ const benefits = [
     { title: content.wholesale_benefit_1_title, description: content.wholesale_benefit_1_description, image: storyImages.story_image_lam_dong_coffee_farm, alt: "Vườn cà phê ở Lâm Đồng" },
     { title: content.wholesale_benefit_2_title, description: content.wholesale_benefit_2_description, image: storyImages.story_image_coffee_roast_levels, alt: "Hạt cà phê ở các mức rang khác nhau" },
     { title: content.wholesale_benefit_3_title, description: content.wholesale_benefit_3_description, image: productsImages.products_image_coffee_drinks_assortment, alt: "Các món cà phê pha chế" },
-    { title: content.wholesale_benefit_4_title, description: content.wholesale_benefit_4_description, image: homeImages.home_image_scene_products, alt: "Ba túi cà phê rang mộc Là Vườn" },
+    { title: content.wholesale_benefit_4_title, description: content.wholesale_benefit_4_description, image: images.wholesale_image_benefit_4, alt: "Ba túi cà phê rang mộc Là Vườn" },
 ];
 
 const standards = ["Xuất xứ", "Giống hạt", "Phương pháp sơ chế", "Độ cao vùng trồng", "Mức rang", "Khối lượng"];
@@ -44,6 +45,7 @@ const questions = content.wholesale_faq_selection.map(id => ({
 export default function WholesalePage() {
     return (
         <article className={editorialStyles.editorialTypography}>
+            <BreadcrumbSchema path="/cung-cap/" />
             <EditorialHero
                 image={images.wholesale_image_hero}
                 eyebrow={content.wholesale_eyebrow}

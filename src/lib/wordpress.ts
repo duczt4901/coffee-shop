@@ -4,6 +4,46 @@ import { z } from "zod";
 const buildRequestKey = Date.now().toString(36);
 const rendered = z.object({ rendered: z.string(), protected: z.boolean().optional() });
 const id = z.number().int().positive();
+const yoastImage = z.object({ url: z.string(), width: z.number().positive().optional(), height: z.number().positive().optional(), type: z.string().optional(), alt: z.string().optional() });
+const yoastHead = z.object({
+    title: z.string().optional(),
+    description: z.string().optional(),
+    canonical: z.string().optional(),
+    author: z.string().optional(),
+    og_locale: z.string().optional(),
+    og_type: z.string().optional(),
+    og_site_name: z.string().optional(),
+    og_title: z.string().optional(),
+    og_description: z.string().optional(),
+    og_image: z.array(yoastImage).optional().catch(undefined),
+    article_publisher: z.string().optional(),
+    article_author: z.string().optional(),
+    article_published_time: z.string().optional(),
+    article_modified_time: z.string().optional(),
+    article_section: z.string().optional(),
+    article_tag: z.union([z.string(), z.array(z.string())]).optional().catch(undefined),
+    twitter_card: z.enum(["summary", "summary_large_image"]).optional().catch(undefined),
+    twitter_title: z.string().optional(),
+    twitter_description: z.string().optional(),
+    twitter_image: z.string().optional(),
+    twitter_creator: z.string().optional(),
+    twitter_site: z.string().optional(),
+    twitter_misc: z.record(z.string(), z.string()).optional().catch(undefined),
+    lavuon_share_image_id: z.number().int().nonnegative().optional(),
+    robots: z.object({ index: z.string().optional(), follow: z.string().optional(), "max-snippet": z.string().optional(), "max-image-preview": z.string().optional(), "max-video-preview": z.string().optional(), noarchive: z.string().optional(), noimageindex: z.string().optional(), nosnippet: z.string().optional(), notranslate: z.string().optional() }).optional(),
+    schema: z.object({
+        "@graph": z.array(z.object({
+            "@type": z.union([z.string(), z.array(z.string())]),
+            "@id": z.string().optional(),
+            datePublished: z.string().optional(),
+            dateModified: z.string().optional(),
+            sameAs: z.array(z.string()).optional().catch(undefined),
+            itemListElement: z.array(z.object({ name: z.string(), item: z.string().optional() })).optional().catch(undefined),
+        })),
+    }).nullish().catch(undefined),
+});
+export type YoastHead = z.infer<typeof yoastHead>;
+const optionalSeo = { yoast_head_json: yoastHead.nullish(), lavuon_share_image_id: z.number().int().nonnegative().optional() };
 const slug = z
     .string()
     .min(1)
@@ -20,19 +60,26 @@ const postSchema = z.object({
     categories: z.array(id).default([]),
     tags: z.array(id).default([]),
     featured_media: z.number().int().nonnegative().default(0),
+    ...optionalSeo,
 });
-const termSchema = z.object({ id, slug, name: z.string(), description: z.string(), count: z.number().int().nonnegative().optional() });
+const termSchema = z.object({ id, slug, name: z.string(), description: z.string(), count: z.number().int().nonnegative().optional(), ...optionalSeo });
 const contentPageSchema = z.object({
     id,
     status: z.literal("publish"),
+    link: z.string().optional(),
+    modified_gmt: z.string().optional(),
     acf: z.record(z.string(), z.unknown()),
-    yoast_head_json: z.object({
-        title: z.string(),
-        description: z.string().optional(),
-        og_title: z.string().optional(),
-        og_description: z.string().optional(),
-        twitter_title: z.string().optional(),
-        twitter_description: z.string().optional(),
+    title: rendered.optional(),
+    excerpt: rendered.optional(),
+    ...optionalSeo,
+});
+const siteSettingsSchema = z.object({
+    fields: z.record(z.string(), z.unknown()),
+    images: z.record(z.string(), z.number().int().nonnegative()),
+    seo: z.object({
+        name: z.string(), description: z.string(), shortName: z.string().optional(), organization: z.string().optional(),
+        breadcrumbs: z.boolean().optional(), separator: z.string().optional(), sitemap: z.boolean().optional(), public: z.boolean().optional(),
+        openGraph: z.boolean().optional(), twitter: z.boolean().optional(),
     }),
 });
 const mediaSchema = z.object({
@@ -128,7 +175,10 @@ export function createWordPressClient(options: { baseUrl?: string; timeoutMs?: n
         if (!pending) {
             pending = send(url, { headers: { Accept: "application/json", Connection: "close" }, signal: AbortSignal.timeout(timeoutMs), redirect: "error", cache: "force-cache" })
                 .then(async (response) => {
-                    if (!response.ok) throw new WordPressApiError(`WordPress API returned HTTP ${response.status}`, response.status, response.headers.get("Retry-After"));
+                    if (!response.ok) {
+                        await response.body?.cancel();
+                        throw new WordPressApiError(`WordPress API returned HTTP ${response.status} for ${path}`, response.status, response.headers.get("Retry-After"));
+                    }
                     let body: unknown;
                     try {
                         body = await response.json();
@@ -177,9 +227,14 @@ export function createWordPressClient(options: { baseUrl?: string; timeoutMs?: n
     }
 
     return {
-        getPage(pageId: number, { seo = true } = {}) {
-            const schema = seo ? contentPageSchema : contentPageSchema.partial({ yoast_head_json: true });
-            return request(`wp/v2/pages/${positiveId(pageId)}`, schema).then(({ data }) => data);
+        getPage(pageId: number) {
+            return request(`wp/v2/pages/${positiveId(pageId)}`, contentPageSchema).then(({ data }) => data);
+        },
+        getSiteSettings() {
+            return request("lavuon/v1/site-settings", siteSettingsSchema).then(({ data }) => data);
+        },
+        getProductSeo(productId: number) {
+            return request(`lavuon/v1/product-seo/${positiveId(productId)}`, yoastHead.nullable()).then(({ data }) => data);
         },
         getProducts(input: Pagination = {}) {
             return list("wc/store/v1/products", wooProductSchema, { ...pagination(input), orderby: "menu_order", order: "asc", catalog_visibility: "visible" });

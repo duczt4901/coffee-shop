@@ -26,7 +26,6 @@
     inset-block-start: var(--top);
     inline-size: var(--width);
     block-size: var(--height);
-    transform: translate3d(calc(var(--coffee-parallax, 0) * var(--drift-x) * 1px), calc(var(--coffee-parallax, 0) * var(--drift-y) * var(--drift-y-scale, 1) * 1svh), 0) rotate(calc(var(--coffee-parallax, 0) * var(--drift-rotate) * 1deg));
 }
 
 .image {
@@ -71,24 +70,20 @@
     opacity: 1;
 }
 
-.scene[data-parallax-active] .layer {
-    will-change: transform;
-}
-
-.scene[data-parallax-fallback="true"] .layer {
-    transform: none;
-    will-change: auto;
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .scene .artboard .layer {
-        transform: none;
+    .decoration {
         transition: none;
-        will-change: auto;
     }
 }
 
 @media (max-width: 47.999rem) {
+    .scene {
+        /* Match the photo scale from the full-height composition. */
+        --mobile-photo-artboard-width: min(100cqw, calc(var(--canvas-full-height) * var(--mobile-frame-ratio)));
+        --mobile-photo-height: calc(var(--mobile-photo-artboard-width) / var(--mobile-frame-ratio) * var(--mobile-product-height));
+        --canvas-content-min-height: calc(var(--mobile-photo-height) * var(--product-scale) + var(--opening-copy-size) * 2.7 + var(--opening-copy-padding) + 1.25rem);
+    }
+
     .artboard {
         --artboard-width: min(100cqw, calc(100cqh * var(--mobile-frame-ratio)));
         --artboard-height: calc(var(--artboard-width) / var(--mobile-frame-ratio));
@@ -105,15 +100,27 @@
         block-size: var(--mobile-height);
     }
 
+    .products {
+        inset-block: auto 0;
+        inset-inline-start: calc(50% + var(--mobile-photo-artboard-width) * var(--mobile-product-center-offset));
+        inline-size: calc(var(--mobile-photo-artboard-width) * var(--mobile-product-width));
+        block-size: var(--mobile-photo-height);
+        translate: -50% 0;
+    }
+
     .layer:has([data-coffee-layer="front"]) {
         --drift-y-scale: 0.5;
     }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .artboard {
-        /* Keep the entry spacing and rejoin the copy's fade at the bottom of the scene. */
+    .decoration {
         --entry-offset: clamp(0, calc((0.15 - var(--coffee-parallax, -0.5)) / 0.3), 1);
         translate: 0 calc(var(--entry-distance) * var(--entry-offset));
+        transform: translate3d(calc(var(--coffee-parallax, 0) * var(--drift-x) * 1px), calc(var(--coffee-parallax, 0) * var(--drift-y) * var(--drift-y-scale, 1) * 1svh), 0) rotate(calc(var(--coffee-parallax, 0) * var(--drift-rotate) * 1deg));
+    }
+
+    .scene[data-parallax-active] .decoration {
+        will-change: transform, translate;
     }
 }

@@ -1,0 +1,290 @@
+<?php
+/**
+ * Plugin Name: Là Vườn Site Settings
+ * Description: Storefront settings and Yoast SEO for the static Là Vườn website.
+ * Version: 1.0.2
+ * Requires PHP: 7.4
+ */
+
+namespace LaVuon\SiteSettings;
+
+defined( 'ABSPATH' ) || exit;
+
+const OPTION = 'lavuon_site_settings';
+const LEGACY_PAGE = 293;
+const MENU = 'lavuon-site-settings';
+
+function fields() {
+	static $fields;
+	if ( $fields === null ) {
+		$fields = json_decode( file_get_contents( __DIR__ . '/fields.json' ), true );
+	}
+	return $fields;
+}
+
+function valid_image( $value ) {
+	$id = absint( $value );
+	return in_array( get_post_mime_type( $id ), [ 'image/jpeg', 'image/png', 'image/webp' ], true ) ? $id : 0;
+}
+
+function clean_field( $value, $field ) {
+	if ( isset( $field['choices'] ) ) {
+		return array_values( array_intersect( array_unique( array_filter( (array) $value, 'is_string' ) ), array_keys( $field['choices'] ) ) );
+	}
+	if ( ! is_scalar( $value ) ) {
+		return $field['default'];
+	}
+	switch ( $field['type'] ?? 'text' ) {
+		case 'image':
+			return valid_image( $value );
+		case 'email':
+			return sanitize_email( $value );
+		case 'zalo':
+			return preg_match( '~^https://zalo\.me/\w[\w-]+/?$~D', trim( $value ) ) ? trim( $value ) : '';
+		case 'phone':
+			$value = sanitize_text_field( $value );
+			return preg_match( '/^[+]?\d{7,15}$/D', preg_replace( '/[ .()-]/', '', $value ) ) && preg_match( '/^[+\d .()-]+$/D', $value ) ? $value : '';
+		case 'textarea':
+			return sanitize_textarea_field( $value );
+		default:
+			return sanitize_text_field( $value );
+	}
+}
+
+function values() {
+	$saved = get_option( OPTION, [] );
+	$output = [];
+	foreach ( fields() as $key => $field ) {
+		$output[ $key ] = $saved[ $key ] ?? $field['default'];
+	}
+	return $output;
+}
+
+function sanitize_settings( $input ) {
+	$output = values();
+	foreach ( fields() as $key => $field ) {
+		if ( ! array_key_exists( $key, (array) $input ) ) {
+			continue;
+		}
+		$value = clean_field( $input[ $key ], $field );
+		if ( ( ! empty( $field['required'] ) && $value === '' ) || ( ! empty( $field['required'] ) && $value === [] ) ) {
+			add_settings_error( OPTION, $key, sprintf( 'Vui lòng kiểm tra mục “%s”.', $field['label'] ) );
+			continue;
+		}
+		$output[ $key ] = $value;
+	}
+	return $output;
+}
+
+function migrate() {
+	if ( get_option( OPTION, null ) !== null ) {
+		return;
+	}
+	$source = (int) apply_filters( 'lavuon_legacy_site_page_id', LEGACY_PAGE );
+	$legacy = [];
+	if ( get_post_type( $source ) === 'page' ) {
+		foreach ( fields() as $key => $field ) {
+			if ( metadata_exists( 'post', $source, $key ) ) {
+				$legacy[ $key ] = get_post_meta( $source, $key, true );
+			}
+		}
+	}
+	add_option( OPTION, sanitize_settings( $legacy ) );
+	if ( ! class_exists( '\WPSEO_Options' ) || get_post_type( $source ) !== 'page' ) {
+		return;
+	}
+	$description = sanitize_textarea_field( get_post_meta( $source, 'site_description', true ) );
+	if ( $description !== '' && get_option( 'blogdescription' ) === '' ) {
+		update_option( 'blogdescription', $description );
+	}
+	foreach ( [ 'website_name' => 'site_name', 'alternate_website_name' => 'site_short_name' ] as $option => $field ) {
+		$value = sanitize_text_field( get_post_meta( $source, $field, true ) );
+		if ( $value !== '' && ! \WPSEO_Options::get( $option ) ) {
+			\WPSEO_Options::set( $option, $value );
+		}
+	}
+	$share = valid_image( get_post_meta( $source, 'site_image_share', true ) );
+	if ( $share && ! \WPSEO_Options::get( 'og_default_image' ) && ! \WPSEO_Options::get( 'og_default_image_id' ) ) {
+		\WPSEO_Options::set( 'og_default_image', wp_get_attachment_url( $share ) );
+		\WPSEO_Options::set( 'og_default_image_id', $share );
+	}
+}
+
+register_activation_hook( __FILE__, __NAMESPACE__ . '\\migrate' );
+
+add_action( 'admin_menu', static function () {
+	add_options_page( 'Cấu hình Là Vườn', 'Là Vườn', 'manage_options', MENU, __NAMESPACE__ . '\\render_settings' );
+} );
+
+add_action( 'admin_init', static function () {
+	register_setting( MENU, OPTION, [ 'type' => 'array', 'sanitize_callback' => __NAMESPACE__ . '\\sanitize_settings' ] );
+} );
+
+add_action( 'admin_enqueue_scripts', static function ( $hook ) {
+	if ( $hook === 'settings_page_' . MENU ) {
+		wp_enqueue_media();
+		wp_enqueue_script( MENU, plugins_url( 'media.js', __FILE__ ), [ 'media-editor' ], '1.0.0', true );
+	}
+} );
+
+function render_settings() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$values = values();
+	$sections = [
+		'Liên hệ công khai' => '/^site_(?:phone|zalo_url|email|address_)/',
+		'Điều hướng' => '/^site_(?:nav_|drawer_)/',
+		'Footer và biểu mẫu tư vấn' => '/^site_(?:footer_|contact_)/',
+		'Ảnh giao diện' => '/^site_image_/',
+	];
+	?>
+	<div class="wrap">
+		<h1>Cấu hình Là Vườn</h1>
+		<p>Quản lý thông tin liên hệ, menu và nội dung dùng chung. Tên website, ảnh chia sẻ và SEO chỉnh trong <a href="<?php echo esc_url( admin_url( 'admin.php?page=wpseo_page_settings' ) ); ?>">Yoast SEO</a>.</p>
+		<form method="post" action="options.php">
+			<?php settings_fields( MENU ); ?>
+			<?php foreach ( $sections as $label => $pattern ) : ?>
+				<h2><?php echo esc_html( $label ); ?></h2>
+				<table class="form-table" role="presentation">
+					<?php foreach ( array_filter( fields(), static function ( $key ) use ( $pattern ) { return preg_match( $pattern, $key ); }, ARRAY_FILTER_USE_KEY ) as $key => $field ) : ?>
+						<tr>
+							<th scope="row"><label for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $field['label'] ); ?></label></th>
+							<td><?php render_field( $key, $field, $values[ $key ] ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</table>
+			<?php endforeach; ?>
+			<?php submit_button(); ?>
+		</form>
+	</div>
+	<?php
+}
+
+function render_field( $key, $field, $value ) {
+	$name = OPTION . '[' . $key . ']';
+	$type = $field['type'] ?? 'text';
+	if ( isset( $field['choices'] ) ) {
+		for ( $position = 0; $position < count( $field['choices'] ); $position++ ) {
+			?>
+			<select id="<?php echo esc_attr( $position === 0 ? $key : $key . '-' . $position ); ?>" name="<?php echo esc_attr( $name . '[]' ); ?>" aria-label="<?php echo esc_attr( 'Vị trí ' . ( $position + 1 ) ); ?>">
+				<option value="">—</option>
+				<?php foreach ( $field['choices'] as $choice => $label ) : ?>
+					<option value="<?php echo esc_attr( $choice ); ?>" <?php selected( $value[ $position ] ?? '', $choice ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<?php
+		}
+	} elseif ( $type === 'image' ) {
+		?>
+		<div data-lavuon-media>
+			<input type="hidden" id="<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>">
+			<p data-lavuon-preview><?php echo wp_get_attachment_image( $value, 'thumbnail' ); ?></p>
+			<button type="button" class="button" data-lavuon-select>Chọn ảnh</button>
+			<button type="button" class="button-link" data-lavuon-remove>Bỏ chọn</button>
+		</div>
+		<?php
+	} elseif ( $type === 'textarea' || strlen( $field['default'] ) > 100 ) {
+		?><textarea class="large-text" rows="3" id="<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $name ); ?>" maxlength="10000"><?php echo esc_textarea( $value ); ?></textarea><?php
+	} else {
+		$input = [ 'email' => 'email', 'zalo' => 'url', 'phone' => 'tel' ][ $type ] ?? 'text';
+		?><input class="regular-text" type="<?php echo esc_attr( $input ); ?>" id="<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>" maxlength="10000" <?php echo empty( $field['required'] ) ? '' : 'required'; ?>><?php
+	}
+	if ( ! empty( $field['instructions'] ) ) {
+		?><p class="description"><?php echo esc_html( $field['instructions'] ); ?></p><?php
+	}
+}
+
+add_action( 'rest_api_init', static function () {
+	register_rest_route( 'lavuon/v1', '/site-settings', [
+		'methods' => 'GET',
+		'permission_callback' => '__return_true',
+		'callback' => __NAMESPACE__ . '\\public_settings',
+	] );
+	register_rest_route( 'lavuon/v1', '/product-seo/(?P<id>[1-9]\d*)', [
+		'methods' => 'GET',
+		'permission_callback' => '__return_true',
+		'callback' => __NAMESPACE__ . '\\product_seo',
+	] );
+	register_rest_field( [ 'page', 'post' ], 'lavuon_share_image_id', [
+		'get_callback' => static function ( $post ) {
+			return valid_image( get_post_meta( $post['id'], '_yoast_wpseo_opengraph-image-id', true ) );
+		},
+		'schema' => [ 'type' => 'integer', 'minimum' => 0, 'readonly' => true, 'context' => [ 'view' ] ],
+	] );
+} );
+
+function public_settings() {
+	$fields = values();
+	$media = array_intersect_key( $fields, array_filter( fields(), static function ( $field ) {
+		return ( $field['type'] ?? '' ) === 'image';
+	} ) );
+	$fields = array_diff_key( $fields, $media );
+	$name = get_bloginfo( 'name' );
+	$seo = [ 'name' => $name, 'description' => get_bloginfo( 'description' ) ];
+	if ( class_exists( '\WPSEO_Options' ) ) {
+		$seo['name'] = \WPSEO_Options::get( 'website_name' ) ?: $name;
+		$seo['shortName'] = (string) \WPSEO_Options::get( 'alternate_website_name' );
+		$seo['organization'] = \WPSEO_Options::get( 'company_or_person' ) === 'company' ? ( \WPSEO_Options::get( 'company_name' ) ?: $seo['name'] ) : '';
+		$seo['breadcrumbs'] = (bool) \WPSEO_Options::get( 'breadcrumbs-enable' );
+		$seo['separator'] = (string) \WPSEO_Options::get( 'breadcrumbs-sep' );
+		$seo['sitemap'] = (bool) \WPSEO_Options::get( 'enable_xml_sitemap' );
+		$seo['openGraph'] = (bool) \WPSEO_Options::get( 'opengraph' );
+		$seo['twitter'] = (bool) \WPSEO_Options::get( 'twitter' );
+		$seo['public'] = (bool) get_option( 'blog_public' );
+		$media['site_image_share'] = valid_image( \WPSEO_Options::get( 'og_default_image_id' ) );
+		$media['organization_logo'] = valid_image( \WPSEO_Options::get( 'company_logo_id' ) );
+	}
+	return [ 'fields' => $fields, 'images' => (object) $media, 'seo' => $seo ];
+}
+
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', static function ( $ids ) {
+	$source = (int) apply_filters( 'lavuon_legacy_site_page_id', LEGACY_PAGE );
+	if ( get_post_type( $source ) === 'page' && metadata_exists( 'post', $source, 'site_nav_order' ) ) {
+		$ids[] = $source;
+	}
+	return $ids;
+} );
+
+function product_seo( $request ) {
+	$id = (int) $request['id'];
+	$post = get_post( $id );
+	if ( ! $post || $post->post_type !== 'product' || $post->post_status !== 'publish' || $post->post_password !== '' ) {
+		return new \WP_Error( 'lavuon_product_unavailable', 'Sản phẩm không công khai.', [ 'status' => 404 ] );
+	}
+	$meta = function_exists( 'YoastSEO' ) ? YoastSEO()->meta->for_post( $id ) : false;
+	if ( ! $meta ) {
+		return null;
+	}
+	$fields = [
+		'title' => 'title', 'description' => 'description', 'canonical' => 'canonical',
+		'og_title' => 'open_graph_title', 'og_description' => 'open_graph_description', 'og_type' => 'open_graph_type',
+		'og_locale' => 'open_graph_locale', 'og_site_name' => 'open_graph_site_name',
+		'article_publisher' => 'open_graph_article_publisher', 'article_author' => 'open_graph_article_author',
+		'article_published_time' => 'open_graph_article_published_time', 'article_modified_time' => 'open_graph_article_modified_time',
+		'twitter_card' => 'twitter_card', 'twitter_title' => 'twitter_title', 'twitter_description' => 'twitter_description',
+		'twitter_creator' => 'twitter_creator', 'twitter_site' => 'twitter_site', 'twitter_image' => 'twitter_image',
+	];
+	$data = [];
+	foreach ( $fields as $field => $property ) {
+		$value = $meta->{$property};
+		if ( is_string( $value ) && $value !== '' ) {
+			$data[ $field ] = $value;
+		}
+	}
+	$robots = [ 'index' => in_array( 'noindex', (array) $meta->robots, true ) ? 'noindex' : 'index' ];
+	foreach ( (array) $meta->robots as $directive ) {
+		$key = explode( ':', $directive, 2 )[0];
+		$robots[ $key ] = $directive;
+	}
+	$data['lavuon_share_image_id'] = valid_image( get_post_meta( $id, '_yoast_wpseo_opengraph-image-id', true ) );
+	$data['robots'] = $robots;
+	$data['schema'] = $meta->schema ?: null;
+	$data['og_image'] = [];
+	foreach ( (array) $meta->open_graph_images as $image ) {
+		if ( is_array( $image ) && ! empty( $image['url'] ) ) {
+			$data['og_image'][] = array_intersect_key( $image, array_flip( [ 'url', 'width', 'height', 'type', 'alt' ] ) );
+		}
+	}
+	return $data;
+}

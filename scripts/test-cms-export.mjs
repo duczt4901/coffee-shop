@@ -31,12 +31,26 @@ const galleryImage = readFileSync("public/images/coffee/coffee-cherry-harvest.we
 const generatedFiles = ["src/data/products.ts", "src/data/page-content.ts", "src/data/page-images.ts", "src/data/image-placeholders.json", "src/data/responsive-images.json"];
 const previous = generatedFiles.map(file => readFileSync(file));
 const hits = [];
-const pageEnv = { WORDPRESS_SITE_PAGE_ID: "91", WORDPRESS_WHOLESALE_PAGE_ID: "92" };
+const pageEnv = { WORDPRESS_SITE_PAGE_ID: "91", WORDPRESS_WHOLESALE_PAGE_ID: "92", WORDPRESS_SITE_SETTINGS: "true" };
 const pageIds = configuredPageIds(pageEnv);
 const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
     const route = url.searchParams.get("rest_route") ?? url.pathname.replace("/index.php/wp-json", "");
     hits.push(route);
+    if (route === "/lavuon/v1/site-settings" || route.startsWith("/lavuon/v1/product-seo/")) {
+        const payload = route === "/lavuon/v1/site-settings" ? {
+            fields: { site_address_1: "CMS Địa chỉ chung", site_email: "hello@lavuon.example", site_nav_order: ["wholesale", "products"], site_contact_title: "CMS Liên hệ toàn site" },
+            images: { site_image_share: 501 },
+            seo: { name: "CMS Là Vườn", description: "Tagline WordPress", organization: "CMS Là Vườn", breadcrumbs: true, separator: "›", sitemap: true, public: true },
+        } : {
+            title: "CMS SEO sản phẩm riêng", description: "CMS mô tả sản phẩm riêng",
+            robots: { index: route.endsWith(`/${variableProduct.id}`) ? "noindex" : "index" },
+            schema: { "@graph": [{ "@type": "BreadcrumbList", itemListElement: [{ name: "CMS Trang chủ", item: `http://${request.headers.host}/` }, { name: "CMS Nhãn sản phẩm" }] }] },
+        };
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify(payload));
+        return;
+    }
     const binding = Object.entries(pageIds).find(([, id]) => route === `/wp/v2/pages/${id}`);
     if (binding) {
         const [name, id] = binding;
@@ -120,6 +134,10 @@ try {
     assert.ok(accentedPost.includes("<strong>cà phê</strong>"), "The accented article must render its content in static HTML");
     assert.ok(accentedPost.includes('href="https://lavuon.cafe/bai-viet/c%C3%A0-ph%C3%AA/"'));
     const productHtml = readFileSync(`out/san-pham/${product.slug}/index.html`, "utf8");
+    assert.match(productHtml, /<title>CMS SEO sản phẩm riêng<\/title>/);
+    assert.match(productHtml, /BreadcrumbList[\s\S]+CMS Trang chủ[\s\S]+CMS Nhãn sản phẩm/);
+    assert.match(productHtml, /class="[^"]*purchaseBreadcrumb[^"]*"[\s\S]+CMS Trang chủ[\s\S]+›[\s\S]+CMS Nhãn sản phẩm/);
+    assert.doesNotMatch(readFileSync("out/sitemap.xml", "utf8"), /ca-phe-bien-the/);
     assert.ok(productHtml.includes(product.name) && productHtml.includes("123.000"), "WooCommerce name and price must already be in static HTML");
     const productHero = productHtml.slice(productHtml.indexOf("data-header-hero"), productHtml.indexOf("data-product-purchase-bar"));
     assert.match(productHero, /data-product-media[\s\S]*<dl[^>]*data-product-specs[\s\S]*<dt[^>]*>Xuất xứ<\/dt>[\s\S]*<section[^>]*data-product-information/);
@@ -163,8 +181,8 @@ try {
     assert.doesNotMatch(listing, /journey-title|Hành trình CMS đã bỏ/);
     assert.ok(listing.includes("CMS Trang sản phẩm") && listing.includes("CMS SEO Sản phẩm") && listing.includes("Mô tả SEO từ WordPress"), "Page copy and Yoast must be present in exported HTML");
     assert.ok(!listing.includes("cms.example"), "CMS canonical must not override the public frontend");
-    assert.match(listing, /name="robots" content="noindex, nofollow"/, "Frontend indexing remains disabled");
-    for (const id of Object.values(pageIds)) assert.equal(hits.filter(route => route === `/wp/v2/pages/${id}`).length, 1, "Pages are fetched only by prebuild");
+    assert.match(listing, /name="robots" content="noindex, nofollow(?:, [^"]+)?"/, "Frontend indexing remains disabled");
+    for (const [name, id] of Object.entries(pageIds)) assert.equal(hits.filter(route => route === `/wp/v2/pages/${id}`).length, name === "site" ? 0 : 1, "Only editorial Pages are fetched during prebuild");
     const home = readFileSync("out/index.html", "utf8");
     const contact = readFileSync("out/lien-he/index.html", "utf8");
     const wholesale = readFileSync("out/cung-cap/index.html", "utf8");

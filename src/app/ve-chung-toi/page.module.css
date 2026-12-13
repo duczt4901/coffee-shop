@@ -89,6 +89,7 @@
     margin-inline: auto;
     padding-inline: var(--page-gutter);
 }
+.editorialTypography .centerCopy > p { text-align: center; }
 .threePhotos {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
