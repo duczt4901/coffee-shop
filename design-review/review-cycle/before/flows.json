@@ -1,0 +1,438 @@
+[
+  {
+    "name": "benefits",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "benefits-open-390.jpg",
+      "benefits-closed-390.jpg"
+    ],
+    "open": {
+      "hash": "",
+      "scroll": 481,
+      "focus": "Cà phê từ Lâm Đồng",
+      "focusInModal": false
+    },
+    "tabSteps": [
+      {
+        "hash": "",
+        "scroll": 481,
+        "focus": "Đóng",
+        "focusInModal": false
+      },
+      {
+        "hash": "",
+        "scroll": 481,
+        "focus": "Giao hàng tận nơi",
+        "focusInModal": false
+      },
+      {
+        "hash": "",
+        "scroll": 481,
+        "focus": "Thanh toán khi nhận hàng",
+        "focusInModal": false
+      }
+    ],
+    "escaped": false
+  },
+  {
+    "name": "benefits",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "benefits-open-1440.jpg",
+      "benefits-closed-1440.jpg"
+    ],
+    "open": {
+      "hash": "",
+      "scroll": 479,
+      "focus": "Cà phê từ Lâm Đồng",
+      "focusInModal": false
+    },
+    "tabSteps": [
+      {
+        "hash": "",
+        "scroll": 479,
+        "focus": "Đóng",
+        "focusInModal": false
+      },
+      {
+        "hash": "",
+        "scroll": 479,
+        "focus": "Giao hàng tận nơi",
+        "focusInModal": false
+      },
+      {
+        "hash": "",
+        "scroll": 479,
+        "focus": "Thanh toán khi nhận hàng",
+        "focusInModal": false
+      }
+    ],
+    "escaped": false
+  },
+  {
+    "name": "contact",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "contact-empty-390.jpg",
+      "contact-draft-390.jpg"
+    ],
+    "label": "NHẬN TƯ VẤN",
+    "hasDraft": true,
+    "hash": "",
+    "scroll": 723,
+    "focus": "Nhận tư vấn",
+    "focusInModal": false
+  },
+  {
+    "name": "contact",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "contact-empty-1440.jpg",
+      "contact-draft-1440.jpg"
+    ],
+    "label": "NHẬN TƯ VẤN",
+    "hasDraft": true,
+    "hash": "",
+    "scroll": 0,
+    "focus": "Nhận tư vấn",
+    "focusInModal": false
+  },
+  {
+    "name": "faq",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "faq-category-390.jpg",
+      "faq-tab-390.jpg"
+    ],
+    "selected": {
+      "hash": "",
+      "scroll": 1747,
+      "focus": "faq-category",
+      "focusInModal": false
+    },
+    "tab": {
+      "hash": "",
+      "scroll": 2,
+      "focus": "ca-phe-0-question",
+      "focusInModal": false
+    }
+  },
+  {
+    "name": "faq",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "faq-category-1440.jpg",
+      "faq-tab-1440.jpg"
+    ],
+    "selected": {
+      "hash": "#hop-tac",
+      "scroll": 1833,
+      "focus": "Hợp tác",
+      "focusInModal": false
+    },
+    "tab": {
+      "hash": "#hop-tac",
+      "scroll": 48,
+      "focus": "ca-phe-0-question",
+      "focusInModal": false
+    }
+  },
+  {
+    "name": "menu-cart",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "menu-cart-open-390.jpg",
+      "menu-cart-closed-390.jpg"
+    ],
+    "hash": "",
+    "scroll": 0,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "purchase",
+    "width": 360,
+    "height": 800,
+    "shots": [
+      "purchase-top-360.jpg",
+      "purchase-scrolled-360.jpg"
+    ],
+    "initial": {
+      "x": 16,
+      "y": 731.875,
+      "width": 162.859375,
+      "height": 52
+    },
+    "sticky": {
+      "inert": false,
+      "visibility": "visible"
+    },
+    "hash": "",
+    "scroll": 856,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "purchase",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "purchase-top-390.jpg",
+      "purchase-scrolled-390.jpg"
+    ],
+    "initial": {
+      "x": 16,
+      "y": 702.8125,
+      "width": 162.859375,
+      "height": 52
+    },
+    "sticky": {
+      "inert": true,
+      "visibility": "hidden"
+    },
+    "hash": "",
+    "scroll": 827,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "purchase",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "purchase-top-1440.jpg",
+      "purchase-scrolled-1440.jpg"
+    ],
+    "initial": {
+      "x": 748.796875,
+      "y": 327.421875,
+      "width": 182.859375,
+      "height": 52
+    },
+    "sticky": {
+      "inert": true,
+      "visibility": "hidden"
+    },
+    "hash": "",
+    "scroll": 452,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "trung-toan-coffee-arabica",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "trung-toan-coffee-arabica-story-390.jpg"
+    ],
+    "palette": {
+      "bg": "rgb(24, 122, 112)",
+      "roles": [
+        {
+          "selector": "h2",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "64px"
+        },
+        {
+          "selector": "p",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "15px"
+        },
+        {
+          "selector": "a",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "14px"
+        },
+        {
+          "selector": "figcaption",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "12px"
+        }
+      ]
+    }
+  },
+  {
+    "name": "trung-toan-coffee-robusta",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "trung-toan-coffee-robusta-story-390.jpg"
+    ],
+    "palette": {
+      "bg": "rgb(200, 91, 60)",
+      "roles": [
+        {
+          "selector": "h2",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "64px"
+        },
+        {
+          "selector": "p",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "15px"
+        },
+        {
+          "selector": "a",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "14px"
+        },
+        {
+          "selector": "figcaption",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "12px"
+        }
+      ]
+    }
+  },
+  {
+    "name": "trung-toan-coffee-robusta-1000g",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "trung-toan-coffee-robusta-1000g-story-390.jpg"
+    ],
+    "palette": {
+      "bg": "rgb(213, 166, 51)",
+      "roles": [
+        {
+          "selector": "h2",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "64px"
+        },
+        {
+          "selector": "p",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "15px"
+        },
+        {
+          "selector": "a",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "14px"
+        },
+        {
+          "selector": "figcaption",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "12px"
+        }
+      ]
+    }
+  },
+  {
+    "name": "trung-toan-coffee-robusta-500g",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "trung-toan-coffee-robusta-500g-story-390.jpg"
+    ],
+    "palette": {
+      "bg": "rgb(107, 187, 212)",
+      "roles": [
+        {
+          "selector": "h2",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "64px"
+        },
+        {
+          "selector": "p",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "15px"
+        },
+        {
+          "selector": "a",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "14px"
+        },
+        {
+          "selector": "figcaption",
+          "color": "rgb(37, 31, 24)",
+          "border": "rgb(37, 31, 24)",
+          "size": "12px"
+        }
+      ]
+    }
+  },
+  {
+    "name": "video",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "video-initial-390.jpg"
+    ],
+    "initial": {
+      "paused": false,
+      "currentTime": 0.414761,
+      "source": true,
+      "duration": 32.390385
+    },
+    "hadControl": 0
+  },
+  {
+    "name": "video-reduce",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "video-reduce-initial-390.jpg"
+    ],
+    "initial": {
+      "paused": true,
+      "currentTime": 0,
+      "source": false,
+      "duration": null
+    },
+    "hadControl": 0
+  },
+  {
+    "name": "wholesale",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "wholesale-catalogue-390.jpg",
+      "wholesale-quote-390.jpg",
+      "wholesale-destination-390.jpg"
+    ],
+    "label": "XEM BẢNG GIÁ SỈ",
+    "href": "/lien-he/",
+    "hash": "",
+    "scroll": 0,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "wholesale",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "wholesale-catalogue-1440.jpg",
+      "wholesale-quote-1440.jpg",
+      "wholesale-destination-1440.jpg"
+    ],
+    "label": "XEM BẢNG GIÁ SỈ",
+    "href": "/lien-he/",
+    "hash": "",
+    "scroll": 0,
+    "focus": "BODY",
+    "focusInModal": false
+  }
+]

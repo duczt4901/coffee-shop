@@ -55,9 +55,16 @@ export function SiteMenu({ ref, enhanced, open, pathname, links, onClose }: Site
                 <div className={styles.menuSecondary}>
                     <nav aria-label="Khám phá Là Vườn">
                         <p className={styles.menuLabel}>{content.site_footer_explore}</p>
-                        <Link href="/san-pham/" onClick={onClose}>{content.site_drawer_products}</Link>
-                        <Link href="/thanh-toan/" data-transition-ignore onClick={onClose} onNavigate={openCartDrawer} aria-haspopup="dialog" aria-controls="cart-drawer">{content.site_drawer_cart}</Link>
-                        <Link href="/faq/" onClick={onClose}>{content.site_nav_faq}</Link>
+                        {!links.some(({ href }) => href === "/san-pham/") &&
+                            <Link href="/san-pham/" onClick={onClose}>{content.site_drawer_products}</Link>}
+                        <Link
+                            href="/thanh-toan/"
+                            data-transition-ignore
+                            onClick={onClose}
+                            onNavigate={(event) => openCartDrawer(event, document.querySelector<HTMLElement>('[data-site-header] [aria-controls="site-navigation"]'))}
+                            aria-haspopup="dialog"
+                            aria-controls="cart-drawer"
+                        >{content.site_drawer_cart}</Link>
                     </nav>
                     <nav aria-label="Liên hệ Là Vườn">
                         <p className={styles.menuLabel}>{content.site_nav_contact}</p>

@@ -56,6 +56,7 @@ function load(file, overrides = {}, globals = {}) {
             if (name in overrides) return overrides[name];
             if (name in modules) return modules[name];
             if (name === "@/components/ui/SkeletonImage") return load("src/components/ui/SkeletonImage.tsx", overrides, globals);
+            if (name === "@/components/commerce/ProductCard") return load("src/components/commerce/ProductCard.tsx", overrides, globals);
             if (name === "@/lib/scroll-lock") return load("src/lib/scroll-lock.ts", overrides, globals);
             if (name === "./smooth-scroll") return overrides["@/lib/smooth-scroll"] ?? modules["@/lib/smooth-scroll"];
             if (name === "@/components/ui/useEnhancedDisclosure") return load("src/components/ui/useEnhancedDisclosure.ts", overrides, globals);
@@ -75,8 +76,9 @@ test("server header has a native menu, centered wordmark and cart without a Zalo
     assert.doesNotMatch(html, /data-scroll-ready/);
     assert.match(html, /<details[^>]*class="menu"[^>]*><summary/);
     const menu = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
-    assert.match(menu, /href="\/san-pham\/"/);
-    assert.match(menu, /href="\/faq\/"/);
+    assert.equal((menu.match(/href="\/san-pham\/"/g) ?? []).length, 1);
+    assert.equal((menu.match(/href="\/faq\/"/g) ?? []).length, 1);
+    assert.match(menu, /href="\/faq\/"[^>]*><span>Câu hỏi thường gặp<\/span>/);
     assert.doesNotMatch(menu, /<div[^>]*class="panel"[^>]*aria-hidden="true"|<a[^>]*tabindex="-1"/);
     assert(!html.includes("Điều hướng nhanh") && !html.includes("VI-VN"));
     assert(html.includes('class="toggleLabel">Menu</span>'));
@@ -85,11 +87,21 @@ test("server header has a native menu, centered wordmark and cart without a Zalo
     assert(!html.includes("data-page-reveal-logo"));
     assert(html.includes('href="https://zalo.me/0356597539"'));
     assert(!html.slice(html.indexOf('class="actions"')).includes("zalo.me"));
+
+    const { siteConfig } = modules["@/lib/site-config"];
+    const { SiteHeader: HeaderWithoutProducts } = load("src/components/layout/SiteHeader.tsx", {
+        "@/lib/site-config": { siteConfig: { ...siteConfig, header: { ...siteConfig.header, headerItems: [] } } },
+    });
+    const fallback = renderToStaticMarkup(React.createElement(HeaderWithoutProducts));
+    assert.equal((fallback.match(/href="\/san-pham\/"/g) ?? []).length, 1);
+    assert.match(fallback, /href="\/san-pham\/"[^>]*>Tất cả sản phẩm<\/a>/);
 });
 
 function renderHome(products = load("src/data/products.ts").products) {
     const { ImmersivePage } = load("src/components/layout/ImmersivePage.tsx", { "@/lib/native-motion": {} });
-    const { HeroVideo } = load("src/components/sections/home-page/HeroVideo.tsx");
+    const { HomeImmersivePage } = load("src/components/sections/home-page/HomeImmersivePage.tsx", {
+        "@/components/layout/ImmersivePage": { ImmersivePage },
+    });
     const editorial = load("src/app/ve-chung-toi/EditorialHero.tsx", {
         "@/components/layout/ImmersivePage": { ImmersivePage },
         "@/components/ui/ImageReveal": { ImageReveal: Pass },
@@ -109,12 +121,12 @@ function renderHome(products = load("src/data/products.ts").products) {
         "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
     });
     const { default: HomePage } = load("src/app/page.tsx", {
-        "@/components/layout/ImmersivePage": { ImmersivePage },
         "@/components/experience/CoffeeBagExperience": experience,
         "@/components/sections/home-page/BenefitsSection": load("src/components/sections/home-page/BenefitsSection.tsx"),
         "@/components/sections/home-page/CoffeeOriginSection": { CoffeeOriginSection: () => React.createElement("section", { "data-coffee-origin": true }) },
         "@/components/sections/home-page/ProcessGallerySection": processGallery,
-        "@/components/sections/home-page": { HeroVideo, ...featured },
+        "@/components/sections/home-page": { HomeImmersivePage, ...featured },
+        "@/components/ui/Button": { Button: Link },
         "@/lib/metadata": { createMetadata: () => ({}) },
         "./HomeOpeningSections": opening,
     });
@@ -124,7 +136,7 @@ function renderHome(products = load("src/data/products.ts").products) {
 test("home keeps its poster/video and owns the three-line brand outside the header", () => {
     const html = renderHome();
     assert(html.includes('data-hero-media="true"'));
-    assert(html.includes('poster="/images/coffee/coffee-cherry-sorting-hero-poster.webp"'));
+    assert(html.includes(`poster="${modules["@/data/page-images"].homeImages.home_image_coffee_cherry_sorting_hero_poster}"`));
     assert(!html.includes(".mp4"));
     assert(!html.includes("data-hero-title-line"));
     assert(!html.includes("heroTitle"));
@@ -143,10 +155,12 @@ test("home keeps its poster/video and owns the three-line brand outside the head
     assert.match(processing, /<h3[^>]*data-reveal="words"/);
     assert.match(html, /data-process-gallery[\s\S]*data-coffee-experience[\s\S]*id="product-title"/);
     assert(html.includes('data-hero-brand="true"'));
-    assert(!html.includes("data-hero-video-control"));
     const hero = html.match(/<section data-hero="true"[\s\S]*?<\/section>/)?.[0] ?? "";
     assert.equal((hero.match(/data-brand-line="true"/g) ?? []).length, 3);
     assert.match(hero, /aria-labelledby="home-title"[\s\S]*<h1[^>]*id="home-title"[^>]*>Chậm một chút, đậm một ngày\.<\/h1>/);
+    assert.match(hero, /<a[^>]*href="\/san-pham\/"[^>]*>Khám phá cà phê<\/a>/);
+    assert.match(hero, /<button[^>]*data-hero-video-control="true"[^>]*aria-label="Phát video"[^>]*aria-controls="home-hero-video"/);
+    assert.equal((html.match(/>Khám phá cà phê<\/a>/g) ?? []).length, 1);
     assert.match(html, /<div data-page="home" class="pageFrame">/);
     assert.deepEqual([...html.matchAll(/[\s]data-section="([^"]+)"/g)].map(([, name]) => name), [
         "hero", "benefits", "coffee-intro", "coffee-journey", "coffee-processing", "featured-coffee",
@@ -174,6 +188,7 @@ test("catalog and featured products assign a distinct reveal step to each comple
         "@/data/products": catalog,
         "@/lib/commerce": { formatListingPrice: value => `${value} vnđ` },
         "@/lib/metadata": { createMetadata: () => ({}) },
+        "@/components/seo/json-ld": { BreadcrumbSchema: () => null },
         "@/components/ui/ImageReveal": { ImageReveal: Pass },
         "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
     };
@@ -187,13 +202,15 @@ test("catalog and featured products assign a distinct reveal step to each comple
         assert.equal(cards.length, catalog.products.length, file);
         cards.forEach(([, step, card], index) => {
             assert.equal(Number(step), firstStep + index);
+            assert.equal((card.match(/<a\b/g) ?? []).length, 1, "each card has one link");
+            assert.match(card, /data-product-card/);
             assert(card.includes(`href="/san-pham/${catalog.products[index].slug}/"`));
             assert(card.includes("data-product-details"), "image, name and price share the card's step");
         });
     }
 });
 
-test("benefits use a labeled strip, empty icon slots and a native dismissible popover", () => {
+test("benefits use a labeled strip, empty icon slots and a native modal dialog", () => {
     const { BenefitsSection } = load("src/components/sections/home-page/BenefitsSection.tsx", {
     });
     const html = renderToStaticMarkup(React.createElement(BenefitsSection));
@@ -202,10 +219,11 @@ test("benefits use a labeled strip, empty icon slots and a native dismissible po
     assert(!html.includes("data-editorial-reveal"));
     assert.equal((html.match(/data-benefit-icon="true" aria-hidden="true" class="icon"><\/span>/g) ?? []).length, 3);
     assert(!html.includes("<img") && !html.includes("<svg"));
-    assert(html.includes('popover="auto" role="dialog"'));
-    assert.equal((html.match(/popoverTarget="home-benefits-details"/gi) ?? []).length, 4);
-    assert(html.includes('popoverTargetAction="hide"'));
-    assert(html.includes("xem phí giao hàng và ưu đãi miễn phí khi đặt hàng"), "shipping conditions are presented at checkout");
+    assert.match(html, /<dialog[^>]*id="home-benefits-details"[^>]*aria-labelledby="home-benefits-details-title"[^>]*closedby="any"/);
+    assert.equal((html.match(/commandfor="home-benefits-details" command="show-modal"/g) ?? []).length, 3);
+    assert.match(html, /<form method="dialog"><button type="submit" autofocus=""/);
+    const { homeContent } = modules["@/data/page-content"];
+    assert(html.includes(renderToStaticMarkup(React.createElement("dd", null, homeContent.home_benefit_2_description))), "the dialog preserves the CMS shipping policy copy");
 });
 
 test("only the home header starts transparent over its hero in the server HTML", () => {
@@ -238,7 +256,7 @@ test("footer places contact information below navigation and keeps a separate co
     assert.deepEqual(footerLinks("footer-explore-title"), primary);
     assert.deepEqual(footerLinks("footer-menu-title"), ["/", "/faq/", "/lien-he/"]);
     const consultation = footer.match(/<section class="consultation" aria-labelledby="footer-consultation-title">[\s\S]*?<\/section>/)?.[0] ?? "";
-    assert.match(consultation, /Cùng Vườn chọn hạt phù hợp\.[\s\S]*?<form[^>]*>[\s\S]*?name="name"[\s\S]*?name="contactInfo"[\s\S]*?Nhận tư vấn[\s\S]*?<\/form>/);
+    assert.match(consultation, /Cùng Vườn chọn hạt phù hợp\.[\s\S]*?<form[^>]*>[\s\S]*?name="name"[\s\S]*?name="contactInfo"[\s\S]*?Sao chép nội dung rồi gửi cho Vườn trong Zalo\.[\s\S]*?Soạn tin nhắn Zalo[\s\S]*?<\/form>/);
     assert.match(footer, /<div class="navigationColumn"><nav aria-labelledby="footer-menu-title"[\s\S]*?<\/nav><section[^>]*aria-labelledby="footer-contact-title"><h2[^>]*>Liên hệ<\/h2><address>/);
     assert.match(footer, /© Là Vườn Coffee/);
     assert.doesNotMatch(footer, /Chậm một chút, đậm một ngày/);
@@ -342,7 +360,7 @@ test("dropdown fallback exposes real variant URLs without waiting for event hand
     assert.doesNotMatch(html, /<button|role="listbox"/);
 });
 
-test("FAQ navigation hands ongoing wheel scrolling back to the browser", () => {
+test("FAQ navigation shares a URL and keyboard destination across layouts", () => {
     for (const reduced of [false, true]) {
         const calls = [];
         const location = { hash: "" };
@@ -353,7 +371,10 @@ test("FAQ navigation hands ongoing wheel scrolling back to the browser", () => {
                 getSmoothScroll: () => ({ isScrolling: "smooth", stop: () => calls.push("stop"), start: () => calls.push("start") }),
             },
         }, {
-            document: { getElementById: (id) => id === "cach-pha" ? { scrollIntoView: (options) => calls.push({ ...options }) } : null },
+            document: { getElementById: (id) => ({
+                "cach-pha": { scrollIntoView: (options) => calls.push({ ...options }) },
+                "cach-pha-title": { focus: (options) => calls.push(["focus", { ...options }]) },
+            })[id] },
             window: {
                 location,
                 history: { pushState: (_state, _unused, hash) => { location.hash = hash; calls.push(["hash", hash]); } },
@@ -363,8 +384,8 @@ test("FAQ navigation hands ongoing wheel scrolling back to the browser", () => {
         const [mobileNav, content] = FaqContent().props.children;
         const desktopNav = content.props.children[1].props.children[0];
         const desktopLink = desktopNav.props.children.find((link) => link.props.href === "#cach-pha");
-        const expected = ["stop", "start", { behavior: reduced ? "instant" : "smooth", block: "start" }];
-        const click = { button: 0, currentTarget: { hash: "#cach-pha" }, preventDefault: () => calls.push("prevent") };
+        const expected = ["stop", "start", ["focus", { preventScroll: true }], { behavior: reduced ? "instant" : "smooth", block: "start" }];
+        const click = { button: 0, preventDefault: () => calls.push("prevent") };
         assert.equal(desktopLink.props["data-transition-ignore"], "true");
         desktopLink.props.onClick({ ...click, ctrlKey: true });
         assert.deepEqual(calls, []);
@@ -372,8 +393,9 @@ test("FAQ navigation hands ongoing wheel scrolling back to the browser", () => {
         assert.deepEqual(calls.splice(0), ["prevent", ["hash", "#cach-pha"], ...expected]);
         desktopLink.props.onClick(click);
         assert.deepEqual(calls.splice(0), ["prevent", ...expected]);
+        location.hash = "";
         mobileNav.props.children[1].props.onChange("cach-pha");
-        assert.deepEqual(calls, expected);
+        assert.deepEqual(calls, [["hash", "#cach-pha"], ...expected]);
     }
 });
 
@@ -436,17 +458,25 @@ test("purchase controls require a ready cart and an available build-time product
             "@/lib/commerce": { ...modules["@/lib/commerce"], formatPrice: (value) => `${value}đ` },
             "@/components/ui/Button": { Button },
             "@/components/ui/LinkMarker": { LinkMarker: () => null },
+            "./ProductGallery": { ProductGallery: () => React.createElement("div", { "data-product-media": true }) },
             "./PurchaseDialog": { PurchaseDialog: ({ children }) => children(() => {}), PURCHASE_DIALOG_ID: "purchase-dialog" },
             "./useCart": { useCart: () => ({ ready, add() {} }) },
         });
         const details = React.createElement("section", { "data-product-specs": true }, "Về sản phẩm");
         const html = renderToStaticMarkup(React.createElement(ProductPurchase, { product: { ...product, available }, details }));
-        const controls = html.match(/<button[^>]*>/g);
-        assert.equal(controls.length, 4);
-        controls.forEach((control) => assert.equal(control.includes('disabled=""'), !ready || !available));
+        const controls = html.match(/<button[^>]*>/g) ?? [];
+        assert.equal(controls.length, available ? 4 : 0);
+        controls.forEach((control) => assert.equal(control.includes('disabled=""'), !ready));
         assert.equal(html.includes("Tạm hết hàng"), !available);
         assert.match(html, /<div class="min-w-0"><nav aria-label="Đường dẫn"[^>]*>[\s\S]*?<\/nav><h1\b/);
-        assert.match(html, /data-header-hero[\s\S]*data-product-media[\s\S]*<\/h1>[\s\S]*data-product-purchase-hero[\s\S]*Khối lượng<\/legend>[\s\S]*250g<\/span>[\s\S]*data-product-add[\s\S]*Mua ngay · [\s\S]*100000đ[\s\S]*data-product-specs[^>]*>Về sản phẩm<\/section><\/div><\/div><\/section><div inert=""[^>]*data-product-purchase-bar/);
+        assert.match(html, /data-header-hero[\s\S]*data-product-media[\s\S]*<\/h1>[\s\S]*data-product-purchase-hero[\s\S]*Khối lượng<\/legend>[\s\S]*250g<\/span>[\s\S]*data-product-specs[^>]*>Về sản phẩm<\/section><\/div><\/div><\/section><div inert=""[^>]*data-product-purchase-bar/);
+        if (available) {
+            assert.match(html, /data-product-price="true"[^>]*><span[^>]*>Giá<\/span><strong>100000đ<\/strong>[\s\S]*data-product-add[\s\S]*>Mua ngay<\/span>/);
+            assert.match(html, /data-product-purchase-bar[\s\S]*Mua ngay · [\s\S]*100000đ/);
+        } else {
+            assert.match(html, /data-product-purchase-hero[\s\S]*Tạm hết hàng[\s\S]*data-product-purchase-bar[\s\S]*Tạm hết hàng/);
+            assert.doesNotMatch(html, /data-product-add|Mua ngay|100000đ/);
+        }
         assert.doesNotMatch(html, /Đậm vị|Tạm tính|Số lượng/);
         assert.match(html, /Giỏ hàng cần JavaScript để thêm sản phẩm/);
         assert.match(html, /href="\/lien-he\/"/);

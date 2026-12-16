@@ -7,6 +7,7 @@ import type { Product } from "@/data/products";
 import { siteContent } from "@/data/page-content";
 import type { Breadcrumb } from "@/lib/seo-data";
 import { formatPrice, getInitialProductOption, getProductOptions } from "@/lib/commerce";
+import { observeScroll } from "@/lib/native-motion";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { Button } from "@/components/ui/Button";
 import { ProductGallery } from "./ProductGallery";
@@ -18,6 +19,7 @@ export function ProductPurchase({ product, details, policies, galleryTitle, brea
     product: Product; details: ReactNode; policies: ReactNode; galleryTitle: string; breadcrumb?: Breadcrumb[]; separator?: string;
 }) {
     const [variationId, setVariationId] = useState(() => getInitialProductOption(product).id);
+    const actionsRef = useRef<HTMLDivElement>(null);
     const barRef = useRef<HTMLDivElement>(null);
     const cart = useCart();
     const options = getProductOptions(product);
@@ -26,37 +28,48 @@ export function ProductPurchase({ product, details, policies, galleryTitle, brea
     const purchaseDisabled = !cart.ready || !available;
 
     useLayoutEffect(() => {
+        const actions = actionsRef.current;
         const bar = barRef.current;
-        if (!bar) return;
+        if (!actions || !bar) return;
         const root = document.documentElement;
+        const header = document.querySelector("[data-site-header]");
         const heightProperty = "--product-purchase-bar-height";
-        const updateVisibility = () => bar.toggleAttribute("inert", window.scrollY < window.innerHeight);
+        const updateVisibility = () => {
+            const headerBottom = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+            const primaryVisible = actions.getBoundingClientRect().bottom > headerBottom;
+            bar.toggleAttribute("inert", primaryVisible && !bar.contains(document.activeElement));
+        };
         const measure = () => root.style.setProperty(heightProperty, `${bar.offsetHeight}px`);
-        const resize = () => {
+        const resizeObserver = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => {
             measure();
             updateVisibility();
-        };
-        const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
-        observer?.observe(bar);
-        window.addEventListener("scroll", updateVisibility, { passive: true });
-        window.addEventListener("resize", resize);
-        resize();
+        });
+        resizeObserver?.observe(actions);
+        resizeObserver?.observe(bar);
+        const stop = observeScroll(updateVisibility);
+        const updateAfterFocus = () => queueMicrotask(updateVisibility);
+        bar.addEventListener("focusout", updateAfterFocus);
+        measure();
         return () => {
-            window.removeEventListener("scroll", updateVisibility);
-            window.removeEventListener("resize", resize);
-            observer?.disconnect();
+            stop();
+            bar.removeEventListener("focusout", updateAfterFocus);
+            resizeObserver?.disconnect();
             root.style.removeProperty(heightProperty);
         };
     }, []);
 
-    const renderActions = (open: (mode: PurchaseMode) => void) => (
-        <div className={styles.purchaseActions}>
-            <Button data-product-add onClick={() => open("cart")} disabled={purchaseDisabled} aria-haspopup="dialog" aria-controls={PURCHASE_DIALOG_ID}>
-                {available ? "Thêm vào giỏ hàng" : "Tạm hết hàng"}
-            </Button>
-            <Button className={styles.buyNowButton} onClick={() => open("checkout")} disabled={purchaseDisabled} aria-haspopup="dialog" aria-controls={PURCHASE_DIALOG_ID}>
-                <span>Mua ngay · <span className="whitespace-nowrap">{formatPrice(selected.priceVnd)}</span></span>
-            </Button>
+    const renderActions = (open: (mode: PurchaseMode) => void, sticky = false) => (
+        <div ref={sticky ? undefined : actionsRef} className={styles.purchaseActions}>
+            {available ? (
+                <>
+                    <Button data-product-add onClick={() => open("cart")} disabled={purchaseDisabled} aria-haspopup="dialog" aria-controls={PURCHASE_DIALOG_ID}>
+                        Thêm vào giỏ hàng
+                    </Button>
+                    <Button className={styles.buyNowButton} onClick={() => open("checkout")} disabled={purchaseDisabled} aria-haspopup="dialog" aria-controls={PURCHASE_DIALOG_ID}>
+                        <span>Mua ngay{sticky && <> · <span className="whitespace-nowrap">{formatPrice(selected.priceVnd)}</span></>}</span>
+                    </Button>
+                </>
+            ) : <p className={styles.purchaseAvailability}>Tạm hết hàng</p>}
         </div>
     );
 
@@ -82,27 +95,33 @@ export function ProductPurchase({ product, details, policies, galleryTitle, brea
                             </h1>
                         </EditorialReveal>
                         <div data-product-purchase-hero data-reveal-skip className={styles.purchaseForm}>
-                            <fieldset>
-                                <legend className={styles.purchaseLabel}>Khối lượng</legend>
-                                <div className={styles.purchaseSizes}>
-                                    {product.variations ? product.variations.map(option => (
-                                        <label key={option.id}>
-                                            <input
-                                                type="radio"
-                                                className="sr-only"
-                                                name="product-weight"
-                                                value={option.id}
-                                                checked={option.id === selected.id}
-                                                disabled={!product.available || !option.available}
-                                                onChange={() => setVariationId(option.id)}
-                                            />
-                                            <span>{option.sizeLabel}{(!product.available || !option.available) && <small>Tạm hết hàng</small>}</span>
-                                        </label>
-                                    )) : (
-                                        <span aria-current="true">{selected.sizeLabel}</span>
-                                    )}
-                                </div>
-                            </fieldset>
+                            <div className={styles.purchaseOptions}>
+                                <fieldset>
+                                    <legend className={styles.purchaseLabel}>Khối lượng</legend>
+                                    <div className={styles.purchaseSizes}>
+                                        {product.variations ? product.variations.map(option => (
+                                            <label key={option.id}>
+                                                <input
+                                                    type="radio"
+                                                    className="sr-only"
+                                                    name="product-weight"
+                                                    value={option.id}
+                                                    checked={option.id === selected.id}
+                                                    disabled={!product.available || !option.available}
+                                                    onChange={() => setVariationId(option.id)}
+                                                />
+                                                <span>{option.sizeLabel}{(!product.available || !option.available) && <small>Tạm hết hàng</small>}</span>
+                                            </label>
+                                        )) : (
+                                            <span aria-current="true">{selected.sizeLabel}</span>
+                                        )}
+                                    </div>
+                                </fieldset>
+                                {available && <p data-product-price aria-live="polite" className={styles.purchasePrice}>
+                                    <span className={styles.purchaseLabel}>Giá</span>
+                                    <strong>{formatPrice(selected.priceVnd)}</strong>
+                                </p>}
+                            </div>
                             {renderActions(open)}
                             <noscript>
                                 <p className={styles.purchaseFeedback}>
@@ -124,7 +143,7 @@ export function ProductPurchase({ product, details, policies, galleryTitle, brea
                             <strong>{selected.sizeLabel}</strong>
                         </div>
                     </div>
-                    {renderActions(open)}
+                    {renderActions(open, true)}
                 </div>
             </div>
         </>

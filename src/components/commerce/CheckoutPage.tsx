@@ -31,26 +31,33 @@ function CheckoutLayout({ title, children }: { title?: string; children: ReactNo
 function Checkout({ requested }: { requested: string[] }) {
     const cart = useCart();
     const items = getCheckoutItems(cart.items, requested);
-    const order = useOrder(items, { enabled: cart.ready && items.length > 0, onOrdered: cart.removeOrdered });
+    const noItems = items.length === 0;
+    const order = useOrder(items, {
+        enabled: cart.ready && !noItems,
+        onOrdered: cart.removeOrdered,
+        isCartCurrent: cart.isCurrent,
+        selection: JSON.stringify(requested),
+    });
 
     return (
         <CheckoutLayout title={order.receipt ? "Cảm ơn bạn." : undefined}>
             <EditorialReveal key={String(cart.ready)}>
                 {order.receipt ? (
                     <OrderReceipt receipt={order.receipt}>
+                        {order.warning && <p role="alert">{order.warning}</p>}
                         <Button href="/san-pham/">Tiếp tục mua sắm</Button>
                     </OrderReceipt>
                 ) : !cart.ready ? <p role="status">Đang tải giỏ hàng…</p> : (
                     <>
                         {requested.length === 0 && (
-                            <section id="checkout-cart" className={styles.checkoutCart} aria-labelledby="checkout-cart-title">
-                                <h2 id="checkout-cart-title" className={styles.sectionTitle}>Giỏ hàng <span className="font-sans text-sm">({cart.count})</span></h2>
+                            <section id="checkout-cart" className={styles.checkoutCart} data-empty={noItems || undefined} aria-labelledby="checkout-cart-title">
+                                <h2 id="checkout-cart-title" className={styles.sectionTitle}>Giỏ hàng <span className={styles.cartCount}>({cart.count})</span></h2>
                                 <CartItems disabled={order.sending} />
                             </section>
                         )}
-                        {items.length > 0 ? (
-                            <OrderForm order={order} informationId="checkout-information" />
-                        ) : requested.length > 0 && (
+                        {/* Keep the field values and selected address mounted while this checkout is open. */}
+                        <OrderForm order={order} informationId="checkout-information" hidden={noItems} />
+                        {noItems && requested.length > 0 && (
                             <div className={styles.empty}>
                                 <p>Sản phẩm đã chọn không còn trong giỏ hàng.</p>
                                 <Button href="/thanh-toan/" data-transition-ignore onNavigate={openCartDrawer} aria-haspopup="dialog" aria-controls="cart-drawer">Mở giỏ hàng</Button>
@@ -65,7 +72,7 @@ function Checkout({ requested }: { requested: string[] }) {
 
 function CheckoutSelection() {
     const requested = useSearchParams().getAll("item");
-    return <Checkout key={JSON.stringify(requested)} requested={requested} />;
+    return <Checkout requested={requested} />;
 }
 
 export function CheckoutPage() {

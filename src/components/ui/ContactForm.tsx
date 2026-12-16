@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ZALO_URL } from "@/data/contact";
-import { siteContent as content } from "@/data/page-content";
+import { siteContent as content, wholesaleContent } from "@/data/page-content";
 import { Button } from "./Button";
 import { LinkMarker } from "./LinkMarker";
 import styles from "./ContactForm.module.css";
@@ -10,21 +11,38 @@ import styles from "./ContactForm.module.css";
 const subscribe = () => () => {};
 const phonePattern = String.raw`\+?(?:[\s.\(\)\-]*[0-9]){7,15}[\s.\(\)\-]*`;
 
-export function ContactForm() {
-    const endpoint = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT?.trim();
+function contactEndpoint(value?: string) {
+    if (!value) return;
+    try {
+        const url = new URL(value);
+        if (url.protocol === "https:" && !url.username && !url.password && !url.hash) return url.href;
+    } catch {
+        // Invalid or relative receivers fall back to the local draft.
+    }
+}
+
+function ContactFields({ quoteCoffee }: { quoteCoffee?: string }) {
+    const endpoint = contactEndpoint(process.env.NEXT_PUBLIC_CONTACT_ENDPOINT?.trim());
     const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
     const disabled = !endpoint && !hydrated;
     const [draft, setDraft] = useState("");
     const [notice, setNotice] = useState("");
     const messageRef = useRef<HTMLTextAreaElement>(null);
+    const hintId = useId();
+    const quote = quoteCoffee ? `${wholesaleContent.wholesale_contact_cta} · ${quoteCoffee}` : "";
+
+    useEffect(() => {
+        if (draft) messageRef.current?.focus();
+    }, [draft]);
 
     function prepareMessage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
         const name = String(values.get("name") ?? "").trim();
         const phone = String(values.get("contactInfo") ?? "").trim();
-        setDraft(`${content.site_contact_message_intro}\n${content.site_contact_name}: ${name}\n${content.site_contact_phone}: ${phone}`);
-        setNotice(content.site_contact_draft_hint);
+        setDraft([content.site_contact_message_intro, quote, `${content.site_contact_name}: ${name}`, `${content.site_contact_phone}: ${phone}`].filter(Boolean).join("\n"));
+        setNotice("");
+        if (draft) messageRef.current?.focus();
     }
 
     async function copyMessage() {
@@ -41,6 +59,7 @@ export function ContactForm() {
     return (
         <div className={styles.form}>
             <form method="post" action={endpoint || undefined} onSubmit={endpoint ? undefined : prepareMessage} onInput={draft ? () => { setDraft(""); setNotice(""); } : undefined}>
+                {quote && <p data-contact-quote className={styles.formHint}>{quote}</p>}
                 <div className={styles.fields}>
                     <label>
                         {content.site_contact_name}
@@ -51,15 +70,16 @@ export function ContactForm() {
                         <input name="contactInfo" type="tel" autoComplete="tel" enterKeyHint="done" required pattern={phonePattern} maxLength={24} disabled={disabled} />
                     </label>
                 </div>
-                <Button type="submit" fullWidth className={styles.submit} disabled={disabled}>
-                    {content.site_contact_submit}
+                {!endpoint && <p id={hintId} className={styles.formHint}>{content.site_contact_draft_hint}</p>}
+                <Button type="submit" fullWidth className={styles.submit} disabled={disabled} aria-describedby={endpoint ? undefined : hintId}>
+                    {endpoint ? content.site_contact_submit : "Soạn tin nhắn Zalo"}
                     <LinkMarker />
                 </Button>
             </form>
 
             {draft && (
                 <div className={styles.draft}>
-                    <textarea ref={messageRef} aria-label={content.site_contact_message_label} value={draft} readOnly rows={4} />
+                    <textarea ref={messageRef} aria-label={content.site_contact_message_label} aria-describedby={hintId} value={draft} readOnly rows={4} />
                     <div className={styles.actions}>
                         <button type="button" onClick={copyMessage}>{content.site_contact_copy}</button>
                         <a href={ZALO_URL} target="_blank" rel="noreferrer">{content.site_contact_zalo}</a>
@@ -69,4 +89,17 @@ export function ContactForm() {
             <p role="status" className={notice ? styles.notice : "sr-only"}>{notice}</p>
         </div>
     );
+}
+
+function ContactFromQuote() {
+    const coffee = useSearchParams().get("hat");
+    const quoteCoffee = coffee === "robusta" ? "Robusta" : coffee === "arabica" ? "Arabica" : undefined;
+    return <ContactFields key={quoteCoffee} quoteCoffee={quoteCoffee} />;
+}
+
+export function ContactForm() {
+    const pathname = usePathname();
+    if (pathname !== "/lien-he" && pathname !== "/lien-he/") return <ContactFields />;
+
+    return <Suspense fallback={<ContactFields />}><ContactFromQuote /></Suspense>;
 }

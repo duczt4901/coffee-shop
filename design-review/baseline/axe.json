@@ -1,0 +1,272 @@
+[
+  {
+    "route": "/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 7
+      }
+    ]
+  },
+  {
+    "route": "/faq/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 2
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "route": "/cau-chuyen/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/lien-he/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/cung-cap/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 6
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/trung-toan-coffee-robusta/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": [
+          {
+            "target": [
+              ".body-copy"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.89 (foreground color: #251f18, background color: #c85b3c, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1"
+          },
+          {
+            "target": [
+              ".EditorialReveal-module__bNEa9q__borderLink > .EditorialReveal-module__bNEa9q__label[data-reveal=\"words\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.89 (foreground color: #251f18, background color: #c85b3c, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+          },
+          {
+            "target": [
+              "figure:nth-child(1) > figcaption"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.89 (foreground color: #251f18, background color: #c85b3c, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          },
+          {
+            "target": [
+              ".md\\:mt-24 > figcaption"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.89 (foreground color: #251f18, background color: #c85b3c, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          }
+        ]
+      }
+    ],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 3
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/trung-toan-coffee-arabica/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": [
+          {
+            "target": [
+              ".body-copy"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.14 (foreground color: #251f18, background color: #187a70, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1"
+          },
+          {
+            "target": [
+              ".EditorialReveal-module__bNEa9q__borderLink > .EditorialReveal-module__bNEa9q__label[data-reveal=\"words\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.14 (foreground color: #251f18, background color: #187a70, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+          },
+          {
+            "target": [
+              "figure:nth-child(1) > figcaption"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.14 (foreground color: #251f18, background color: #187a70, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          },
+          {
+            "target": [
+              ".md\\:mt-24 > figcaption"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.14 (foreground color: #251f18, background color: #187a70, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          }
+        ]
+      }
+    ],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 3
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/trung-toan-coffee-robusta-500g/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/trung-toan-coffee-robusta-1000g/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 3
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/thanh-toan/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/bai-viet/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  }
+]

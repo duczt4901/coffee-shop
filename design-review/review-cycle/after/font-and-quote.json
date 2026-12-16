@@ -1,0 +1,126 @@
+{
+  "fonts": [
+    {
+      "path": "/thanh-toan/",
+      "selector": "#checkout-cart-title span",
+      "computed": {
+        "family": "\"Lexend Deca\", \"Lexend Deca Fallback\", Arial, sans-serif, sans-serif",
+        "weight": "400",
+        "size": "14px",
+        "numerals": "tabular-nums"
+      },
+      "painted": [
+        {
+          "familyName": "Lexend Deca",
+          "postScriptName": "Lexend-Deca",
+          "isCustomFont": true,
+          "glyphCount": 3
+        }
+      ]
+    },
+    {
+      "path": "/san-pham/trung-toan-coffee-robusta/",
+      "selector": "[data-product-purchase-hero] button[data-product-add]",
+      "computed": {
+        "family": "\"Lexend Deca\", \"Lexend Deca Fallback\", Arial, sans-serif, Arial, sans-serif",
+        "weight": "400",
+        "size": "12.8px",
+        "numerals": "normal"
+      },
+      "painted": [
+        {
+          "familyName": "Lexend Deca",
+          "postScriptName": "Lexend-Deca",
+          "isCustomFont": true,
+          "glyphCount": 17
+        }
+      ]
+    },
+    {
+      "path": "/ve-chung-toi/",
+      "selector": "[data-hero-content] h1",
+      "computed": {
+        "family": "\"Cormorant Upright\", \"Cormorant Upright Fallback\", Georgia, serif, Georgia, serif",
+        "weight": "400",
+        "size": "88px",
+        "numerals": "normal"
+      },
+      "painted": [
+        {
+          "familyName": "Cormorant Upright",
+          "postScriptName": "CormorantUpright-Regular",
+          "isCustomFont": true,
+          "glyphCount": 27
+        }
+      ]
+    },
+    {
+      "path": "/san-pham/trung-toan-coffee-robusta/",
+      "selector": "PDP primary buy button",
+      "computed": {
+        "family": "\"Lexend Deca\", \"Lexend Deca Fallback\", Arial, sans-serif, Arial, sans-serif",
+        "weight": "600",
+        "loaded": [
+          "300",
+          "300",
+          "300",
+          "400",
+          "400",
+          "400",
+          "500",
+          "500",
+          "500",
+          "600",
+          "600",
+          "600",
+          "normal"
+        ]
+      },
+      "painted": [
+        {
+          "familyName": "Lexend Deca",
+          "postScriptName": "Lexend-Deca-SemiBold",
+          "isCustomFont": true,
+          "glyphCount": 8
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "path": "/lien-he/",
+      "hash": "#footer-consultation-title",
+      "quote": "Nhận báo giá sỉ · Robusta",
+      "draftHasRobusta": true,
+      "focused": true
+    }
+  ],
+  "quoteKeyboard": [
+    {
+      "width": 390,
+      "after": {
+        "focus": "body",
+        "name": null,
+        "scroll": 834
+      },
+      "tab": {
+        "focus": "input",
+        "name": "name",
+        "scroll": 834
+      }
+    },
+    {
+      "width": 1440,
+      "after": {
+        "focus": "body",
+        "name": null,
+        "scroll": 599
+      },
+      "tab": {
+        "focus": "input",
+        "name": "name",
+        "scroll": 599
+      }
+    }
+  ]
+}

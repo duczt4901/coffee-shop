@@ -21,7 +21,7 @@ export function CartDrawer() {
     const subtotal = selected.reduce((sum, line) => sum + line.lineTotal, 0);
     const checkoutHint = selected.length === 0
         ? "Chọn sản phẩm bạn muốn thanh toán."
-        : config?.enabled && config.freeShippingThreshold !== null && subtotal < config.freeShippingThreshold
+        : config?.enabled && config.shippingFee !== 0 && config.freeShippingThreshold !== null && subtotal < config.freeShippingThreshold
           ? `Thêm ${formatPrice(config.freeShippingThreshold - subtotal)} để được miễn phí giao hàng.`
           : null;
     const allSelected = selected.length === cart.lines.length;

@@ -1,0 +1,41 @@
+.media {
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: hidden;
+    background: #000;
+}
+
+.video {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    scale: 1.02;
+    filter: brightness(0.55);
+}
+
+.playback {
+    position: absolute;
+    inset-inline-end: var(--page-gutter);
+    inset-block-end: clamp(1rem, 2vw, 2rem);
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    place-items: center;
+    border: 1px solid currentColor;
+    background: rgb(0 0 0 / 60%);
+    color: var(--background);
+    cursor: pointer;
+}
+
+.playback:not([hidden]) {
+    display: grid;
+}
+
+.playback:focus-visible {
+    outline: 2px solid var(--background);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px var(--foreground);
+}
+
+.playback:hover {
+    background: var(--foreground);
+}

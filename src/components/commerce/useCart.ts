@@ -2,11 +2,15 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { cartItemKey, getCartLines, MAX_QUANTITY, readCart, type CartItem } from "@/lib/commerce";
+import { repairCart } from "@/lib/checkout-attempt";
 
 const KEY = "coffee-shop-cart-v1";
 const listeners = new Set<() => void>();
 let memory = "[]";
 let storageUnavailable = false;
+let revision = 0;
+let initialized = typeof window === "undefined";
+let initializing = false;
 function snapshot() {
     if (storageUnavailable) return memory;
     try {
@@ -18,16 +22,32 @@ function snapshot() {
 }
 function subscribe(listener: () => void) {
     listeners.add(listener);
-    const sync = (event: StorageEvent) => {
-        if (event.key === KEY || event.key === null) listener();
-    };
-    window.addEventListener("storage", sync);
+    if (!initialized && !initializing) {
+        initializing = true;
+        void repairCart(({ before, after }) => {
+            if (snapshot() === before) write(readCart(after));
+            return !storageUnavailable;
+        }).catch(() => {
+            // The order path independently requires a readable journal before submitting.
+        }).finally(() => {
+            initialized = true;
+            listeners.forEach(notify => notify());
+        });
+    }
+    if (listeners.size === 1) window.addEventListener("storage", sync);
     return () => {
         listeners.delete(listener);
-        window.removeEventListener("storage", sync);
+        if (!listeners.size) window.removeEventListener("storage", sync);
     };
 }
+function sync(event: StorageEvent) {
+    if (event.key === KEY || event.key === null) {
+        revision++;
+        listeners.forEach(notify => notify());
+    }
+}
 function write(items: CartItem[]) {
+    revision++;
     memory = JSON.stringify(items);
     try {
         localStorage.setItem(KEY, memory);
@@ -42,12 +62,14 @@ export function useCart() {
     const raw = useSyncExternalStore(subscribe, snapshot, () => "[]");
     const ready = useSyncExternalStore(
         subscribe,
-        () => true,
+        () => initialized,
         () => false,
     );
     const items = useMemo(() => readCart(raw), [raw]);
     const lines = useMemo(() => getCartLines(items), [items]);
+    const renderedRevision = useSyncExternalStore(subscribe, () => revision, () => 0);
     return {
+        isCurrent: () => raw === snapshot() && renderedRevision === revision,
         ready,
         items,
         lines,
@@ -79,11 +101,13 @@ export function useCart() {
             write(readCart(snapshot()).filter((item) => cartItemKey(item) !== key));
         },
         removeOrdered(ordered: CartItem[]) {
+            const before = snapshot();
             const quantities = new Map(ordered.map(item => [cartItemKey(item), item.quantity]));
-            write(readCart(snapshot()).flatMap(item => {
+            write(readCart(before).flatMap(item => {
                 const remaining = item.quantity - (quantities.get(cartItemKey(item)) ?? 0);
                 return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
             }));
+            return storageUnavailable ? { before, after: memory } : undefined;
         },
     };
 }

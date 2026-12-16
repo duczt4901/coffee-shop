@@ -4,8 +4,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
-import { generatePages, pageFields, pageImageFields } from "../scripts/generate-pages.mjs";
+import { generatePages, pageFields, pageImageFields, retryDelay } from "../scripts/generate-pages.mjs";
 import { importTypeScript } from "../scripts/lib/import-typescript.mjs";
+
+test("Retry-After respects seconds and HTTP dates without bypassing the minimum backoff", () => {
+    const now = Date.UTC(2026, 11, 1);
+    assert.equal(retryDelay("3", 1, now), 3000);
+    assert.equal(retryDelay(new Date(now + 5000).toUTCString(), 2, now), 5000);
+    for (const value of ["0", null, "invalid", new Date(now - 1000).toUTCString()]) {
+        assert.equal(retryDelay(value, 2, now), 500);
+    }
+});
 
 function fixture() {
     return Object.fromEntries(Object.values(pageFields).filter(config => config.id).map(config => [config.id, {
@@ -103,12 +112,14 @@ test("page image selections are mirrored locally at build time and invalid media
     let mime = "image/webp";
     let image = bytes;
     let timedOut = false;
+    let limited = false;
     const hits = [];
     const options = { root, baseUrl: "https://cms.example/wp-json/", env: {}, fetch: async (input, init) => {
         const url = new URL(input);
         hits.push(url.pathname);
         assert.equal(init.redirect, "error");
         if (url.pathname === "/photo.webp") {
+            if (limited) return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
             if (!timedOut) {
                 timedOut = true;
                 throw new DOMException("The request timed out", "TimeoutError");
@@ -130,6 +141,10 @@ test("page image selections are mirrored locally at build time and invalid media
     const videoSrc = valid.match(/\/videos\/pages\/wp-502-[a-f0-9]+\.mp4/)[0];
     assert.equal((await readFile(new URL(`public${videoSrc}`, root))).length, video.length);
     assert.equal(hits.filter(path => path === "/photo.webp").length, 2);
+    limited = true;
+    await assert.rejects(generatePages(options), /HTTP 429/);
+    assert.equal(hits.filter(path => path === "/photo.webp").length, 3);
+    limited = false;
     for (const badUrl of ["https://evil.example/private", "http://169.254.169.254/private"]) {
         mediaUrl = badUrl;
         await assert.rejects(generatePages(options), /Untrusted image origin/);

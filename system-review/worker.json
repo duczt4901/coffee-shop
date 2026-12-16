@@ -1,0 +1,91 @@
+[
+  {
+    "name": "normal",
+    "pass": true,
+    "observed": {
+      "status": 201,
+      "expectedTotal": 144000,
+      "receivedTotal": 144000
+    }
+  },
+  {
+    "name": "invalid-sum",
+    "pass": true,
+    "observed": {
+      "status": 503,
+      "expectedTotal": 144000
+    }
+  },
+  {
+    "name": "invalid-json",
+    "pass": true,
+    "observed": {
+      "status": 503,
+      "expectedTotal": 144000
+    }
+  },
+  {
+    "name": "wrong-price",
+    "pass": false,
+    "observed": {
+      "status": 201,
+      "expectedTotal": 144000,
+      "receivedTotal": 25001
+    }
+  },
+  {
+    "name": "wrong-fee",
+    "pass": false,
+    "observed": {
+      "status": 201,
+      "expectedTotal": 144000,
+      "receivedTotal": 2119000
+    }
+  },
+  {
+    "name": "address-unavailable",
+    "pass": true,
+    "observed": {
+      "status": 200,
+      "fallback": true
+    }
+  },
+  {
+    "name": "address-corrupt",
+    "pass": false,
+    "observed": {
+      "status": 200,
+      "fallback": false
+    }
+  },
+  {
+    "name": "address-empty-object",
+    "pass": false,
+    "observed": {
+      "status": 200,
+      "fallback": false
+    }
+  },
+  {
+    "name": "failed-kv-write",
+    "pass": false,
+    "observed": [
+      "checkout_policy_cache_write_failed",
+      "checkout_policy_refreshed"
+    ]
+  },
+  {
+    "name": "offline-23h",
+    "pass": true,
+    "observed": {
+      "status": 200
+    }
+  },
+  {
+    "name": "offline-24h",
+    "pass": true,
+    "observed": {
+      "status": 503
+    }
+  }
+]

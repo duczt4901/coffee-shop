@@ -182,18 +182,6 @@
     transform: translateY(calc(-100% - 1em));
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .animated .revealWord {
-        transform: none;
-        transition: none;
-        visibility: hidden;
-    }
-
-    .copyVisible .revealWord {
-        visibility: visible;
-    }
-}
-
 @media (max-width: 79.999rem) {
     .experience {
         --scene-scale: 0.85;
@@ -227,5 +215,53 @@
     .experience {
         --scene-scale: clamp(0.5, calc(0.5 + (100vw - 390px) / 1780px), 1);
         --scene-padding: clamp(0, calc((100vw - 768px) / 1024px), 0.5);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .experience {
+        --opening-copy-size: clamp(2.25rem, 5.5vw, 5.5rem);
+        --closing-copy-size: clamp(2rem, 5vw, 4.5rem);
+    }
+
+    .stage {
+        display: grid;
+        justify-items: center;
+        gap: var(--heading-gap);
+    }
+
+    .openingTrack,
+    .closingTrack {
+        position: static;
+        inline-size: 100%;
+        padding: 0;
+    }
+
+    .displayReveal,
+    .animated .displayReveal {
+        position: static;
+        padding: 0;
+        transform: none;
+    }
+
+    .animated .revealWord {
+        transform: none;
+        transition: none;
+    }
+
+    .canvas {
+        --canvas-full-height: clamp(13rem, 53vw, 34rem);
+        inline-size: min(100%, 70rem);
+        min-block-size: 0;
+        block-size: var(--canvas-full-height);
+        padding: 0;
+    }
+
+    .copySurface {
+        margin-block-start: var(--layout-gap);
+    }
+
+    .copySurface::before {
+        display: none;
     }
 }

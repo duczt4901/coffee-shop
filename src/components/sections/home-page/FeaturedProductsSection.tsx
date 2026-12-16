@@ -1,8 +1,6 @@
 import { homeContent as content } from "@/data/page-content";
-import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
-import Link from "next/link";
+import { ProductCard } from "@/components/commerce/ProductCard";
 import { products } from "@/data/products";
-import { formatListingPrice } from "@/lib/commerce";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import styles from "./FeaturedProductsSection.module.css";
 
@@ -34,37 +32,8 @@ export function FeaturedProducts({ limit = products.length, align = "center", cl
         <div className={shelfClasses}>
             <EditorialReveal as="ul" role="list" className={styles.productGrid}>
                 {products.slice(0, limit).map((product, index) => (
-                    <li key={product.slug} data-reveal-step={index} className={styles.productCard}>
-                        <Link
-                            data-reveal="block"
-                            href={`/san-pham/${product.slug}/`}
-                            className={styles.productMedia}
-                            aria-label={`Xem ${product.name}`}
-                        >
-                            <Image
-                                src={product.image}
-                                alt={product.imageAlt || product.name}
-                                width={800}
-                                height={1000}
-                                sizes="(min-width: 1024px) 16vw, 33vw"
-                                className={styles.productImage}
-                                style={{ objectFit: "contain" }}
-                            />
-
-                            {product.badge && (
-                                <span className={styles.productBadge}>{product.badge}</span>
-                            )}
-                        </Link>
-
-                        <div data-product-details className={styles.productDetails}>
-                            <h3 className={styles.productName}>
-                                <Link href={`/san-pham/${product.slug}/`}>
-                                    {product.name} {product.sizeLabel}
-                                </Link>
-                            </h3>
-
-                            <p className={styles.productPrice}>{product.available ? formatListingPrice(product.priceVnd) : "Hết hàng"}</p>
-                        </div>
+                    <li key={product.slug} data-reveal-step={index}>
+                        <ProductCard product={product} heading="h3" />
                     </li>
                 ))}
             </EditorialReveal>

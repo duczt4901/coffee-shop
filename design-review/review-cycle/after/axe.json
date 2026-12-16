@@ -1,0 +1,210 @@
+[
+  {
+    "route": "/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 4
+      },
+      {
+        "id": "color-contrast",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "route": "/faq/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 2
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "route": "/cau-chuyen/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/cung-cap/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 6
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/trung-toan-coffee-robusta/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 3
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/trung-toan-coffee-arabica/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 3
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/trung-toan-coffee-robusta-500g/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/san-pham/trung-toan-coffee-robusta-1000g/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 3
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/thanh-toan/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/bai-viet/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "route": "/lien-he/",
+    "width": 390,
+    "version": "4.12.1",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "aria-valid-attr-value",
+        "count": 1
+      },
+      {
+        "id": "color-contrast",
+        "count": 3
+      }
+    ]
+  }
+]

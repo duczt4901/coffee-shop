@@ -60,9 +60,9 @@ export function Dropdown({
 
     const choose = (index: number) => {
         if (!options[index]) return;
-        onChange(options[index].value);
         setOpen(false);
         button.current?.focus({ preventScroll: true });
+        onChange(options[index].value);
     };
     const handleKey = (event: KeyboardEvent<HTMLButtonElement>) => {
         if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {

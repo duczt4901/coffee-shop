@@ -1,0 +1,415 @@
+[
+  {
+    "route": "/cung-cap/",
+    "width": 1920,
+    "height": 1080,
+    "measurements": [
+      {
+        "text": "Hợp tác bán sỉ cùng Là Vườn",
+        "size": 12.64,
+        "weight": 400,
+        "samples": 86,
+        "minimum": 5.61,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Cà phê rang mộc cho quán",
+        "size": 88,
+        "weight": 400,
+        "samples": 5927,
+        "minimum": 4.86,
+        "threshold": 3,
+        "pass": true
+      },
+      {
+        "text": "Xem danh mục cà phê sỉ",
+        "size": 14,
+        "weight": 400,
+        "samples": 40,
+        "minimum": 16.31,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Nhận báo giá",
+        "size": 14,
+        "weight": 400,
+        "samples": 254,
+        "minimum": 7.65,
+        "threshold": 4.5,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/cung-cap/",
+    "width": 1440,
+    "height": 900,
+    "measurements": [
+      {
+        "text": "Hợp tác bán sỉ cùng Là Vườn",
+        "size": 11.68,
+        "weight": 400,
+        "samples": 81,
+        "minimum": 12.39,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Cà phê rang mộc cho quán",
+        "size": 88,
+        "weight": 400,
+        "samples": 5932,
+        "minimum": 4.86,
+        "threshold": 3,
+        "pass": true
+      },
+      {
+        "text": "Xem danh mục cà phê sỉ",
+        "size": 14,
+        "weight": 400,
+        "samples": 40,
+        "minimum": 16.31,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Nhận báo giá",
+        "size": 14,
+        "weight": 400,
+        "samples": 253,
+        "minimum": 6.21,
+        "threshold": 4.5,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/cung-cap/",
+    "width": 1280,
+    "height": 900,
+    "measurements": [
+      {
+        "text": "Hợp tác bán sỉ cùng Là Vườn",
+        "size": 11.36,
+        "weight": 400,
+        "samples": 78,
+        "minimum": 5.82,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Cà phê rang mộc cho quán",
+        "size": 84.8,
+        "weight": 400,
+        "samples": 5485,
+        "minimum": 4.86,
+        "threshold": 3,
+        "pass": true
+      },
+      {
+        "text": "Xem danh mục cà phê sỉ",
+        "size": 14,
+        "weight": 400,
+        "samples": 39,
+        "minimum": 16.31,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Nhận báo giá",
+        "size": 14,
+        "weight": 400,
+        "samples": 307,
+        "minimum": 5.92,
+        "threshold": 4.5,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/cung-cap/",
+    "width": 1024,
+    "height": 900,
+    "measurements": [
+      {
+        "text": "Hợp tác bán sỉ cùng Là Vườn",
+        "size": 10.848,
+        "weight": 400,
+        "samples": 45,
+        "minimum": 12.19,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Cà phê rang mộc cho quán",
+        "size": 73.28,
+        "weight": 400,
+        "samples": 3780,
+        "minimum": 5.16,
+        "threshold": 3,
+        "pass": true
+      },
+      {
+        "text": "Xem danh mục cà phê sỉ",
+        "size": 14,
+        "weight": 400,
+        "samples": 38,
+        "minimum": 16.31,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Nhận báo giá",
+        "size": 14,
+        "weight": 400,
+        "samples": 237,
+        "minimum": 6.47,
+        "threshold": 4.5,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/cung-cap/",
+    "width": 768,
+    "height": 1024,
+    "measurements": [
+      {
+        "text": "Hợp tác bán sỉ cùng Là Vườn",
+        "size": 10.4,
+        "weight": 400,
+        "samples": 38,
+        "minimum": 13.72,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Cà phê rang mộc cho quán",
+        "size": 61.76,
+        "weight": 400,
+        "samples": 2361,
+        "minimum": 5.87,
+        "threshold": 3,
+        "pass": true
+      },
+      {
+        "text": "Xem danh mục cà phê sỉ",
+        "size": 14,
+        "weight": 400,
+        "samples": 40,
+        "minimum": 16.31,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Nhận báo giá",
+        "size": 14,
+        "weight": 400,
+        "samples": 233,
+        "minimum": 6.26,
+        "threshold": 4.5,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/cung-cap/",
+    "width": 390,
+    "height": 844,
+    "measurements": [
+      {
+        "text": "Hợp tác bán sỉ cùng Là Vườn",
+        "size": 10.4,
+        "weight": 400,
+        "samples": 40,
+        "minimum": 14.24,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Cà phê rang mộc cho quán",
+        "size": 44.75,
+        "weight": 400,
+        "samples": 910,
+        "minimum": 4.18,
+        "threshold": 3,
+        "pass": true
+      },
+      {
+        "text": "Xem danh mục cà phê sỉ",
+        "size": 14,
+        "weight": 400,
+        "samples": 38,
+        "minimum": 16.31,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Nhận báo giá",
+        "size": 14,
+        "weight": 400,
+        "samples": 315,
+        "minimum": 8.17,
+        "threshold": 4.5,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/cung-cap/",
+    "width": 360,
+    "height": 800,
+    "measurements": [
+      {
+        "text": "Hợp tác bán sỉ cùng Là Vườn",
+        "size": 10.4,
+        "weight": 400,
+        "samples": 45,
+        "minimum": 7.67,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Cà phê rang mộc cho quán",
+        "size": 44,
+        "weight": 400,
+        "samples": 864,
+        "minimum": 4.27,
+        "threshold": 3,
+        "pass": true
+      },
+      {
+        "text": "Xem danh mục cà phê sỉ",
+        "size": 14,
+        "weight": 400,
+        "samples": 38,
+        "minimum": 16.31,
+        "threshold": 4.5,
+        "pass": true
+      },
+      {
+        "text": "Nhận báo giá",
+        "size": 14,
+        "weight": 400,
+        "samples": 315,
+        "minimum": 7.44,
+        "threshold": 4.5,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 1920,
+    "height": 1080,
+    "measurements": [
+      {
+        "text": "Về với Vườn,chạm vị cà phê.",
+        "size": 88,
+        "weight": 400,
+        "samples": 6067,
+        "minimum": 4.05,
+        "threshold": 3,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 1440,
+    "height": 900,
+    "measurements": [
+      {
+        "text": "Về với Vườn,chạm vị cà phê.",
+        "size": 88,
+        "weight": 400,
+        "samples": 6021,
+        "minimum": 4.32,
+        "threshold": 3,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 1280,
+    "height": 900,
+    "measurements": [
+      {
+        "text": "Về với Vườn,chạm vị cà phê.",
+        "size": 84.8,
+        "weight": 400,
+        "samples": 5491,
+        "minimum": 4.4,
+        "threshold": 3,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 1024,
+    "height": 900,
+    "measurements": [
+      {
+        "text": "Về với Vườn,chạm vị cà phê.",
+        "size": 73.28,
+        "weight": 400,
+        "samples": 3784,
+        "minimum": 4.41,
+        "threshold": 3,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 768,
+    "height": 1024,
+    "measurements": [
+      {
+        "text": "Về với Vườn,chạm vị cà phê.",
+        "size": 61.76,
+        "weight": 400,
+        "samples": 2415,
+        "minimum": 4.52,
+        "threshold": 3,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 390,
+    "height": 844,
+    "measurements": [
+      {
+        "text": "Về với Vườn,chạm vị cà phê.",
+        "size": 44.75,
+        "weight": 400,
+        "samples": 947,
+        "minimum": 4.54,
+        "threshold": 3,
+        "pass": true
+      }
+    ]
+  },
+  {
+    "route": "/ve-chung-toi/",
+    "width": 360,
+    "height": 800,
+    "measurements": [
+      {
+        "text": "Về với Vườn,chạm vị cà phê.",
+        "size": 44,
+        "weight": 400,
+        "samples": 895,
+        "minimum": 4.53,
+        "threshold": 3,
+        "pass": true
+      }
+    ]
+  }
+]

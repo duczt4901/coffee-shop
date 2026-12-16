@@ -72,4 +72,7 @@
     box-shadow: none;
 }
 
-.notice { font-size: 0.875rem; }
+.formHint,
+.notice {
+    font-size: 0.875rem;
+}

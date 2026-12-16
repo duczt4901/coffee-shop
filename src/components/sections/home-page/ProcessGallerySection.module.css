@@ -110,6 +110,12 @@
 
 .quoteCredit > span { @apply mt-[0.2rem] italic normal-case; }
 
+@media (prefers-reduced-motion: reduce) {
+    .quoteFigure {
+        padding-block-end: 0;
+    }
+}
+
 @media (min-width: 48rem) {
     .galleryGrid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

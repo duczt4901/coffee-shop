@@ -3,10 +3,9 @@ import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { productsContent as content } from "@/data/page-content";
 import type { Metadata } from "next";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
-import Link from "next/link";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
+import { ProductCard } from "@/components/commerce/ProductCard";
 import { products } from "@/data/products";
-import { formatListingPrice } from "@/lib/commerce";
 import { createMetadata } from "@/lib/metadata";
 import styles from "./page.module.css";
 
@@ -32,28 +31,7 @@ export default function ProductsPage() {
                     {products.map((product, index) => (
                         <li key={product.slug} data-reveal-step={index + 1}>
                             <EditorialReveal>
-                                <div>
-                                    <Link href={`/san-pham/${product.slug}/`} className={styles.productCard}>
-                                        <div data-reveal="block" className={styles.productImage}>
-                                            <Image
-                                                src={product.image}
-                                                alt={product.imageAlt || product.name}
-                                                fill
-                                                sizes="(min-width: 1024px) 25vw, 50vw"
-                                                loading="eager"
-                                                fetchPriority={index === 0 ? "high" : undefined}
-                                                className={styles.packshot}
-                                                style={{ objectFit: "contain" }}
-                                            />
-                                            <span className={styles.sizeLabel}>{product.sizeLabel}</span>
-                                            {product.badge && <span className={styles.badge}>{product.badge}</span>}
-                                        </div>
-                                        <div data-product-details className={styles.productInfo}>
-                                            <h2>{product.name}</h2>
-                                            <p>{product.available ? formatListingPrice(product.priceVnd) : "Hết hàng"}</p>
-                                        </div>
-                                    </Link>
-                                </div>
+                                <ProductCard product={product} heading="h2" loading="eager" fetchPriority={index === 0 ? "high" : undefined} />
                             </EditorialReveal>
                         </li>
                     ))}

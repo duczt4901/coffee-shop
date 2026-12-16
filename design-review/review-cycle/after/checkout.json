@@ -1,0 +1,148 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "steps": [
+      {
+        "label": "tăng 1 thành 2",
+        "selected": [
+          "trung-toan-coffee-robusta~424:2",
+          "trung-toan-coffee-arabica~421:1"
+        ],
+        "draftPreserved": true,
+        "focus": {
+          "tag": "a",
+          "id": "",
+          "text": "Chỉnh sửa giỏ hàng"
+        },
+        "totals": [
+          "357.000 ₫",
+          "Miễn phí",
+          "357.000 ₫"
+        ]
+      },
+      {
+        "label": "giảm 2 còn 1 và bỏ chọn Arabica",
+        "selected": [
+          "trung-toan-coffee-robusta~424:1"
+        ],
+        "draftPreserved": true,
+        "focus": {
+          "tag": "a",
+          "id": "",
+          "text": "Chỉnh sửa giỏ hàng"
+        },
+        "totals": [
+          "119.000 ₫",
+          "20.000 ₫",
+          "139.000 ₫"
+        ]
+      },
+      {
+        "label": "bỏ chọn toàn bộ rồi Escape",
+        "draftPreserved": true,
+        "focus": {
+          "tag": "a",
+          "id": "",
+          "text": "Chỉnh sửa giỏ hàng"
+        }
+      },
+      {
+        "label": "phí đổi 20.000→25.000, thử lại và nhận xác nhận mô phỏng",
+        "draftPreserved": true,
+        "checkoutIdStable": true,
+        "cartRemaining": "Arabica ×1",
+        "focus": {
+          "tag": "div",
+          "id": "",
+          "text": "ĐƠN HÀNG FIXTURE-001\n\nĐơn hàng đã được ghi nhận. Cửa hàng sẽ liên hệ qua số điện thoại của bạn để xác nhận trước khi giao.\n\nThanh "
+        }
+      },
+      {
+        "label": "rời và quay lại checkout",
+        "recipientCleared": true
+      }
+    ],
+    "screenshots": [
+      "checkout-filled-390.jpg",
+      "checkout-increased-390.jpg",
+      "checkout-decreased-390.jpg",
+      "checkout-shipping-changed-390.jpg",
+      "checkout-receipt-390.jpg"
+    ],
+    "requestCount": 2
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "steps": [
+      {
+        "label": "tăng 1 thành 2",
+        "selected": [
+          "trung-toan-coffee-robusta~424:2",
+          "trung-toan-coffee-arabica~421:1"
+        ],
+        "draftPreserved": true,
+        "focus": {
+          "tag": "a",
+          "id": "",
+          "text": "Chỉnh sửa giỏ hàng"
+        },
+        "totals": [
+          "357.000 ₫",
+          "Miễn phí",
+          "357.000 ₫"
+        ]
+      },
+      {
+        "label": "giảm 2 còn 1 và bỏ chọn Arabica",
+        "selected": [
+          "trung-toan-coffee-robusta~424:1"
+        ],
+        "draftPreserved": true,
+        "focus": {
+          "tag": "a",
+          "id": "",
+          "text": "Chỉnh sửa giỏ hàng"
+        },
+        "totals": [
+          "119.000 ₫",
+          "20.000 ₫",
+          "139.000 ₫"
+        ]
+      },
+      {
+        "label": "bỏ chọn toàn bộ rồi Escape",
+        "draftPreserved": true,
+        "focus": {
+          "tag": "a",
+          "id": "",
+          "text": "Chỉnh sửa giỏ hàng"
+        }
+      },
+      {
+        "label": "phí đổi 20.000→25.000, thử lại và nhận xác nhận mô phỏng",
+        "draftPreserved": true,
+        "checkoutIdStable": true,
+        "cartRemaining": "Arabica ×1",
+        "focus": {
+          "tag": "div",
+          "id": "",
+          "text": "ĐƠN HÀNG FIXTURE-001\n\nĐơn hàng đã được ghi nhận. Cửa hàng sẽ liên hệ qua số điện thoại của bạn để xác nhận trước khi giao.\n\nThanh "
+        }
+      },
+      {
+        "label": "rời và quay lại checkout",
+        "recipientCleared": true
+      }
+    ],
+    "screenshots": [
+      "checkout-filled-1440.jpg",
+      "checkout-increased-1440.jpg",
+      "checkout-decreased-1440.jpg",
+      "checkout-shipping-changed-1440.jpg",
+      "checkout-receipt-1440.jpg"
+    ],
+    "requestCount": 2
+  }
+]

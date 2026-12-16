@@ -29,34 +29,3 @@
 .productGrid {
     @apply product-grid self-stretch;
 }
-
-.productMedia {
-    @apply relative flex aspect-4/5 items-center justify-center overflow-hidden bg-surface;
-}
-
-.productImage { @apply h-auto w-2/3 object-contain transition-transform duration-120; }
-
-@media (hover: hover) {
-    .productCard:hover .productImage { scale: 1.02; }
-}
-
-.productBadge {
-    @apply absolute bg-foreground px-2 py-1 text-xs font-medium leading-none text-background;
-    inset-block-end: var(--grid-gap);
-    inset-inline-start: var(--grid-gap);
-}
-
-.productDetails { padding-block-start: clamp(0.75rem, 1.35vw, 1.25rem); }
-
-.productName {
-    font-family: var(--font-cormorant-upright), Georgia, serif;
-    font-size: var(--card-heading-size);
-    min-block-size: 2lh;
-    text-wrap: balance;
-    @apply font-semibold leading-tight tracking-[-0.02em];
-}
-
-.productPrice {
-    @apply mt-1 text-muted tabular-nums;
-    font-size: var(--label-size);
-}

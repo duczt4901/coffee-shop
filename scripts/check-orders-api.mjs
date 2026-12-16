@@ -6,6 +6,8 @@ const input = {
     checkoutId: crypto.randomUUID(),
     customer: { name: "Khách kiểm thử API", phone: "0912345678", email: "", city: "Hồ Chí Minh", ward: "Phường kiểm thử", address: "123 Đường kiểm thử" },
     items: [{ slug: "trung-toan-coffee-robusta", variationId: 424, quantity: 2, unitPrice: 1 }],
+    quotedUnitPrices: [119000],
+    quotedSizeLabels: ["200 g"],
     notes: "LOCAL_INTEGRATION_TEST",
     website: "",
     subtotal: 1,
@@ -26,7 +28,7 @@ const repeat = await post(input);
 assert.equal(repeat.status, 200);
 assert.deepEqual(await repeat.json(), receipt, "Retry must return the same stored order");
 assert.equal((await post({ ...input, items: [{ ...input.items[0], quantity: 3 }] })).status, 409);
-assert.equal((await post({ ...input, checkoutId: crypto.randomUUID(), items: [{ slug: "missing", quantity: 1 }] })).status, 400);
+assert.equal((await post({ ...input, checkoutId: crypto.randomUUID(), items: [{ slug: "missing", quantity: 1 }] })).status, 409);
 assert.equal((await post(input, "https://other.example")).status, 403);
 assert.equal((await fetch(`${base}/api/orders`)).status, 405);
 console.log(`Passed local WooCommerce integration: ${receipt.orderNumber}; server pricing, durable insert, idempotent retry, conflicts and request guards.`);

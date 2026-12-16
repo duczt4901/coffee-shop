@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { ContactForm } from "@/components/ui/ContactForm";
 import { LinkMarker } from "@/components/ui/LinkMarker";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
@@ -27,12 +27,17 @@ const coffeeLinks = [
 
 export function SiteFooter() {
     const coffeeRef = useRef<HTMLElement>(null);
+    const consultationHeadingRef = useRef<HTMLHeadingElement>(null);
     const pathname = usePathname();
 
     useLayoutEffect(() => {
         const coffee = coffeeRef.current;
         if (!coffee) return;
         return enhanceWhenVisible(coffee, () => import("./footer-parallax-runtime").then(module => module.setupFooterParallax));
+    }, [pathname]);
+
+    useEffect(() => {
+        if (location.hash === "#footer-consultation-title") consultationHeadingRef.current?.focus({ preventScroll: true });
     }, [pathname]);
 
     return (
@@ -76,7 +81,7 @@ export function SiteFooter() {
                         </div>
 
                         <section className={styles.consultation} aria-labelledby="footer-consultation-title">
-                            <h2 id="footer-consultation-title" className={styles.consultationTitle}>{content.site_contact_title}</h2>
+                            <h2 ref={consultationHeadingRef} id="footer-consultation-title" tabIndex={-1} className={styles.consultationTitle}>{content.site_contact_title}</h2>
                             <ContactForm />
                         </section>
                     </div>

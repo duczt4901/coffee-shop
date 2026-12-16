@@ -14,9 +14,19 @@ const wooOrders = typeScriptModuleURL(new URL("../worker/woocommerce-order.ts", 
     "../src/lib/orders": orders,
 });
 const protection = typeScriptModuleURL(new URL("../worker/checkout-protection.ts", import.meta.url));
+const challenge = typeScriptModuleURL(new URL("../worker/checkout-challenge.ts", import.meta.url), {
+    "../src/lib/checkout-challenge": typeScriptModuleURL(new URL("../src/lib/checkout-challenge.ts", import.meta.url)),
+});
+const sync = typeScriptModuleURL(new URL("../worker/sync.ts", import.meta.url));
+const policy = typeScriptModuleURL(new URL("../worker/checkout-policy.ts", import.meta.url), {
+    zod: import.meta.resolve("zod"),
+    "./woocommerce-order": wooOrders,
+    "./sync": sync,
+});
 const seed = JSON.parse(readFileSync(new URL("../public/data/vietnam-addresses.json", import.meta.url), "utf8"));
 const addresses = typeScriptModuleURL(new URL("../src/lib/vietnam-addresses.ts", import.meta.url));
 const addressWorker = typeScriptModuleURL(new URL("../worker/address-catalog.ts", import.meta.url), {
+    "./sync": sync,
     "../src/lib/vietnam-addresses": addresses,
     "../public/data/vietnam-addresses.json": `data:text/javascript,export const version=${JSON.stringify(seed.version)}`,
 });
@@ -26,6 +36,9 @@ const { default: worker } = await importTypeScript(new URL("../worker/index.ts",
     "../src/lib/commerce": commerce,
     "./woocommerce-order": wooOrders,
     "./checkout-protection": protection,
+    "./checkout-challenge": challenge,
+    "./checkout-policy": policy,
+    "./sync": sync,
     "../src/lib/vietnam-addresses": addresses,
     "./address-catalog": addressWorker,
 });
@@ -45,11 +58,19 @@ function addressStore(version = seed.version, value = JSON.stringify(seed)) {
     const store = {
         entry: { metadata: { version }, value },
         writes: 0,
+        async get(key) {
+            assert.equal(key, "retry-after");
+            return store.until ?? null;
+        },
         async getWithMetadata(key) {
             assert.equal(key, "current");
             return store.entry;
         },
         async put(key, value, { metadata }) {
+            if (key === "retry-after") {
+                store.until = value;
+                return;
+            }
             assert.equal(key, "current");
             store.writes++;
             store.entry = { value, metadata };
@@ -113,11 +134,34 @@ test("address sync retains the last good catalogue after an outage, incomplete d
 });
 
 test("address route serves its bundled fallback when no update exists or KV is unavailable", async () => {
-    for (const store of [undefined, addressStore("2000-01-01"), { async getWithMetadata() { throw new Error("Unavailable"); } }]) {
+    const duplicates = { ...seed, provinces: [seed.provinces[1], ...seed.provinces.slice(1)] };
+    const invalid = [
+        addressStore(seed.version, "{"),
+        addressStore(seed.version, "{}"),
+        addressStore(nextVersion),
+        addressStore("9999-12-31", JSON.stringify({ ...seed, version: "9999-12-31" })),
+        addressStore(seed.version, JSON.stringify(duplicates)),
+        addressStore(seed.version, JSON.stringify({ ...seed, wards: { ...seed.wards, "01": [] } })),
+        addressStore(seed.version, JSON.stringify({ ...seed, wards: { ...seed.wards, "01": [["00004", ""]] } })),
+    ];
+    for (const store of [undefined, addressStore("2000-01-01"), ...invalid, { async getWithMetadata() { throw new Error("Unavailable"); } }]) {
         const response = await worker.fetch(new Request("https://lavuon.example/data/vietnam-addresses.json"), {
             ADDRESS_CATALOG: store,
-            ASSETS: { fetch: async () => Response.json(seed) },
+            ASSETS: { fetch: async () => new Response("bundled") },
         });
-        assert.equal((await response.json()).version, seed.version);
+        assert.equal(await response.text(), "bundled");
     }
+});
+
+test("address sync can repair corrupt current metadata and waits out a source Retry-After", async () => {
+    const store = addressStore(nextVersion, "{}");
+    await assert.rejects(refreshAddressCatalog(store, async () => new Response(null, { status: 429, headers: { "Retry-After": "7200" } })), /source_retry_after/);
+    let calls = 0;
+    await assert.rejects(refreshAddressCatalog(store, async () => { calls++; }), /source_retry_after/);
+    assert.equal(calls, 0);
+    assert.equal(store.writes, 0);
+    store.until = String(Date.now() - 1);
+    await refreshAddressCatalog(store, serveAddresses(addressFiles));
+    assert.equal(store.writes, 1);
+    assert.equal(store.entry.metadata.wards, 2);
 });

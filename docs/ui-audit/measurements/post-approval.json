@@ -1,0 +1,141 @@
+{
+  "origin": "http://127.0.0.1:8787",
+  "environment": "Cloudflare Wrangler local, static export, read-only checkout fixture",
+  "UI-004": {
+    "status": 404,
+    "ctaBottom": 363.78125,
+    "navigatedHome": true
+  },
+  "UI-001": {
+    "outOfStockInHeroAndBar": true,
+    "availablePrice": "MUA NGAY · 219.000 ₫"
+  },
+  "UI-008-012": {
+    "touchWidth": 44,
+    "touchHeight": 44,
+    "workerStatus": 200,
+    "fixtureShippingFee": 30000,
+    "responses": [
+      503,
+      200
+    ],
+    "disabledOnError": true,
+    "enabledAfterRetry": true,
+    "removeWorks": true
+  },
+  "UI-009-010": [
+    {
+      "width": 320,
+      "box": {
+        "gutter": "1rem",
+        "footerX": 16,
+        "mainX": 16
+      },
+      "productCount": 1,
+      "faqCount": 1,
+      "faq": "Câu hỏi thường gặp"
+    },
+    {
+      "width": 390,
+      "box": {
+        "gutter": "1rem",
+        "footerX": 16,
+        "mainX": 16
+      },
+      "productCount": 1,
+      "faqCount": 1,
+      "faq": "Câu hỏi thường gặp"
+    },
+    {
+      "width": 1440,
+      "box": {
+        "gutter": "clamp(.75rem, 4.5vw, 5.5rem)",
+        "footerX": 64.796875,
+        "mainX": 304
+      },
+      "productCount": 1,
+      "faqCount": 1,
+      "faq": "Câu hỏi thường gặp"
+    }
+  ],
+  "UI-007": [
+    {
+      "width": 320,
+      "route": "/san-pham/",
+      "rows": [
+        2,
+        2
+      ],
+      "aligned": true
+    },
+    {
+      "width": 320,
+      "route": "/cau-chuyen/",
+      "rows": [
+        2,
+        2
+      ],
+      "aligned": true
+    },
+    {
+      "width": 390,
+      "route": "/san-pham/",
+      "rows": [
+        2,
+        2
+      ],
+      "aligned": true
+    },
+    {
+      "width": 390,
+      "route": "/cau-chuyen/",
+      "rows": [
+        2,
+        2
+      ],
+      "aligned": true
+    },
+    {
+      "width": 896,
+      "route": "/san-pham/",
+      "rows": [
+        4
+      ],
+      "aligned": true
+    },
+    {
+      "width": 896,
+      "route": "/cau-chuyen/",
+      "rows": [
+        4
+      ],
+      "aligned": true
+    },
+    {
+      "width": 1440,
+      "route": "/san-pham/",
+      "rows": [
+        4
+      ],
+      "aligned": true
+    },
+    {
+      "width": 1440,
+      "route": "/cau-chuyen/",
+      "rows": [
+        4
+      ],
+      "aligned": true
+    }
+  ],
+  "productionCheckoutConfig": {
+    "url": "https://lavuon.cafe/api/checkout-config",
+    "httpStatus": 200,
+    "enabled": true,
+    "hasSiteKey": true
+  },
+  "nextDevelopmentProxy": {
+    "beforeWorker": 500,
+    "withLocalWorker": 200
+  }
+}

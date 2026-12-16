@@ -1,0 +1,32 @@
+{
+  "base": "aa1233813fe7a8b97520c96e74e7b919659d11b0",
+  "isolatedCandidate": "b775628bb72337329fea9f2b24a7e985d7b25c3d",
+  "trackedAndUntrackedInputs": 450,
+  "untrackedAtRoot": [
+    "scripts/check-release-inputs.mjs",
+    "scripts/lib/storefront-media.mjs",
+    "scripts/prepare-cms.mjs",
+    "src/app/NotFound.module.css",
+    "src/app/not-found.tsx",
+    "src/components/commerce/ProductCard.module.css",
+    "src/components/commerce/ProductCard.tsx",
+    "src/components/sections/home-page/HomeImmersivePage.module.css",
+    "src/components/sections/home-page/HomeImmersivePage.tsx",
+    "src/lib/checkout-attempt.ts",
+    "tests/cms-snapshot.test.mjs",
+    "wordpress/storefront-snapshot.json.gz",
+    "worker/sync.ts"
+  ],
+  "matchedInputsSha256": "202bf69bc62d79e500c4a8a234aa42217a57f6b0425bbec15ac6826351d50d7c",
+  "sha256": {
+    "src/data/image-placeholders.json": "01590175d8121732aa03eb157fd7c467df40003edd48c2e3d80de6099bac4961",
+    "src/data/responsive-images.json": "47185f2c837e38f50c3c72b16152267569cc1ac624e6584e266f17b1344932d9",
+    "wordpress/lavuon-cod-orders/lavuon-cod-orders.php": "dc2267be935624a756f4bacf582bf6b667d9bcf548708ec69d1b0bef524d1991",
+    "tests/woocommerce-order-integration.php": "6fa61cf12ddcc0139312a59db6d6d9b3dd5d483bcaf378b8fd8e679eb77f12e0",
+    "wordpress/storefront-snapshot.json.gz": "c8e68030c4d21cabe299012f46ad1a5de44587711b9270334438cca0207eb185",
+    "system-review/after/checkout.json": "44b09e911428daeee6779b7895dfebe48d5eec847f979d4e76179f7f6fce918d",
+    "system-review/after/worker.json": "40cc1623b3f9506034e829e4ef7ccec2b360904cc01e173295580522f1db800f",
+    "system-review/after/full/checkout.json": "ffa1245d496953c51d21ab148479e3ada84bb8ab3420552b8309dc321ba384a3",
+    "system-review/after/woo.md": "4734818fb5e20b84b381082dc0aceb03df65272027fc1df12f81a5f64d522095"
+  }
+}

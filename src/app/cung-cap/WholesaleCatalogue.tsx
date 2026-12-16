@@ -15,6 +15,9 @@ const catalogue = categories.map((label) => ({
 })).filter((group) => group.products.length);
 const subscribe = () => () => {};
 const tabId = (id: string) => `hat-${id}-tab`;
+const catalogueTitle = content.wholesale_catalogue_title === "Catalogue và bảng giá sỉ"
+    ? "Danh mục cà phê sỉ"
+    : content.wholesale_catalogue_title;
 
 export function WholesaleCatalogue() {
     const interactive = useSyncExternalStore(subscribe, () => true, () => false);
@@ -61,7 +64,7 @@ export function WholesaleCatalogue() {
         <section id="bang-gia-si" className={styles.catalogue} aria-labelledby="wholesale-catalogue-title">
             <EditorialReveal>
                 <header className={styles.sectionHeading}>
-                    <h2 id="wholesale-catalogue-title" data-reveal="words">{content.wholesale_catalogue_title}</h2>
+                    <h2 id="wholesale-catalogue-title" data-reveal="words">{catalogueTitle}</h2>
                 </header>
             </EditorialReveal>
             <div ref={rootRef}>
@@ -108,7 +111,10 @@ export function WholesaleCatalogue() {
                                                 <p>{product.origin} · {product.process}</p>
                                                 <p>{product.roast}. {product.tagline}</p>
                                             </div>
-                                            <span className={styles.quote}>{content.wholesale_catalogue_quote}</span>
+                                            <div className={styles.quote}>
+                                                <p>{content.wholesale_catalogue_quote}</p>
+                                                <Link href={`/lien-he/?hat=${id}#footer-consultation-title`}>{content.wholesale_contact_cta}</Link>
+                                            </div>
                                         </div>
                                         {index === entries.length - 1 && <RevealLine side="bottom" className={styles.rule} />}
                                     </li>

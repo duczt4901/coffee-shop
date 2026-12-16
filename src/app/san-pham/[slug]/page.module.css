@@ -138,3 +138,11 @@
 .description pre {
     overflow-x: auto;
 }
+
+.story {
+    color: var(--story-foreground);
+}
+
+.storyLink [data-reveal-border] {
+    opacity: 0.8;
+}

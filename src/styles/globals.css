@@ -150,12 +150,14 @@ html:has([data-product-purchase-bar]:not([inert])) {
     img[data-image-reveal-zoom="right"] { --image-reveal-clip-left: var(--image-reveal-opening-edge); }
 }
 
-html[data-custom-scrollbar] {
-    scrollbar-width: none;
-}
+@media (min-width: 48rem) and (pointer: fine) {
+    html[data-custom-scrollbar] {
+        scrollbar-width: none;
+    }
 
-html[data-custom-scrollbar]::-webkit-scrollbar {
-    display: none;
+    html[data-custom-scrollbar]::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 /* Hide the native gutter before hydration; match the loading cover's no-bundle failsafe. */

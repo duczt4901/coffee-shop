@@ -1,0 +1,426 @@
+{
+  "node": "v22.16.0",
+  "chrome": "158.0.8127.109",
+  "esbuild": "0.28.1",
+  "scope": "React hooks + handleOrder. Fake DOM shell, Turnstile, config and Woo receipt store. PHP hashed for reference only.",
+  "results": [
+    {
+      "name": "lost-retry",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        503,
+        200
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "lost-reload",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        503,
+        200
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "lost-phone",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        503,
+        200
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "shipping-change",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        409,
+        201
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Phí giao hàng vừa thay đổi. Vui lòng kiểm tra tổng tiền rồi gửi lại đơn."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 25000,
+        "total": 244000
+      }
+    },
+    {
+      "name": "stale",
+      "passed": true,
+      "shown": 199000,
+      "statuses": [
+        409
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 0,
+      "errors": [
+        "Giá sản phẩm vừa thay đổi. Vui lòng kiểm tra lại giá trước khi đặt hàng."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 219000,
+      "remainingCartCount": 2,
+      "warning": "",
+      "receipt": null
+    },
+    {
+      "name": "before-post",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [],
+      "uniqueIds": 0,
+      "simulatedOrders": 0,
+      "errors": [],
+      "selectedAtEnd": 424,
+      "selectedSubtotalAtEnd": 119000,
+      "remainingCartCount": 2,
+      "warning": "",
+      "receipt": null
+    },
+    {
+      "name": "switch",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        201
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [],
+      "selectedAtEnd": 424,
+      "selectedSubtotalAtEnd": 119000,
+      "remainingCartCount": 2,
+      "warning": "Đơn trên đã được ghi nhận theo lựa chọn lúc gửi. Giỏ hàng đã thay đổi, vui lòng kiểm tra trước khi mua tiếp.",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "product-change",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        409
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 0,
+      "errors": [
+        "Sản phẩm hoặc số lượng đã thay đổi. Vui lòng kiểm tra lại giỏ hàng."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 219000,
+      "remainingCartCount": 2,
+      "warning": "",
+      "receipt": null
+    },
+    {
+      "name": "storage",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        201
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [],
+      "selectedAtEnd": 425,
+      "countAfterReload": 1,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "Đơn đã được ghi nhận. Hãy tải lại trang để đồng bộ giỏ hàng trước khi mua tiếp.",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "two-tabs",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        201
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "lost-edited",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        503
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 219000,
+      "remainingCartCount": 2,
+      "warning": "",
+      "receipt": null
+    },
+    {
+      "name": "purchase-again",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        201,
+        201
+      ],
+      "uniqueIds": 2,
+      "simulatedOrders": 2,
+      "errors": [],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "",
+      "receipt": {
+        "orderNumber": "2",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "stale-confirm",
+      "passed": true,
+      "shown": 199000,
+      "statuses": [
+        409,
+        201
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Giá sản phẩm vừa thay đổi. Vui lòng kiểm tra lại giá trước khi đặt hàng."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "tabs-edited",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        201
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 219000,
+      "remainingCartCount": 1,
+      "warning": "Đơn trên đã được ghi nhận theo lựa chọn lúc gửi. Giỏ hàng đã thay đổi, vui lòng kiểm tra trước khi mua tiếp.",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 20000,
+        "total": 239000
+      }
+    },
+    {
+      "name": "unknown-error",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        503
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 0,
+      "errors": [],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 219000,
+      "remainingCartCount": 2,
+      "warning": "",
+      "receipt": null
+    },
+    {
+      "name": "bad-replay",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        503,
+        200
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 219000,
+      "remainingCartCount": 2,
+      "warning": "",
+      "receipt": null
+    },
+    {
+      "name": "late-original",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        409,
+        201
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Phí giao hàng vừa thay đổi. Vui lòng kiểm tra tổng tiền rồi gửi lại đơn."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 219000,
+      "remainingCartCount": 2,
+      "warning": "",
+      "receipt": null
+    },
+    {
+      "name": "lost-twice",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        503,
+        503,
+        200
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới.",
+        "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 0,
+      "remainingCartCount": 1,
+      "warning": "",
+      "receipt": {
+        "orderNumber": "1",
+        "subtotal": 219000,
+        "shippingFee": 25000,
+        "total": 244000
+      }
+    },
+    {
+      "name": "lost-bad-fee",
+      "passed": true,
+      "shown": 219000,
+      "statuses": [
+        503,
+        200,
+        200
+      ],
+      "uniqueIds": 1,
+      "simulatedOrders": 1,
+      "errors": [
+        "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới."
+      ],
+      "selectedAtEnd": 425,
+      "selectedSubtotalAtEnd": 219000,
+      "remainingCartCount": 2,
+      "warning": "",
+      "receipt": null
+    }
+  ],
+  "hashes": {
+    "src/components/commerce/OrderForm.tsx": "f1ea34d4bda118620d6c4cd887b6698416e9f8115fce15f83544dea2700efce6",
+    "src/components/commerce/cart-drawer.ts": "841dd8f022b5ef28b9ccbd42bcb86b7bfbe57796381c2631e2f609ac0447dfe2",
+    "src/components/commerce/useCart.ts": "22fc98598fe81bd9edaacceb0f636350d80b8511cd0ab9cdd1f156460028c0e5",
+    "src/data/products.ts": "eccd0a5a8c1ef7a4b8f5b20b7a4ce133edd45f5c8a71772d5b702c9ff6473a77",
+    "src/lib/checkout-attempt.ts": "4570e3719217fa30ffc19e402e8d90d17a6eb538f062e0e8d022840b6f60e279",
+    "src/lib/checkout-challenge.ts": "4d2ad692efa703e1ec7b4a2086d22b5e4e15893a91c4e6d14b63fad7c8d7ec89",
+    "src/lib/checkout-config.ts": "d8ab986198390ff374f9d1d932c8e0260ec493810288083763a20c85d42ad8fa",
+    "src/lib/checkout-turnstile.ts": "42d9d5fff5dcfc8606ac21fa524392e6a46d29aa60cc5fcf77691a54397bb488",
+    "src/lib/commerce.ts": "4a5b8f047a0d58b0b8d4df03a5f8c16ecbc150657ecd48dd6628e90d3ff70309",
+    "src/lib/orders.ts": "23d1c600b6e33292e196bad3d78604e8e451fc8326527907bb9b9dfd3cc46adc",
+    "src/lib/vietnam-addresses.ts": "8bb73412273abeb620eeff90bf67cafdefac94e68ff741dd562e872bd2e5e410",
+    "system-review/tools/harness.jsx": "9f15e10f97d12ffd990b71d3a0ca4819754830b21644b5cdb5e3f34a832b6e5d",
+    "worker/address-catalog.ts": "82a23f72a169d42e8fcc4cbddaaa0ceea5b7db7883bd32d332e02523c3625f1a",
+    "worker/checkout-challenge.ts": "e7163d533704cf13ed4205cbed48653d69a509d357bec9189505912655e3479b",
+    "worker/checkout-policy.ts": "d7b83eab68f74fbf9d8ca4f223e62908344cf15b51e496d5e5c5d00d69d39602",
+    "worker/checkout-protection.ts": "53c27b2366592ae73a0fae85f820571a5200f871bcde18ad0d8056b807a4704c",
+    "worker/index.ts": "f3a89fe24bcc3ad6bc0122334f20774c299c8c9d728cc7365cf2ba1e2507fb60",
+    "worker/sync.ts": "82d04478560a4469e36543e3d2fc74a76609cf5f99de41a26c85da45932cdd5f",
+    "worker/woocommerce-order.ts": "a687ea2a8fbfbd3f2f9f72857708e7c01d0ec5a213a9919947ac8d5f928c52b9",
+    "system-review/tools/checkout.mjs": "7888bf387d5e56ac7677a58217068011989d0d99ae6044a3e1f6d15ffecc7cff",
+    "wordpress/lavuon-cod-orders/lavuon-cod-orders.php": "dc2267be935624a756f4bacf582bf6b667d9bcf548708ec69d1b0bef524d1991"
+  }
+}

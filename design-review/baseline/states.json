@@ -1,0 +1,98 @@
+[
+  {
+    "name": "home",
+    "width": 390,
+    "shots": [
+      "state-home-benefit-open-390.jpg"
+    ],
+    "steps": [
+      {
+        "active": "BUTTON",
+        "y": 481,
+        "hash": ""
+      },
+      {
+        "active": "BUTTON",
+        "y": 481,
+        "hash": ""
+      },
+      {
+        "active": "BUTTON",
+        "y": 481,
+        "hash": ""
+      },
+      {
+        "active": "BUTTON",
+        "y": 481,
+        "hash": ""
+      },
+      {
+        "active": "A",
+        "y": 1508,
+        "hash": ""
+      }
+    ]
+  },
+  {
+    "name": "faq",
+    "width": 390,
+    "shots": [
+      "state-faq-category-390.jpg",
+      "state-faq-tab-390.jpg"
+    ],
+    "selected": {
+      "active": "faq-category",
+      "y": 1747,
+      "hash": ""
+    },
+    "tab": {
+      "active": "ca-phe-0-question",
+      "y": 2,
+      "hash": ""
+    }
+  },
+  {
+    "name": "checkout",
+    "width": 390,
+    "shots": [
+      "state-checkout-cart-390.jpg",
+      "state-checkout-before-390.jpg",
+      "state-checkout-after-390.jpg"
+    ],
+    "nameLengthBefore": 14,
+    "noteLengthBefore": 15,
+    "nameLengthAfter": 0,
+    "noteLengthAfter": 0,
+    "active": "BODY",
+    "y": 0,
+    "hash": ""
+  },
+  {
+    "name": "checkout",
+    "width": 1440,
+    "shots": [
+      "state-checkout-cart-1440.jpg",
+      "state-checkout-before-1440.jpg",
+      "state-checkout-after-1440.jpg"
+    ],
+    "nameLengthBefore": 14,
+    "noteLengthBefore": 15,
+    "nameLengthAfter": 0,
+    "noteLengthAfter": 0,
+    "active": "BODY",
+    "y": 0,
+    "hash": ""
+  },
+  {
+    "name": "home-motion",
+    "width": 390,
+    "shots": [
+      "state-home-motion-autoplay-390.jpg"
+    ],
+    "currentTime": 5.153123,
+    "duration": 32.390385,
+    "loop": true,
+    "controls": false,
+    "paused": false
+  }
+]

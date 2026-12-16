@@ -1,5 +1,7 @@
 # Là Vườn Coffee
 
+Mới đọc code? Xem [hướng dẫn từ trang chủ đến đơn COD](docs/code-tour.md) với sơ đồ kiến trúc, đường dẫn từng route và bài thực hành giỏ hàng chạy cục bộ.
+
 Website Next.js static export với nội dung cà phê, motion và trải nghiệm WebGL. Các nền tảng có sẵn:
 
 - Header

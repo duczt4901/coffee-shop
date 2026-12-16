@@ -48,7 +48,13 @@ const baseImports = {
     "@/data/page-content": { siteContent: { site_nav_products: "Sản phẩm" } },
     "@/data/contact": { ZALO_PHONE: "0356597539", ZALO_URL: "https://zalo.me/0356597539" },
     "@/lib/commerce": commerce,
+    "@/lib/native-motion": { observeScroll: () => () => {} },
     "@/lib/checkout-config": { ...checkoutConfig, loadCheckoutConfig: async () => testPolicy },
+    "@/lib/checkout-attempt": {
+        withCheckoutLock: operation => operation(),
+        startAttempt: async (_data, quote) => ({ id: "checkout-key-0", quotes: [quote], completed() {}, replayed() {}, rejected() { return true; } }),
+        uncertainMessage: "Chưa xác nhận được kết quả đặt hàng.",
+    },
     "@/lib/checkout-turnstile": { runCheckoutTurnstile: async () => "mock-token" },
     "@/components/ui/SkeletonImage": { SkeletonImage: () => null },
     "@/components/ui/EditorialReveal": { EditorialReveal: ({ children }) => children, RevealLine: () => null },
@@ -67,6 +73,7 @@ function cartStore(items = [], failWrite = false, catalogCommerce = commerce) {
     const cartModule = load("src/components/commerce/useCart.ts", {
         react: { useMemo: fn => fn(), useSyncExternalStore: (_subscribe, snapshot) => snapshot() },
         "@/lib/commerce": catalogCommerce,
+        "@/lib/checkout-attempt": { repairCart: async () => {} },
     }, {
         localStorage: { getItem: () => raw, setItem: (_key, value) => { if (failWrite) throw new Error("Storage unavailable"); raw = value; } },
     });
@@ -153,10 +160,10 @@ test("selecting a weight updates the same page and passes that variation to the 
     const tree = () => view.render({ product: variableProduct }).props.children(() => {});
     const hero = () => nodes(tree()).find(node => node.props["data-product-purchase-hero"]);
     assert.equal(nodes(hero()).filter(node => node.props.type === "radio").length, 2);
-    assert.match(renderToStaticMarkup(hero()), /Mua ngay · [\s\S]*119\.000 ₫/);
+    assert.match(renderToStaticMarkup(hero()), /data-product-price="true"[\s\S]*119\.000 ₫[\s\S]*Mua ngay/);
     assert.doesNotMatch(renderToStaticMarkup(hero()), /\/san-pham\/trung-toan-coffee-robusta-500g|1000 g/);
     nodes(hero()).find(node => node.props.type === "radio" && String(node.props.value) === "102").props.onChange();
-    assert.match(renderToStaticMarkup(hero()), /Mua ngay · [\s\S]*210\.000 ₫/);
+    assert.match(renderToStaticMarkup(hero()), /data-product-price="true"[\s\S]*210\.000 ₫[\s\S]*Mua ngay/);
     const bar = nodes(tree()).find(node => node.props["data-product-purchase-bar"]);
     assert.match(renderToStaticMarkup(bar), /450 g[\s\S]*Mua ngay · [\s\S]*210\.000 ₫/);
     assert.equal(view.render({ product: variableProduct }).props.initialVariationId, 102);
@@ -251,14 +258,14 @@ test("checkout submits only the selected products and reuses the order key on re
         AbortSignal,
         DOMException,
         crypto: { randomUUID: () => `checkout-key-${requests.length}` },
-        FormData: class { get(key) { return { name: "  Người mua  ", city: "Thành phố Hà Nội", ward: "Phường Ba Đình" }[key] ?? ""; } },
+        FormData: class { get(key) { return { name: "  Người mua  ", phone: "+84 900 000 000", city: "Thành phố Hà Nội", ward: "Phường Ba Đình" }[key] ?? ""; } },
         fetch: async (_path, options) => {
             requests.push(JSON.parse(options.body));
             if (requests.length === 1) {
                 await new Promise(resolve => { allowFirstResponse = resolve; });
                 return Response.json({ error: "Thử lại" }, { status: 503 });
             }
-            return Response.json({ orderNumber: "CF-TEST" });
+            return Response.json({ orderNumber: "CF-TEST", subtotal: product.priceVnd * 3, shippingFee: null, total: null });
         },
     });
     const event = { currentTarget: {}, preventDefault() {} };
@@ -270,19 +277,22 @@ test("checkout submits only the selected products and reuses the order key on re
     assert.equal(challenges, 0);
     const firstSubmit = order.submit(event);
     await order.submit(event);
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(requests.length, 1);
     allowFirstResponse();
     await firstSubmit;
-    assert.equal(render().error, "Thử lại");
+    assert.match(render().error, /Chưa xác nhận/);
     assert.equal(confirmed.length, 0);
     await render().submit(event);
     assert.deepEqual(requests[0].items, items);
     assert.equal(requests[0].customer.name, "Người mua");
+    assert.equal(requests[0].customer.phone, "0900000000");
+    assert.deepEqual(requests[0].quotedUnitPrices, [product.priceVnd]);
     assert.equal(requests[0].quotedShippingFee, null);
     assert.equal(requests[0].checkoutId, requests[1].checkoutId);
     assert.equal(challenges, 2);
     assert.notEqual(requests[0].turnstileToken, requests[1].turnstileToken);
-    assert.deepEqual(confirmed, [items]);
+    assert.deepEqual(JSON.parse(JSON.stringify(confirmed)), [items]);
     assert.equal(render().receipt.orderNumber, "CF-TEST");
 });
 

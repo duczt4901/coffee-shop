@@ -1,0 +1,39 @@
+{
+  "discovery": [
+    {
+      "name": "checklist-design",
+      "enabled": true,
+      "scope": "repo",
+      "path": "C:\\coffee-shop\\.agents\\skills\\checklist-design\\SKILL.md"
+    },
+    {
+      "name": "critiquing-visual-design",
+      "enabled": true,
+      "scope": "repo",
+      "path": "C:\\coffee-shop\\.agents\\skills\\critiquing-visual-design\\SKILL.md"
+    },
+    {
+      "name": "ui-design-review",
+      "enabled": true,
+      "scope": "repo",
+      "path": "C:\\coffee-shop\\.agents\\skills\\ui-design-review\\SKILL.md"
+    },
+    {
+      "name": "ux-critique",
+      "enabled": true,
+      "scope": "repo",
+      "path": "C:\\coffee-shop\\.agents\\skills\\ux-critique\\SKILL.md"
+    },
+    {
+      "name": "world-class-design",
+      "enabled": true,
+      "scope": "repo",
+      "path": "C:\\coffee-shop\\.agents\\skills\\world-class-design\\SKILL.md"
+    }
+  ],
+  "invocation": "completed",
+  "authenticatedAccount": true,
+  "requiresOpenaiAuth": true,
+  "structuredInputAccepted": true,
+  "output": "The local file reads were blocked by the sandbox, so I used the five attached skill bodies. No files were edited.\n\n| Skill | Review step |\n|---|---|\n| `checklist-design` | Select the checklist for the platform under review. Website, web app, and mobile app login checklists cover different items. |\n| `critiquing-visual-design` | Check the screenshot for elements that stray from shared edges or axes, and name the specific misalignment. |\n| `ui-design-review` | Tally computed font sizes, weights, colors, border radii, and shadows to spot values that drift from the design system. |\n| `ux-critique` | Challenge each finding before assigning confidence. Drop findings that don’t apply and label defensible disagreements as judgment calls. |\n| `world-class-design` | Flag decoration, containers, labels, or repeated copy that don’t support comprehension, action, trust, or the intended feeling. |"
+}

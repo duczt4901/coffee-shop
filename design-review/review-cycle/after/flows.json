@@ -1,0 +1,710 @@
+[
+  {
+    "name": "benefits",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "benefits-open-390.jpg",
+      "benefits-closed-390.jpg"
+    ],
+    "open": {
+      "hash": "",
+      "scroll": 481,
+      "focus": "Đóng",
+      "focusInModal": true
+    },
+    "tabSteps": [
+      {
+        "hash": "",
+        "scroll": 481,
+        "focus": "BODY",
+        "focusInModal": false
+      },
+      {
+        "hash": "",
+        "scroll": 481,
+        "focus": "Đóng",
+        "focusInModal": true
+      },
+      {
+        "hash": "",
+        "scroll": 481,
+        "focus": "BODY",
+        "focusInModal": false
+      }
+    ],
+    "escaped": true
+  },
+  {
+    "name": "benefits",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "benefits-open-1440.jpg",
+      "benefits-closed-1440.jpg"
+    ],
+    "open": {
+      "hash": "",
+      "scroll": 479,
+      "focus": "Đóng",
+      "focusInModal": true
+    },
+    "tabSteps": [
+      {
+        "hash": "",
+        "scroll": 479,
+        "focus": "BODY",
+        "focusInModal": false
+      },
+      {
+        "hash": "",
+        "scroll": 479,
+        "focus": "Đóng",
+        "focusInModal": true
+      },
+      {
+        "hash": "",
+        "scroll": 479,
+        "focus": "BODY",
+        "focusInModal": false
+      }
+    ],
+    "escaped": true
+  },
+  {
+    "name": "contact",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "contact-empty-390.jpg",
+      "contact-draft-390.jpg"
+    ],
+    "label": "SOẠN TIN NHẮN ZALO",
+    "hasDraft": true,
+    "hash": "",
+    "scroll": 741,
+    "focus": "Nội dung tin nhắn",
+    "focusInModal": false
+  },
+  {
+    "name": "contact",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "contact-empty-1440.jpg",
+      "contact-draft-1440.jpg"
+    ],
+    "label": "SOẠN TIN NHẮN ZALO",
+    "hasDraft": true,
+    "hash": "",
+    "scroll": 440,
+    "focus": "Nội dung tin nhắn",
+    "focusInModal": false
+  },
+  {
+    "name": "faq",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "faq-category-390.jpg",
+      "faq-tab-390.jpg"
+    ],
+    "selected": {
+      "hash": "#hop-tac",
+      "scroll": 1747,
+      "focus": "hop-tac-title",
+      "focusInModal": false
+    },
+    "tab": {
+      "hash": "#hop-tac",
+      "scroll": 1747,
+      "focus": "hop-tac-0-question",
+      "focusInModal": false
+    }
+  },
+  {
+    "name": "faq",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "faq-category-1440.jpg",
+      "faq-tab-1440.jpg"
+    ],
+    "selected": {
+      "hash": "#hop-tac",
+      "scroll": 1833,
+      "focus": "hop-tac-title",
+      "focusInModal": false
+    },
+    "tab": {
+      "hash": "#hop-tac",
+      "scroll": 1833,
+      "focus": "hop-tac-0-question",
+      "focusInModal": false
+    }
+  },
+  {
+    "name": "menu-cart",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "menu-cart-open-390.jpg",
+      "menu-cart-closed-390.jpg"
+    ],
+    "hash": "",
+    "scroll": 0,
+    "focus": "Mở menu",
+    "focusInModal": false
+  },
+  {
+    "name": "purchase",
+    "width": 360,
+    "height": 800,
+    "shots": [
+      "purchase-top-360.jpg",
+      "purchase-scrolled-360.jpg"
+    ],
+    "initial": {
+      "x": 16,
+      "y": 611.875,
+      "width": 160,
+      "height": 52
+    },
+    "sticky": {
+      "inert": false,
+      "visibility": "visible"
+    },
+    "hash": "",
+    "scroll": 736,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "purchase",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "purchase-top-390.jpg",
+      "purchase-scrolled-390.jpg"
+    ],
+    "initial": {
+      "x": 16,
+      "y": 624.8125,
+      "width": 175,
+      "height": 52
+    },
+    "sticky": {
+      "inert": false,
+      "visibility": "visible"
+    },
+    "hash": "",
+    "scroll": 749,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "purchase",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "purchase-top-1440.jpg",
+      "purchase-scrolled-1440.jpg"
+    ],
+    "initial": {
+      "x": 748.796875,
+      "y": 327.421875,
+      "width": 184.859375,
+      "height": 52
+    },
+    "sticky": {
+      "inert": false,
+      "visibility": "visible"
+    },
+    "hash": "",
+    "scroll": 452,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "scene-motion",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "scene-motion-artwork-390.jpg"
+    ],
+    "scene": {
+      "bounds": [
+        0,
+        144,
+        390,
+        616
+      ],
+      "images": [
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            53,
+            178,
+            286,
+            617
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            -96,
+            386,
+            562,
+            374
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            53,
+            179,
+            286,
+            617
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            49,
+            189,
+            288,
+            618
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "scene-motion",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "scene-motion-artwork-1440.jpg"
+    ],
+    "scene": {
+      "bounds": [
+        0,
+        177,
+        1440,
+        2134
+      ],
+      "images": [
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            27,
+            627,
+            1406,
+            1454
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            -160,
+            1138,
+            1759,
+            1173
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            29,
+            646,
+            1397,
+            1444
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            -43,
+            840,
+            1474,
+            1519
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "scene-reduce",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "scene-reduce-artwork-390.jpg"
+    ],
+    "scene": {
+      "bounds": [
+        0,
+        278,
+        390,
+        349
+      ],
+      "images": [
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            147,
+            369,
+            96,
+            208
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            123,
+            485,
+            138,
+            92
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            147,
+            369,
+            96,
+            208
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            147,
+            369,
+            96,
+            208
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "scene-reduce",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "scene-reduce-artwork-1440.jpg"
+    ],
+    "scene": {
+      "bounds": [
+        0,
+        64,
+        1440,
+        844
+      ],
+      "images": [
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            457,
+            259,
+            526,
+            544
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            384,
+            355,
+            673,
+            448
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            457,
+            259,
+            526,
+            544
+          ]
+        },
+        {
+          "loaded": true,
+          "shown": true,
+          "bounds": [
+            457,
+            259,
+            526,
+            544
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "trung-toan-coffee-arabica",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "trung-toan-coffee-arabica-story-390.jpg"
+    ],
+    "palette": {
+      "bg": "rgb(24, 122, 112)",
+      "roles": [
+        {
+          "selector": "h2",
+          "color": "rgb(255, 255, 255)",
+          "border": "rgb(255, 255, 255)",
+          "size": "64px"
+        },
+        {
+          "selector": "p",
+          "color": "rgb(255, 255, 255)",
+          "border": "rgb(255, 255, 255)",
+          "size": "15px"
+        },
+        {
+          "selector": "a",
+          "color": "rgb(255, 255, 255)",
+          "border": "rgb(255, 255, 255)",
+          "size": "14px"
+        },
+        {
+          "selector": "figcaption",
+          "color": "rgb(255, 255, 255)",
+          "border": "rgb(255, 255, 255)",
+          "size": "12px"
+        }
+      ]
+    }
+  },
+  {
+    "name": "trung-toan-coffee-robusta",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "trung-toan-coffee-robusta-story-390.jpg"
+    ],
+    "palette": {
+      "bg": "rgb(200, 91, 60)",
+      "roles": [
+        {
+          "selector": "h2",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "64px"
+        },
+        {
+          "selector": "p",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "15px"
+        },
+        {
+          "selector": "a",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "14px"
+        },
+        {
+          "selector": "figcaption",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "12px"
+        }
+      ]
+    }
+  },
+  {
+    "name": "trung-toan-coffee-robusta-1000g",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "trung-toan-coffee-robusta-1000g-story-390.jpg"
+    ],
+    "palette": {
+      "bg": "rgb(213, 166, 51)",
+      "roles": [
+        {
+          "selector": "h2",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "64px"
+        },
+        {
+          "selector": "p",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "15px"
+        },
+        {
+          "selector": "a",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "14px"
+        },
+        {
+          "selector": "figcaption",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "12px"
+        }
+      ]
+    }
+  },
+  {
+    "name": "trung-toan-coffee-robusta-500g",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "trung-toan-coffee-robusta-500g-story-390.jpg"
+    ],
+    "palette": {
+      "bg": "rgb(107, 187, 212)",
+      "roles": [
+        {
+          "selector": "h2",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "64px"
+        },
+        {
+          "selector": "p",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "15px"
+        },
+        {
+          "selector": "a",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "14px"
+        },
+        {
+          "selector": "figcaption",
+          "color": "rgb(0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "size": "12px"
+        }
+      ]
+    }
+  },
+  {
+    "name": "video",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "video-initial-390.jpg",
+      "video-paused-390.jpg",
+      "video-resume-390.jpg"
+    ],
+    "initial": {
+      "paused": false,
+      "currentTime": 0.40304,
+      "source": true,
+      "duration": 32.390385
+    },
+    "hadControl": 1,
+    "paused": {
+      "paused": true,
+      "currentTime": 1.234828,
+      "source": true,
+      "duration": 32.390385
+    },
+    "returned": {
+      "paused": true,
+      "currentTime": 1.234828,
+      "source": true,
+      "duration": 32.390385
+    },
+    "resumed": {
+      "paused": false,
+      "currentTime": 2.007113,
+      "source": true,
+      "duration": 32.390385
+    }
+  },
+  {
+    "name": "video-reduce",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "video-reduce-initial-390.jpg",
+      "video-reduce-paused-390.jpg",
+      "video-reduce-resume-390.jpg"
+    ],
+    "initial": {
+      "paused": true,
+      "currentTime": 0,
+      "source": false,
+      "duration": null
+    },
+    "hadControl": 1,
+    "paused": {
+      "paused": true,
+      "currentTime": 0,
+      "source": false,
+      "duration": null
+    },
+    "returned": {
+      "paused": true,
+      "currentTime": 0,
+      "source": false,
+      "duration": null
+    },
+    "resumed": {
+      "paused": false,
+      "currentTime": 0.010598,
+      "source": true,
+      "duration": 32.390385
+    }
+  },
+  {
+    "name": "wholesale",
+    "width": 390,
+    "height": 844,
+    "shots": [
+      "wholesale-catalogue-390.jpg",
+      "wholesale-quote-390.jpg",
+      "wholesale-destination-390.jpg"
+    ],
+    "label": "XEM DANH MỤC CÀ PHÊ SỈ",
+    "href": "/lien-he/#footer-consultation-title",
+    "hash": "#footer-consultation-title",
+    "scroll": 834,
+    "focus": "BODY",
+    "focusInModal": false
+  },
+  {
+    "name": "wholesale",
+    "width": 1440,
+    "height": 900,
+    "shots": [
+      "wholesale-catalogue-1440.jpg",
+      "wholesale-quote-1440.jpg",
+      "wholesale-destination-1440.jpg"
+    ],
+    "label": "XEM DANH MỤC CÀ PHÊ SỈ",
+    "href": "/lien-he/#footer-consultation-title",
+    "hash": "#footer-consultation-title",
+    "scroll": 599,
+    "focus": "BODY",
+    "focusInModal": false
+  }
+]

@@ -4,6 +4,7 @@ type ProductSelection = { slug: string; variationId?: number };
 export type CartItem = ProductSelection & { quantity: number };
 type ProductOption = Pick<Product, "sizeLabel" | "priceVnd" | "available"> & { id?: number };
 export const MAX_QUANTITY = 99;
+export const normalizePhone = (value: string) => value.trim().replace(/[\s.-]/g, "").replace(/^\+84/, "0");
 const priceFormatter = new Intl.NumberFormat("vi-VN");
 export const formatPrice = (amount: number) => `${priceFormatter.format(amount)} ₫`;
 export const formatListingPrice = (amount: number) => `${priceFormatter.format(amount)} vnđ`;

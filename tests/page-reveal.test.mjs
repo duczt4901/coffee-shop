@@ -35,7 +35,11 @@ function mount({ initial = true, home = initial, reduced = false, scrollY = 0, h
     const brand = node("brand", { left: 420, top: 300, width: 160, height: 160 });
     const logo = node("heroMark", { left: 480, top: heroTop, width: 40, height: 40 });
     const curtain = node("curtain");
-    const heroBrand = { querySelector: () => logo, querySelectorAll: () => [node("heroName"), node("heroSlogan")] };
+    const heroBrand = { querySelector: () => logo, querySelectorAll: () => [
+        { ...node("heroName"), hasAttribute: () => false },
+        { ...node("heroSlogan"), hasAttribute: () => false },
+        { ...node("skipped"), hasAttribute: key => key === "data-reveal-skip" },
+    ] };
     const overlay = { hidden: false, isConnected: true, dataset: { revealState: "waiting", revealHome: String(home) }, animate(frames, timing) { const animation = animate(frames, timing); animation.target = "overlay"; return animation; }, querySelector: selector => selector === "[data-reveal-curtain]" ? curtain : brand };
     const root = { style: { overflow: "scroll" }, dataset: {} }, content = [{ inert: false }, { inert: true }];
     const lenis = { isStopped: stopped, stop() { stops++; this.isStopped = true; }, start() { starts++; this.isStopped = false; } };
@@ -235,6 +239,7 @@ test("loading shrinks only the sun into the hero and starts text reveal after op
     assert.equal(logo.frames[0].transform, undefined, "logo scroll positioning stays on its parent");
     const texts = intro.animations.filter(animation => ["heroName", "heroSlogan"].includes(animation.target));
     assert.equal(texts.length, 2, "the first visit also reveals hero text independently of the logo handoff");
+    assert(!intro.animations.some(animation => animation.target === "skipped"));
     assert.deepEqual(texts.map(animation => animation.timing.delay), [550, 630]);
     assert(texts.every(animation => animation.frames[0].opacity === 0 && animation.timing.fill === "both"), "text stays hidden during the delay behind the curtain");
     intro.animations.forEach(animation => animation.resolve());

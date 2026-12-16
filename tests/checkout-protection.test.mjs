@@ -12,13 +12,14 @@ function request(host = "lavuon.example", path = "/api/orders") {
     });
 }
 
-function expectLog(log, status, outcome) {
+function expectLog(log, status, outcome, stage = "rate_limit") {
     assert.equal(log.mock.callCount(), 1);
     const [{ arguments: args }] = log.mock.calls;
     assert.equal(args.length, 1);
     const [entry] = args;
     assert.ok(Number.isInteger(entry.durationMs) && entry.durationMs >= 0);
-    assert.deepEqual(entry, { event: "checkout_order_request", outcome, status, durationMs: entry.durationMs });
+    assert.match(entry.requestId, /^[a-f0-9-]{36}$/);
+    assert.deepEqual(entry, { event: "checkout_order_request", requestId: entry.requestId, orderAttempts: 0, stage, outcome, status, durationMs: entry.durationMs });
 }
 
 test("checkout passes the successful order response through and logs no request or order data", async (t) => {
@@ -29,7 +30,8 @@ test("checkout passes the successful order response through and logs no request 
     assert.equal(await protectCheckout(request(), { ORDER_RATE_LIMITER: { limit: limiter } }, submit), receipt);
     assert.deepEqual(limiter.mock.calls[0].arguments, [{ key: "203.0.113.8" }]);
     assert.equal(submit.mock.callCount(), 1);
-    expectLog(log, 201, "order_response");
+    expectLog(log, 201, "order_response", "validation");
+    assert.equal(receipt.headers.get("X-Request-ID"), log.mock.calls[0].arguments[0].requestId);
 });
 
 test("checkout throttles before reading the body or contacting the order system", async (t) => {
@@ -68,7 +70,7 @@ test("checkout requires the limiter in production and allows direct local develo
     expectLog(error, 503, "rate_limiter_unconfigured");
     assert.equal((await protectCheckout(request("localhost"), {}, submit)).status, 201);
     assert.equal(submit.mock.callCount(), 1);
-    expectLog(info, 201, "order_response");
+    expectLog(info, 201, "order_response", "validation");
 });
 
 test("checkout reports unexpected order errors without exposing the upstream error", async (t) => {
@@ -78,5 +80,5 @@ test("checkout reports unexpected order errors without exposing the upstream err
     assert.equal(response.status, 503);
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.doesNotMatch(await response.text(), /secret error context/);
-    expectLog(log, 503, "order_failure");
+    expectLog(log, 503, "order_uncertain", "validation");
 });

@@ -44,6 +44,7 @@ export function EditorialHero({ image, eyebrow, title, actions, children }: {
 }) {
     return (
         <ImmersivePage
+            textScrim
             backdrop={<SkeletonImage src={image} alt="" fill sizes="100vw" loading="eager" fetchPriority="high" className={styles.image} />}
             heroContent={
                 <EditorialReveal>

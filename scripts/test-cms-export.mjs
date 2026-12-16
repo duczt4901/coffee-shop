@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { basename, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { configuredPageIds, pageFields } from "./generate-pages.mjs";
 
 const post = {
@@ -28,8 +31,11 @@ const variableProduct = {
 };
 const productImage = readFileSync("public/images/products/trung-toan-robusta-200g.webp");
 const galleryImage = readFileSync("public/images/coffee/coffee-cherry-harvest.webp");
-const generatedFiles = ["src/data/products.ts", "src/data/page-content.ts", "src/data/page-images.ts", "src/data/image-placeholders.json", "src/data/responsive-images.json"];
-const previous = generatedFiles.map(file => readFileSync(file));
+// An interrupted test must never leave fixture content in public/, out/ or the storefront data.
+const project = process.cwd();
+const next = fileURLToPath(import.meta.resolve("next/dist/bin/next"));
+await mkdir("output", { recursive: true });
+const fixture = await mkdtemp(resolve("output/cms-export-"));
 const hits = [];
 const pageEnv = { WORDPRESS_SITE_PAGE_ID: "91", WORDPRESS_WHOLESALE_PAGE_ID: "92", WORDPRESS_SITE_SETTINGS: "true" };
 const pageIds = configuredPageIds(pageEnv);
@@ -113,13 +119,27 @@ function run(args, env = process.env) {
     });
 }
 try {
+    // Dependencies resolve from the enclosing project. Don't copy env files or generated CMS media.
+    for (const name of ["src", "public", "scripts", "wordpress", "package.json", "next.config.ts", "postcss.config.mjs", "tsconfig.json"]) {
+        await cp(name, join(fixture, name), {
+            recursive: true,
+            filter: path => !/^wp-\d+-[0-9a-f]{16}[.-]/.test(basename(path)),
+        });
+    }
+    process.chdir(fixture);
     const { port } = server.address();
     const env = { ...process.env, ...pageEnv, WORDPRESS_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/`, WOOCOMMERCE_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/` };
     await run(["scripts/generate-products.mjs"], env);
     await run(["scripts/generate-pages.mjs"], env);
+    const stale = "/images/products/wp-999-0123456789abcdef.webp";
+    await writeFile(`public${stale}`, productImage);
     await run(["scripts/generate-image-placeholders.mjs"], env);
-    await run(["node_modules/next/dist/bin/next", "build"], env);
+    for (const manifest of ["image-placeholders", "responsive-images"]) {
+        assert.ok(!readFileSync(`src/data/${manifest}.json`, "utf8").includes(stale));
+    }
+    await run([next, "build"], env);
     await run(["scripts/finalize-static-export.mjs"], env);
+    assert.ok(!existsSync(`out${stale}`) && existsSync(`public${stale}`));
     await run(["scripts/check-static-export.mjs"]);
     assert.ok(hits.includes("/wp/v2/posts") && hits.includes("/wp/v2/categories"));
     const html = readFileSync("out/bai-viet/ca-phe-moc/index.html", "utf8");
@@ -143,7 +163,7 @@ try {
     assert.match(productHero, /data-product-media[\s\S]*<dl[^>]*data-product-specs[\s\S]*<dt[^>]*>Xuất xứ<\/dt>[\s\S]*<section[^>]*data-product-information/);
     assert.match(productHero, /aria-label="Xem ảnh 2 · CMS Ảnh bộ sưu tập"/);
     assert.doesNotMatch(productHero, /aria-label="Xem ảnh 3 · /, "Use the WooCommerce gallery when it is present");
-    assert.match(productHero, /data-product-add[\s\S]*aria-controls="purchase-dialog"[\s\S]*Mua ngay · [\s\S]*123\.000 ₫[\s\S]*data-product-policies[\s\S]*Phí giao hàng và ưu đãi miễn phí được hiển thị khi đặt hàng\.[\s\S]*CMS xác nhận COD trước khi giao\.[\s\S]*<dl[^>]*data-product-specs/);
+    assert.match(productHero, /data-product-price="true"[\s\S]*123\.000 ₫[\s\S]*data-product-add[\s\S]*aria-controls="purchase-dialog"[\s\S]*Mua ngay[\s\S]*data-product-policies[\s\S]*Phí giao hàng và ưu đãi miễn phí được hiển thị khi đặt hàng\.[\s\S]*CMS xác nhận COD trước khi giao\.[\s\S]*<dl[^>]*data-product-specs/);
     assert.doesNotMatch(productHero, /CMS Về hạt|product-details-title/);
     assert.doesNotMatch(productHero, /Tạm tính|Số lượng|name="product-weight"|href="\/san-pham\/ca-phe-bien-the\//);
     const variableHtml = readFileSync(`out/san-pham/${variableProduct.slug}/index.html`, "utf8");
@@ -192,7 +212,7 @@ try {
     assert.doesNotMatch(about, /Dòng nguồn gốc CMS đã bỏ|Đoạn văn CMS đã bỏ khỏi divider|overlapPhoto|leftPhotos|rightPhotos|widePhoto|Trò chuyện cùng Là Vườn/);
     assert.doesNotMatch(about, /Hẹn nhau một tách/);
     assert.match(about, /aria-labelledby="about-values-title"[\s\S]*aria-labelledby="about-origin-title"[\s\S]*aria-labelledby="about-intro-title"/);
-    assert.match(about, /Nhận tư vấn/);
+    assert.match(about, /Soạn tin nhắn Zalo/);
     assert.match(home, /property="og:image" content="https:\/\/lavuon\.cafe\/images\/pages\//);
     for (const html of [home, contact, wholesale]) assert.match(html, /CMS Địa chỉ chung/);
     for (const html of [home, contact, wholesale, about]) {
@@ -205,9 +225,10 @@ try {
     assert.match(wholesale, /CMS Bán sỉ/);
     assert.match(wholesale, /id="wholesale-benefits-title"[^>]*>CMS Lợi ích hợp tác<\/h2>[\s\S]*id="wholesale-process-title"[\s\S]*id="wholesale-standards-title"[^>]*>Thông tin từng dòng hạt<\/h2>[\s\S]*id="wholesale-faq-title"/);
     assert.match(wholesale, /xem phí giao hàng và ưu đãi miễn phí khi đặt hàng/);
-    console.log("CMS fixture static export passed. out/ contains test content; rebuild with your real configuration before publishing.");
+    console.log("CMS fixture static export passed in isolation.");
 } finally {
-    generatedFiles.forEach((file, index) => writeFileSync(file, previous[index]));
+    process.chdir(project);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
+    await rm(fixture, { recursive: true, force: true, maxRetries: 3 });
 }

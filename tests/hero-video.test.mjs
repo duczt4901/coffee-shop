@@ -6,7 +6,7 @@ import ts from "typescript";
 import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const source = ts.transpileModule(readFileSync("src/components/sections/home-page/HeroVideo.tsx", "utf8"), {
+const source = ts.transpileModule(readFileSync("src/components/sections/home-page/HomeImmersivePage.tsx", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 
@@ -16,6 +16,8 @@ test("hero keeps its poster and defers video until reveal, visibility and motion
     const preference = Object.assign(new EventTarget(), { matches: false });
     const video = { src: "", closest: () => ({}), getAttribute: () => video.src, play() { plays++; return Promise.resolve(); }, pause() {} };
     const exports = {};
+    const refs = [video, { hidden:true }];
+    const posterPath = "/images/coffee/coffee-cherry-sorting-hero-poster.webp";
     vm.runInNewContext(source, {
         exports,
         document: Object.assign(new EventTarget(), { hidden: false, querySelector: () => reveal }),
@@ -24,11 +26,14 @@ test("hero keeps its poster and defers video until reveal, visibility and motion
         MutationObserver: class { constructor(callback) { changed = callback; } observe() {} disconnect() { disconnected++; } },
         require(name) {
             if (name === "react/jsx-runtime") return jsxRuntime;
-            if (name === "react") return { useRef: () => ({ current: video }), useEffect(setup) { effect = setup; } };
+            if (name === "react") return { useRef: value => ({ current: refs.shift() ?? value }), useState: value => [value, () => {}], useEffect(setup) { effect = setup; } };
+            if (name === "@/components/layout/ImmersivePage") return { ImmersivePage: ({ backdrop }) => backdrop };
+            if (name === "@/data/page-images") return { homeImages: { home_image_coffee_cherry_sorting_hero_poster: posterPath }, pageVideos: { home_video_hero: "/fixture.mp4" } };
+            if (name.endsWith(".css")) return { default: {} };
             throw Error(name);
         },
     });
-    const html = renderToStaticMarkup(exports.HeroVideo());
+    const html = renderToStaticMarkup(exports.HomeImmersivePage({}));
     assert(html.includes('preload="none"'));
     assert(html.includes('poster="/images/coffee/coffee-cherry-sorting-hero-poster.webp"'));
     assert(!html.includes("coffee-cherry-harvest.webp"), "the hero must not flash the slideshow's second image");

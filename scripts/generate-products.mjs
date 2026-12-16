@@ -5,15 +5,14 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { importTypeScript } from "./lib/import-typescript.mjs";
-import { publicOrigin, readSiteSettings, yoastBreadcrumbs, yoastMetadata } from "./generate-pages.mjs";
+import { defaultBase, publicOrigin, readSiteSettings, yoastBreadcrumbs, yoastMetadata } from "./generate-pages.mjs";
 
 const require = createRequire(import.meta.url);
 const nextRequire = createRequire(require.resolve("next/package.json"));
 const sharp = nextRequire("sharp");
-const { createWordPressClient } = await importTypeScript(new URL("../src/lib/wordpress.ts", import.meta.url), { zod: import.meta.resolve("zod") });
+const { createWordPressClient, WordPressApiError } = await importTypeScript(new URL("../src/lib/wordpress.ts", import.meta.url), { zod: import.meta.resolve("zod") });
 const { productSchema } = await importTypeScript(new URL("../src/schemas/product.ts", import.meta.url), { zod: import.meta.resolve("zod") });
 const { sanitizeWordPressHtml, wordPressText } = await importTypeScript(new URL("../src/lib/wordpress-content.ts", import.meta.url), { "sanitize-html": import.meta.resolve("sanitize-html") });
-const defaultBase = "https://lavuon.cu.ma/index.php/wp-json/";
 
 export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
     const client = createWordPressClient({ baseUrl, fetch: send });
@@ -40,7 +39,10 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
         const imageUrl = new URL(src);
         assert(imageUrl.origin === cmsOrigin && !imageUrl.username && !imageUrl.password && !imageUrl.hash, `Untrusted image origin for ${item.slug}`);
         const response = await send(imageUrl, { headers: { Accept: "image/webp,image/png,image/jpeg", Connection: "close" }, redirect: "error", signal: AbortSignal.timeout(15000) });
-        assert(response.ok, `Image for ${item.slug} returned HTTP ${response.status}`);
+        if (!response.ok) {
+            await response.body?.cancel();
+            throw new WordPressApiError(`Image for ${item.slug} returned HTTP ${response.status}`, response.status);
+        }
         assert(/^image\/(webp|png|jpeg)(?:;|$)/i.test(response.headers.get("Content-Type") ?? ""), `Invalid image content type for ${item.slug}`);
         const chunks = [];
         let size = 0;

@@ -41,6 +41,9 @@ const questions = content.wholesale_faq_selection.map(id => ({
     question: faqFields[`faq_question_answer_${id.slice(1)}`],
     answer: faqFields[`faq_question_answer_${Number(id.slice(1)) + 1}`],
 })).filter(({ question, answer }) => question && answer);
+const catalogueCta = content.wholesale_catalogue_cta === "Xem bảng giá sỉ"
+    ? "Xem danh mục cà phê sỉ"
+    : content.wholesale_catalogue_cta;
 
 export default function WholesalePage() {
     return (
@@ -52,7 +55,7 @@ export default function WholesalePage() {
                 title={<>{content.wholesale_title_1}{content.wholesale_title_2 && <> <br />{content.wholesale_title_2}</>}</>}
                 actions={
                     <div className={styles.actions}>
-                        <RevealLink href="#bang-gia-si">{content.wholesale_catalogue_cta}</RevealLink>
+                        <RevealLink href="#bang-gia-si">{catalogueCta}</RevealLink>
                         <RevealLink href="#nhan-bao-gia" className={styles.heroSecondary}>{content.wholesale_quote_cta}</RevealLink>
                     </div>
                 }
@@ -151,7 +154,7 @@ export default function WholesalePage() {
                             <h2 id="wholesale-contact-title" data-reveal="words">{content.wholesale_contact_title}</h2>
                             <p data-reveal="lines">{content.wholesale_contact_intro}</p>
                             <div className={styles.actions}>
-                                <RevealLink href="/lien-he/">{content.wholesale_contact_cta}</RevealLink>
+                                <RevealLink href="/lien-he/#footer-consultation-title">{content.wholesale_contact_cta}</RevealLink>
                                 <RevealLink href={ZALO_URL} className={styles.contactSecondary}>{content.wholesale_contact_zalo}</RevealLink>
                             </div>
                         </div>

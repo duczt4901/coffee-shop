@@ -6,9 +6,8 @@ import { ADDRESS_CATALOG_PATH, type VietnamAddressCatalog } from "@/lib/vietnam-
 import { ShippingAddressSelect } from "./ShippingAddressSelect";
 import styles from "./Commerce.module.css";
 
-export function ShippingAddressFields({ id }: { id: string }) {
+export function ShippingAddressFields({ id, active = true }: { id: string; active?: boolean }) {
     const [catalog, setCatalog] = useState<VietnamAddressCatalog | null>();
-    const [attempt, setAttempt] = useState(0);
     const [provinceCode, setProvinceCode] = useState("");
     const [wardCode, setWardCode] = useState("");
     const wards = catalog?.wards[provinceCode] ?? [];
@@ -16,6 +15,7 @@ export function ShippingAddressFields({ id }: { id: string }) {
     const wardId = `${id}-ward`;
 
     useEffect(() => {
+        if (!active || catalog !== undefined) return;
         const controller = new AbortController();
         fetch(ADDRESS_CATALOG_PATH, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) })
             .then(async response => {
@@ -28,7 +28,7 @@ export function ShippingAddressFields({ id }: { id: string }) {
                 if (!controller.signal.aborted) setCatalog(null);
             });
         return () => controller.abort();
-    }, [attempt]);
+    }, [active, catalog]);
 
     return (
         <>
@@ -62,10 +62,7 @@ export function ShippingAddressFields({ id }: { id: string }) {
                 {catalog === null && (
                     <>
                         <span role="status">Chưa tải được danh mục địa chỉ.</span>
-                        <button type="button" onClick={() => {
-                            setCatalog(undefined);
-                            setAttempt(current => current + 1);
-                        }}>Thử tải lại</button>
+                        <button type="button" onClick={() => setCatalog(undefined)}>Thử tải lại</button>
                         <Link href="/lien-he/">Liên hệ cửa hàng</Link>
                     </>
                 )}

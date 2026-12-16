@@ -1,2 +1,2 @@
-export { HeroVideo } from "./HeroVideo";
+export { HomeImmersivePage } from "./HomeImmersivePage";
 export { FeaturedProducts, FeaturedProductsSection } from "./FeaturedProductsSection";

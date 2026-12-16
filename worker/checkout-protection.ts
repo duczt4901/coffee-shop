@@ -3,20 +3,41 @@ export interface CheckoutProtectionEnv {
     CHECKOUT_CONFIG_RATE_LIMITER?: CheckoutProtectionEnv["ORDER_RATE_LIMITER"];
 }
 
+export type CheckoutTrace = {
+    stage: "rate_limit" | "validation" | "challenge" | "policy" | "woocommerce" | "receipt";
+    reason?: string;
+    orderRef?: string;
+    orderAttempts?: number;
+};
+
 const unavailable = () =>
     Response.json(
-        { error: "Cửa hàng chưa thể nhận đơn lúc này. Vui lòng thử lại sau." },
+        { code: "checkout_unavailable", error: "Cửa hàng chưa thể nhận đơn lúc này. Vui lòng thử lại sau." },
         { status: 503, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
     );
 
-export async function protectCheckout(request: Request, env: CheckoutProtectionEnv, submit: () => Promise<Response>, kind: "order" | "config" = "order") {
+export function uncertainOrder() {
+    return Response.json(
+        { code: "order_uncertain", error: "Chưa xác nhận được kết quả đặt hàng. Vui lòng kiểm tra với cửa hàng trước khi đặt đơn mới." },
+        { status: 503, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
+    );
+}
+
+export async function protectCheckout(request: Request, env: CheckoutProtectionEnv, submit: (trace: CheckoutTrace) => Promise<Response>, kind: "order" | "config" = "order") {
     const started = performance.now();
     const limiter = kind === "order" ? env.ORDER_RATE_LIMITER : env.CHECKOUT_CONFIG_RATE_LIMITER;
+    const trace: CheckoutTrace = { stage: "rate_limit" };
 
     function finish(response: Response, outcome: string) {
+        const requestId = crypto.randomUUID();
+        response.headers.set("X-Request-ID", requestId);
         const entry = {
             event: kind === "order" ? "checkout_order_request" : "checkout_config_request",
-            outcome,
+            requestId,
+            ...(kind === "order" ? { orderAttempts: trace.orderAttempts ?? 0 } : {}),
+            ...(trace.orderRef ? { orderRef: trace.orderRef } : {}),
+            stage: trace.stage,
+            outcome: trace.reason ?? outcome,
             status: response.status,
             durationMs: Math.round(performance.now() - started),
         };
@@ -34,7 +55,7 @@ export async function protectCheckout(request: Request, env: CheckoutProtectionE
         }
         if (!success) {
             const response = Response.json(
-                { error: kind === "order" ? "Bạn đã gửi nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau." : "Bạn đã tải thông tin giao hàng nhiều lần. Vui lòng thử lại sau." },
+                { code: "rate_limited", error: kind === "order" ? "Bạn đã gửi nhiều đơn trong thời gian ngắn. Vui lòng thử lại sau 60 giây." : "Bạn đã tải thông tin giao hàng nhiều lần. Vui lòng thử lại sau 60 giây." },
                 { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60", "X-Content-Type-Options": "nosniff" } },
             );
             return finish(response, "rate_limited");
@@ -44,8 +65,9 @@ export async function protectCheckout(request: Request, env: CheckoutProtectionE
     }
 
     try {
-        return finish(await submit(), "order_response");
+        trace.stage = kind === "order" ? "validation" : "policy";
+        return finish(await submit(trace), kind === "order" ? "order_response" : "config_response");
     } catch {
-        return finish(unavailable(), "order_failure");
+        return kind === "order" ? finish(uncertainOrder(), "order_uncertain") : finish(unavailable(), "config_failure");
     }
 }

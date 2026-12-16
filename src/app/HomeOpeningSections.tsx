@@ -45,9 +45,6 @@ export function HomeOpeningSections() {
                     </h2>
                     <p>{content.about_p_5}</p>
                     <p>{content.about_p_6}</p>
-                    <RevealLink href="/san-pham/" className={editorialStyles.cta}>
-                        {content.about_cta_2}
-                    </RevealLink>
                 </EditorialReveal>
             </section>
 

@@ -134,7 +134,10 @@ export function FaqContent() {
 
     const goTo = (id: string) => {
         const target = document.getElementById(id);
-        if (!target) return;
+        const heading = document.getElementById(`${id}-title`);
+        if (!target || !heading) return;
+        const hash = `#${id}`;
+        if (window.location.hash !== hash) window.history.pushState(null, "", hash);
         const lenis = getSmoothScroll();
         if (lenis?.isScrolling === "smooth") {
             // Cancel the wheel animation before handing the viewport to the browser.
@@ -142,6 +145,7 @@ export function FaqContent() {
             lenis.start();
         }
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        heading.focus({ preventScroll: true });
         target.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
     };
 
@@ -170,8 +174,6 @@ export function FaqContent() {
                                 onClick={(event) => {
                                     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                                     event.preventDefault();
-                                    const { hash } = event.currentTarget;
-                                    if (window.location.hash !== hash) window.history.pushState(null, "", hash);
                                     goTo(id);
                                 }}
                             >
@@ -183,7 +185,7 @@ export function FaqContent() {
                         {categories.map(({ id, title, questions }) => (
                             <section key={id} id={id} data-faq-category aria-labelledby={`${id}-title`} className={styles.group}>
                                 <EditorialReveal>
-                                    <h2 data-reveal="words" id={`${id}-title`}>
+                                    <h2 data-reveal="words" id={`${id}-title`} tabIndex={-1}>
                                         {title}
                                     </h2>
                                 </EditorialReveal>

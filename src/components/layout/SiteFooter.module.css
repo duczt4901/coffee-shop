@@ -8,7 +8,6 @@
     --footer-ink: #322018;
     --foreground: var(--footer-ink);
     --footer-muted: color-mix(in srgb, var(--footer-ink) 66%, transparent);
-    --footer-gutter: max(1.25rem, var(--page-gutter));
 
     border-block-start: 1px solid var(--line);
     color: color-mix(in srgb, var(--footer-ink) 90%, transparent);
@@ -26,7 +25,7 @@
 .navigationColumn,
 .consultation {
     min-inline-size: 0;
-    padding: 2.25rem var(--footer-gutter);
+    padding: 2.25rem var(--page-gutter);
 }
 
 .explore {
@@ -114,7 +113,7 @@
     display: grid;
     align-content: center;
     min-block-size: 4.25rem;
-    padding: 1.25rem var(--footer-gutter);
+    padding: 1.25rem var(--page-gutter);
     border-block-start: 1px solid var(--line);
     color: var(--footer-muted);
     font-size: 0.8125rem;

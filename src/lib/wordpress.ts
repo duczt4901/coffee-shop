@@ -182,7 +182,8 @@ export function createWordPressClient(options: { baseUrl?: string; timeoutMs?: n
                     let body: unknown;
                     try {
                         body = await response.json();
-                    } catch {
+                    } catch (error) {
+                        if (!(error instanceof SyntaxError)) throw error;
                         throw new WordPressApiError("WordPress API returned invalid JSON", response.status);
                     }
                     return { body, headers: response.headers, status: response.status };

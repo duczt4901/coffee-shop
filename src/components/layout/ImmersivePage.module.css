@@ -30,6 +30,14 @@
         rgb(0 0 0 / 20%);
 }
 
+.textScrim::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: radial-gradient(ellipse 100% 44% at center, rgb(0 0 0 / 36%) 76%, transparent);
+}
+
 .heroContent {
     position: relative;
     z-index: 10;

@@ -1,0 +1,443 @@
+{
+  "menu-landscape": {
+    "before": {
+      "close": {
+        "tag": "BUTTON",
+        "name": "Đóng menu",
+        "class": "SiteMenu-module__Lv59IG__closeButton",
+        "rect": [
+          13.1,
+          25,
+          50,
+          50,
+          63.1,
+          75
+        ],
+        "font": [
+          "16px",
+          "300",
+          "24px"
+        ],
+        "overflow": "visible",
+        "opacity": "1",
+        "visibility": "visible",
+        "color": "rgb(37, 31, 24)",
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "zalo": {
+        "tag": "A",
+        "name": "Liên hệ Zalo ↗",
+        "class": "",
+        "rect": [
+          301.4,
+          798.1,
+          86.5,
+          19.2,
+          387.9,
+          817.3
+        ],
+        "font": [
+          "12.8px",
+          "300",
+          "19.2px"
+        ],
+        "overflow": "visible",
+        "opacity": "1",
+        "visibility": "visible",
+        "color": "rgb(37, 31, 24)",
+        "background": "rgba(0, 0, 0, 0)"
+      }
+    },
+    "after": {
+      "close": {
+        "tag": "BUTTON",
+        "name": "Đóng menu",
+        "class": "SiteMenu-module__Lv59IG__closeButton",
+        "rect": [
+          13.1,
+          -434,
+          50,
+          50,
+          63.1,
+          -384
+        ],
+        "font": [
+          "16px",
+          "300",
+          "24px"
+        ],
+        "overflow": "visible",
+        "opacity": "1",
+        "visibility": "visible",
+        "color": "rgb(37, 31, 24)",
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "zalo": {
+        "tag": "A",
+        "name": "Liên hệ Zalo ↗",
+        "class": "",
+        "rect": [
+          301.4,
+          339.1,
+          86.5,
+          19.2,
+          387.9,
+          358.3
+        ],
+        "font": [
+          "12.8px",
+          "300",
+          "19.2px"
+        ],
+        "overflow": "visible",
+        "opacity": "1",
+        "visibility": "visible",
+        "color": "rgb(37, 31, 24)",
+        "background": "rgba(0, 0, 0, 0)"
+      }
+    }
+  },
+  "faq-topic-320": {
+    "options": [
+      "Cà phê của chúng tôi✓",
+      "Cách pha",
+      "Bảo quản",
+      "Đặt hàng & giao nhận",
+      "Hợp tác"
+    ],
+    "value": "Bảo quản",
+    "heading": {
+      "tag": "H2",
+      "name": "Bảo quản",
+      "class": "",
+      "rect": [
+        16,
+        127.6,
+        288,
+        40,
+        304,
+        167.6
+      ],
+      "font": [
+        "32px",
+        "400",
+        "40px"
+      ],
+      "overflow": "visible",
+      "opacity": "1",
+      "visibility": "visible",
+      "color": "rgb(37, 31, 24)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "combo": {
+      "tag": "BUTTON",
+      "name": "Chủ đề câu hỏi",
+      "class": "Dropdown-module__Ax5K1W__trigger",
+      "rect": [
+        69.1,
+        12,
+        234.9,
+        55,
+        304,
+        67
+      ],
+      "font": [
+        "14px",
+        "300",
+        "21px"
+      ],
+      "overflow": "visible",
+      "opacity": "1",
+      "visibility": "visible",
+      "color": "rgb(37, 31, 24)",
+      "background": "rgba(0, 0, 0, 0)"
+    }
+  },
+  "home-editorial-390": {
+    "live": {
+      "section": {
+        "tag": "SECTION",
+        "name": "Một tách quen, một ngày mới. Có người thích một ly đen đậm vào buổi sáng. Có người chọn thêm chút sữa, thêm và",
+        "class": "HomePage-module__MmtA7q__introLayout",
+        "rect": [
+          0,
+          -365,
+          390,
+          891.4,
+          390,
+          526.4
+        ],
+        "font": [
+          "16px",
+          "300",
+          "24px"
+        ],
+        "overflow": "visible",
+        "opacity": "1",
+        "visibility": "visible",
+        "color": "rgb(37, 31, 24)",
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "title": {
+        "tag": "H2",
+        "name": "Một tách quen, một ngày mới.",
+        "class": "",
+        "rect": [
+          16,
+          130.5,
+          206.3,
+          88,
+          222.3,
+          218.5
+        ],
+        "font": [
+          "40px",
+          "400",
+          "44px"
+        ],
+        "overflow": "visible",
+        "opacity": "1",
+        "visibility": "visible",
+        "color": "rgb(37, 31, 24)",
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "body": "Một tách quen,\nmột ngày mới.\n\nCó người thích một ly đen đậm vào buổi sáng. Có người chọn thêm chút sữa, thêm vài viên đá. Mỗi cách uống đều có một niềm vui riêng. Là Vườn muốn là hương vị bạn có thể tìm về, theo đúng cách của mình.\n\nTừ chiếc phin quen thuộc đến những cách pha mới, hãy bắt đầu bằng một gói cà phê bạn thích. Phần còn lại là thời gian dành cho chính bạn.\n\nKHÁM PHÁ CÀ PHÊ"
+    },
+    "process": "Chi chi chành chành\n\nCÁI ĐANH thổi lửa\ncon ngựa chết trương\n\nRồng rắn lên mây\n\nCó cây lúc lắc,\ncó nhà hiển binh.\n\nChú voi con ở Bản Đôn chưa có ngà nên còn trẻ con từ rừng già chú đến với người vẫn ham ăn với lại ham chơi. Voi con ơi voi con ơi mau lớn nhanh có đôi ngà to có sức đi khắp miền rừng xa kéo gỗ cho buôn làng của ta chú voi con thật là khôn quen thiếu nhi khắp vùng Bản Đôn. Đầu gật gù đưa vẫy cái vòi khéo đung đưa theo nhịp chiêng vui\n\nXEM THÊM QUY TRÌNH CHẾ BIẾN\n“Một con vịt xoè ra hai cái cánh, nó kêu rằng cáp cáp cáp cạp cạp cạp. Gặp hồ nước nó bì bà bì bõm, lúc lên bờ vẫy cái cánh cho khô”\nLÀ VƯỜN\nĐội ngũ Là Vườn Coffee"
+  },
+  "checkout-address-390": {
+    "local": {
+      "api": [
+        308,
+        500
+      ],
+      "url": "http://localhost:3000/thanh-toan/?item=trung-toan-coffee-robusta%7E424%3A1",
+      "error": "Chưa tải được thông tin giao hàng. Thử lại",
+      "cta": true
+    },
+    "fixture": {
+      "noResult": true,
+      "matches": [
+        "Tỉnh Lâm Đồng"
+      ],
+      "cityText": "Tỉnh Lâm Đồng",
+      "wardCount": 124,
+      "afterEscape": "ward",
+      "ctaDisabled": false
+    }
+  },
+  "focus-menu-cart-390": {
+    "menuOpen": {
+      "active": "BUTTON",
+      "label": "Đóng menu",
+      "nativeMenu": true,
+      "cart": false
+    },
+    "menuClosed": {
+      "active": "SUMMARY",
+      "label": "Mở menu",
+      "nativeMenu": false,
+      "cart": false
+    },
+    "cartOpen": {
+      "active": "BUTTON",
+      "label": "Đóng giỏ hàng",
+      "nativeMenu": false,
+      "cart": true
+    },
+    "cartClosed": {
+      "active": "BODY",
+      "label": null,
+      "nativeMenu": false,
+      "cart": false
+    },
+    "backward": {
+      "active": "DIV",
+      "label": "Cuộn trang",
+      "nativeMenu": false,
+      "cart": false
+    },
+    "directCartClosed": {
+      "active": "A",
+      "label": "Giỏ hàng, 0 sản phẩm",
+      "nativeMenu": false,
+      "cart": false
+    }
+  },
+  "availability-and-contrast": [
+    {
+      "slug": "trung-toan-coffee-robusta",
+      "actions": [
+        "Thêm vào giỏ hàng",
+        "Mua ngay · 119.000 ₫"
+      ],
+      "disabled": [
+        false,
+        false
+      ],
+      "story": {
+        "text": "Câu chuyện bắt đầu từ một hạt nằm trong quả cà phê chín. Cây non được ươm dưới bóng râm, giữ ẩm rồi bén rễ vào",
+        "font": [
+          "15px",
+          "300",
+          "25.5px"
+        ],
+        "color": "rgb(37, 31, 24)",
+        "background": "rgb(200, 91, 60)",
+        "ratio": 3.9
+      }
+    },
+    {
+      "slug": "trung-toan-coffee-robusta-500g",
+      "actions": [
+        "Tạm hết hàng",
+        "Mua ngay · 0 ₫"
+      ],
+      "disabled": [
+        true,
+        true
+      ],
+      "story": {
+        "text": "Câu chuyện bắt đầu từ một hạt nằm trong quả cà phê chín. Cây non được ươm dưới bóng râm, giữ ẩm rồi bén rễ vào",
+        "font": [
+          "15px",
+          "300",
+          "25.5px"
+        ],
+        "color": "rgb(37, 31, 24)",
+        "background": "rgb(107, 187, 212)",
+        "ratio": 7.52
+      }
+    },
+    {
+      "slug": "trung-toan-coffee-robusta-1000g",
+      "actions": [
+        "Thêm vào giỏ hàng",
+        "Mua ngay · 389.000 ₫"
+      ],
+      "disabled": [
+        true,
+        true
+      ],
+      "story": {
+        "text": "Câu chuyện bắt đầu từ một hạt nằm trong quả cà phê chín. Cây non được ươm dưới bóng râm, giữ ẩm rồi bén rễ vào",
+        "font": [
+          "15px",
+          "300",
+          "25.5px"
+        ],
+        "color": "rgb(37, 31, 24)",
+        "background": "rgb(213, 166, 51)",
+        "ratio": 7.25
+      }
+    },
+    {
+      "slug": "trung-toan-coffee-arabica",
+      "actions": [
+        "Thêm vào giỏ hàng",
+        "Mua ngay · 119.000 ₫"
+      ],
+      "disabled": [
+        false,
+        false
+      ],
+      "story": {
+        "text": "Câu chuyện bắt đầu từ một hạt nằm trong quả cà phê chín. Cây non được ươm dưới bóng râm, giữ ẩm rồi bén rễ vào",
+        "font": [
+          "15px",
+          "300",
+          "25.5px"
+        ],
+        "color": "rgb(37, 31, 24)",
+        "background": "rgb(24, 122, 112)",
+        "ratio": 3.15
+      }
+    }
+  ],
+  "breakpoints": [
+    [
+      575,
+      575,
+      "265.5px 265.5px",
+      265
+    ],
+    [
+      576,
+      576,
+      "266px 266px",
+      266
+    ],
+    [
+      719,
+      719,
+      "337.391px 337.391px",
+      337
+    ],
+    [
+      720,
+      720,
+      "337.875px 337.891px",
+      337
+    ],
+    [
+      721,
+      721,
+      "338.375px 338.375px",
+      338
+    ],
+    [
+      767,
+      767,
+      "360.984px 360.984px",
+      360
+    ],
+    [
+      768,
+      768,
+      "342.906px 342.922px",
+      342
+    ],
+    [
+      769,
+      769,
+      "343.359px 343.359px",
+      342
+    ],
+    [
+      895,
+      895,
+      "399.609px 399.625px",
+      398
+    ],
+    [
+      896,
+      896,
+      "192.422px 192.422px 192.422px 192.438px",
+      192
+    ],
+    [
+      897,
+      897,
+      "192.641px 192.641px 192.641px 192.641px",
+      192
+    ],
+    [
+      1023,
+      1023,
+      "219.688px 219.688px 219.688px 219.688px",
+      219
+    ],
+    [
+      1024,
+      1024,
+      "219.891px 219.906px 219.906px 219.906px",
+      219
+    ],
+    [
+      1025,
+      1025,
+      "220.109px 220.125px 220.125px 220.125px",
+      220
+    ]
+  ]
+}

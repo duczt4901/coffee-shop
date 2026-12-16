@@ -142,7 +142,7 @@ Build trong sandbox bị kẹt ở compile và đã dừng. Build chạy lại n
 
 Kiểm tra static quét một mẫu hình Consumer Key/Secret WooCommerce; không thay thế secret scanning đầy đủ. Không khẳng định đã kiểm tra screenshot, pixel parity, hiệu năng CMS hoặc checkout/payment thực tế.
 
-`test:cms-export` ghi dữ liệu mô phỏng vào `out/`. Sau khi kiểm thử phải chạy lại `pnpm build` với cấu hình thật hoặc CMS để trống trước khi phát hành. Workflow đã sắp thứ tự fixture build → build theo cấu hình → kiểm tra static và không deploy.
+`test:cms-export` chạy trên bản sao tạm ở `output/`, giữ nguyên `out/` của dự án. Workflow kiểm tra snapshot, chạy thử với dữ liệu mô phỏng, build lại, so manifest ảnh và kiểm tra static. Workflow không deploy.
 
 ## H. Bảo mật và commerce động
 

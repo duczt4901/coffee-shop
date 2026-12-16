@@ -23,7 +23,7 @@ export function SiteHeader() {
     const toggleRef = useRef<HTMLElement>(null);
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
     const [position, setPosition] = useState({ overHero: home, blurred: false, hidden: false });
-    const links = [...database.header.headerItems, { href: "/faq/", ariaLabel: siteContent.site_nav_faq_short }];
+    const links = [...database.header.headerItems, { href: "/faq/", ariaLabel: siteContent.site_nav_faq }];
     const close = () => {
         if (!enhanced && detailsRef.current) detailsRef.current.open = false;
         setOpen(false);
@@ -41,7 +41,7 @@ export function SiteHeader() {
         let hidden = false;
         return observeScroll(() => {
             const y = scrollPosition();
-            const hideAt = home ? getScrollViewportHeight() : 0;
+            const hideAt = getScrollViewportHeight() * 0.8;
             const headerHeight = header.offsetHeight;
             // Ignore trackpad jitter and mobile overscroll when deciding which way to slide.
             const delta = y - lastY;

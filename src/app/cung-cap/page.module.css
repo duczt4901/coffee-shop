@@ -120,6 +120,19 @@
     text-align: right;
 }
 
+.quote a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.quote a:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 3px;
+}
+
 .benefits {
     padding-block-start: 0;
 }

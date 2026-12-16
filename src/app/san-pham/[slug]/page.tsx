@@ -1,6 +1,7 @@
 import { productsImages as images } from "@/data/page-images";
 import { faqContent, homeContent, productsContent as content, siteContent, siteSeo, storyContent } from "@/data/page-content";
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import { SkeletonHtml } from "@/components/ui/SkeletonHtml";
 import Link from "next/link";
@@ -20,6 +21,17 @@ type ProductPageProps = {
 };
 
 export const dynamicParams = false;
+
+function storyTextColor(accent: string) {
+    const [red, green, blue] = [1, 3, 5].map(offset => {
+        const channel = Number.parseInt(accent.slice(offset, offset + 2), 16) / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    const contrastWithBlack = (luminance + 0.05) / 0.05;
+    const contrastWithWhite = 1.05 / (luminance + 0.05);
+    return contrastWithBlack >= contrastWithWhite ? "#000" : "var(--white)";
+}
 
 export function generateStaticParams() {
     return products.map(({ slug }) => ({ slug }));
@@ -132,7 +144,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 <FeaturedProducts limit={4} align="start" />
             </section>
 
-            <section className="overflow-hidden px-page py-20 md:py-32" style={{ backgroundColor: product.accent }} aria-labelledby="product-story-title">
+            <section
+                className={`${styles.story} overflow-hidden px-page py-20 md:py-32`}
+                style={{ backgroundColor: product.accent, "--story-foreground": storyTextColor(product.accent) } as CSSProperties}
+                aria-labelledby="product-story-title"
+            >
                 <div>
                     <EditorialReveal>
                         <div className="ml-auto max-w-2xl">
@@ -142,7 +158,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                             <p data-reveal="lines" className="body-copy mt-10">
                                 {storyContent.story_p_1}
                             </p>
-                            <RevealLink href="/cau-chuyen/" variant="border" className="mt-8 text-sm font-semibold uppercase">
+                            <RevealLink href="/cau-chuyen/" variant="border" className={`${styles.storyLink} mt-8 text-sm font-semibold uppercase`}>
                                 {content.products_story_cta}
                             </RevealLink>
                         </div>

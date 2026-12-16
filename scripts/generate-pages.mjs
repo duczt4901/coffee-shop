@@ -16,7 +16,7 @@ export const pageImageFields = JSON.parse(await readFile(new URL("../wordpress/p
 export const pageVideoFields = JSON.parse(await readFile(new URL("../wordpress/page-video-fields.json", import.meta.url), "utf8"));
 const require = createRequire(import.meta.url);
 const sharp = createRequire(require.resolve("next/package.json"))("sharp");
-const defaultBase = "https://lavuon.cu.ma/index.php/wp-json/";
+export const defaultBase = "https://lavuon.cu.ma/index.php/wp-json/";
 export const publicOrigin = new URL(JSON.parse(await readFile(new URL("../src/data/db.json", import.meta.url), "utf8")).site.url).origin;
 const legacyContactKeys = {
     site_address_1: "contact_address_1",
@@ -69,13 +69,23 @@ function retryableReadError(error) {
     return error instanceof TypeError || ["AbortError", "TimeoutError"].includes(error.name);
 }
 
+export function retryDelay(value, attempt, now = Date.now()) {
+    const fallback = 250 * attempt;
+    if (!value) return fallback;
+    const milliseconds = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - now;
+    return Number.isNaN(milliseconds) ? fallback : Math.max(fallback, milliseconds);
+}
+
 async function retryWordPressRead(read) {
     for (let attempt = 1; ; attempt++) {
         try {
             return await read();
         } catch (error) {
             if (!retryableReadError(error) || attempt === 3) throw error;
-            await delay(250 * attempt);
+            const wait = retryDelay(error.retryAfter, attempt);
+            // Defer to snapshot fallback (or fail a live sync) instead of retrying early.
+            if (wait > 30_000) throw error;
+            await delay(wait);
         }
     }
 }
@@ -120,7 +130,7 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
         const response = await send(url, { headers: { Accept: accept, Connection: "close" }, redirect: "error", signal: AbortSignal.timeout(120000) });
         if (!response.ok) {
             await response.body?.cancel();
-            throw new WordPressApiError(`HTTP ${response.status}`, response.status);
+            throw new WordPressApiError(`HTTP ${response.status}`, response.status, response.headers.get("Retry-After"));
         }
         const mime = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
         assert(accept.split(",").includes(mime), `Invalid ${kind} content type for ${label}`);
@@ -153,7 +163,7 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
     for (const [name, config] of Object.entries(pageFields)) {
         const id = name === "site" && settings ? undefined : ids[name];
         const page = id ? await retryWordPressRead(() => client.getPage(id)).catch(error => {
-            throw new Error(`Cannot read ${config.title} (Page ${id}). Check ACF Show in REST API and Yoast SEO: ${error.message}`);
+            throw new Error(`Cannot read ${config.title} (Page ${id}). Check ACF Show in REST API and Yoast SEO: ${error.message}`, { cause: error });
         }) : undefined;
         if (page) assert.equal(page.id, id, `Unexpected WordPress page for ${config.title}`);
         if (page && config.idEnv) assert(Object.keys(config.fields).some(key => Object.hasOwn(page.acf, key)), `Missing ACF fields for ${config.title} (Page ${id}). Import its groups and save the Page.`);

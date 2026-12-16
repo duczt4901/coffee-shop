@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { priceOrder, type OrderInput } from "../src/lib/orders";
+import { priceOrder, UnavailableOrderLine, type OrderInput } from "../src/lib/orders";
 import type { CheckoutConfig } from "../src/lib/checkout-config";
 
 export interface WooCommerceOrderEnv {
@@ -37,25 +37,40 @@ export function wooCommerceOrderConfig(env: WooCommerceOrderEnv) {
     }
 }
 
+export class UncertainOrder extends Error {
+    constructor(readonly reason: "invalid_receipt" | "receipt_mismatch" | "upstream_response") {
+        super(reason);
+    }
+}
+
+function checkQuote({ items, quotedUnitPrices, quotedShippingFee, quotedSizeLabels }: OrderInput) {
+    try {
+        const { lines, subtotal } = priceOrder(items);
+        const unitPrices = lines.map(line => line.unitPrice);
+        const sizeLabels = lines.map(line => line.sizeLabel);
+        const changedSize = lines.findIndex((line, i) => line.variationId !== undefined && sizeLabels[i] !== quotedSizeLabels?.[i]);
+        if (changedSize >= 0) return { quote: null, reason: "product_changed", index: changedSize } as const;
+        const index = unitPrices.findIndex((price, i) => price !== quotedUnitPrices?.[i]);
+        if (index >= 0) return { quote: null, reason: "price_changed", index, unitPrice: unitPrices[index], unitPrices } as const;
+        if (quotedUnitPrices?.length !== items.length || quotedShippingFee === undefined) return { quote: null, reason: "product_changed" } as const;
+        return { quote: { unitPrices, sizeLabels, shippingFee: quotedShippingFee }, subtotal } as const;
+    } catch (error) {
+        return { quote: null, reason: "product_changed", index: error instanceof UnavailableOrderLine ? error.index : undefined } as const;
+    }
+}
+
 export async function submitWooCommerceOrder(
     input: OrderInput,
     config: NonNullable<ReturnType<typeof wooCommerceOrderConfig>>,
     send: typeof fetch,
 ) {
-    const { quotedShippingFee, ...order } = input;
-    // A re-quote does not change the identity of an order or an existing receipt.
+    const { quotedShippingFee, quotedUnitPrices, quotedSizeLabels, ...order } = input;
+    // Preserve the original hash format, including line order, for existing receipts.
     const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(order)));
     const requestHash = Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    let quote = null;
-    try {
-        const priced = priceOrder(order.items);
-        quote = {
-            unitPrices: priced.lines.map((item) => item.unitPrice),
-            shippingFee: quotedShippingFee,
-        };
-    } catch {
-        // WordPress still resolves an existing checkout when its products or shipping policy changed.
-    }
+    // A null quote permits only a durable receipt lookup. WordPress checks that before pricing.
+    const checked = checkQuote({ ...order, quotedShippingFee, quotedUnitPrices, quotedSizeLabels });
+    const { quote } = checked;
 
     const response = await send(config.endpoint, {
         method: "POST",
@@ -64,22 +79,37 @@ export async function submitWooCommerceOrder(
         body: JSON.stringify({ ...order, requestHash, quote }),
         signal: AbortSignal.timeout(9000),
     });
-    if (response.status >= 300 && response.status < 400) throw new Error("woocommerce_order_redirected");
-    const body: unknown = await response.json();
+    const body: unknown = await response.json().catch(() => null);
     if (response.status === 200 || response.status === 201) {
-        return { status: response.status, receipt: receiptSchema.parse(body) } as const;
+        const parsed = receiptSchema.safeParse(body);
+        if (!parsed.success) throw new UncertainOrder("invalid_receipt");
+        const receipt = parsed.data;
+        if (response.status === 201 && (!quote || receipt.subtotal !== checked.subtotal || receipt.shippingFee !== quote.shippingFee)) {
+            throw new UncertainOrder("receipt_mismatch");
+        }
+        return { status: response.status, receipt } as const;
     }
     const error = z.object({ code: z.string(), data: z.unknown().optional() }).safeParse(body);
     if (error.success) {
+        if (response.status === 400 && error.data.code === "lavuon_order_invalid") return { status: 400 } as const;
         if (response.status === 409 && error.data.code === "lavuon_order_changed") return { status: 409, reason: "order_changed" } as const;
         if (response.status === 409 && error.data.code === "lavuon_shipping_changed") {
             const updated = z.object({ checkoutConfig: checkoutConfigSchema }).safeParse(error.data.data);
             return { status: 409, reason: "shipping_changed", checkoutConfig: updated.data?.checkoutConfig } as const;
         }
-        if ([400, 409].includes(response.status) && error.data.code === "lavuon_product_changed") return { status: 400 } as const;
+        const line = z.object({ index: z.number().int().min(0).lt(order.items.length), unitPrice: amount.optional() }).safeParse(error.data.data);
+        if (response.status === 409 && error.data.code === "lavuon_price_changed") {
+            return { status: 409, reason: "price_changed", index: line.data?.index, unitPrice: line.data?.unitPrice } as const;
+        }
+        if ([400, 409].includes(response.status) && error.data.code === "lavuon_product_changed") {
+            if (!quote && checked.reason === "price_changed") {
+                return { status: 409, reason: "price_changed", index: checked.index, unitPrice: checked.unitPrice, quotedUnitPrices: checked.unitPrices } as const;
+            }
+            return { status: 409, reason: "product_changed", index: checked.index ?? line.data?.index } as const;
+        }
         if (response.status === 503 && error.data.code === "lavuon_checkout_paused") return { status: 503 } as const;
     }
-    throw new Error("woocommerce_order_unavailable");
+    throw new UncertainOrder("upstream_response");
 }
 
 export async function fetchWooCommerceCheckoutConfig(
@@ -93,5 +123,13 @@ export async function fetchWooCommerceCheckoutConfig(
         signal: AbortSignal.timeout(12000),
     });
     if (!response.ok) throw new Error(`WooCommerce checkout config returned HTTP ${response.status}`);
-    return checkoutConfigSchema.parse(await response.json());
+    const data = await response.json() as Record<string, unknown>;
+    const policy = checkoutConfigSchema.parse(data);
+    // Independent of WP-Cron. Never put the queue status into public policy or KV.
+    const health = z.object({ oldestSeconds: amount, manual: amount }).safeParse(data.queueHealth);
+    if (!health.success) console.warn({ event: "checkout_queue_health_unavailable" });
+    else if (health.data.oldestSeconds >= 180 || health.data.manual > 0) {
+        console.warn({ event: "checkout_queue_attention", ...health.data });
+    }
+    return policy;
 }

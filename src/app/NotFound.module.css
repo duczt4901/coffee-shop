@@ -1,0 +1,21 @@
+@reference "../styles/globals.css";
+
+.page {
+    display: grid;
+    justify-items: start;
+    inline-size: var(--content-frame);
+    margin-inline: auto;
+    padding-block: var(--section-space-large);
+    gap: var(--heading-gap);
+}
+
+.title {
+    font-size: var(--page-heading-size);
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+.description {
+    @apply body-copy;
+    color: var(--muted-foreground);
+}

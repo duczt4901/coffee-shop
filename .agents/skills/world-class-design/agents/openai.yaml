@@ -1,0 +1,4 @@
+interface:
+  display_name: "World-Class Design"
+  short_description: "Create distinctive, polished product interfaces"
+  default_prompt: "Use $world-class-design to explore, define, critique, and polish a distinctive product design."
