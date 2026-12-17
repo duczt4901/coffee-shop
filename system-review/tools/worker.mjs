@@ -9,76 +9,54 @@ const bundle = await build({ entryPoints:["worker/index.ts"], bundle:true, write
 const mod = {exports:{}};
 new Function("module", "require", bundle.outputFiles[0].text)(mod,require);
 const worker = mod.exports.default;
-const origin = "https://coffee.example";
-const limiter = { async limit(){return {success:true};} };
-const env = {
-    WOO_ORDER_ENDPOINT:"https://woo.example/wp-json/lavuon/v1/cod-orders",
-    WOO_ORDER_SECRET:"fixture".repeat(6), TURNSTILE_SECRET_KEY:"fixture", TURNSTILE_SITE_KEY:"fixture",
-    ORDER_RATE_LIMITER:limiter, CHECKOUT_CONFIG_RATE_LIMITER:limiter,
-    ASSETS:{fetch:async()=>new Response("bundled")},
-};
-const policy = {enabled:true,shippingFee:25000,freeShippingThreshold:null};
-const body = {
-    checkoutId:crypto.randomUUID(), turnstileToken:"fixture", quotedShippingFee:25000, quotedUnitPrices:[119000],
-    items:[{slug:"trung-toan-coffee-robusta",variationId:424,quantity:1}], quotedSizeLabels:["200 g"],
-    customer:{name:"Fixture",email:"",phone:"0900000000",city:"City",ward:"Ward",address:"Street"},
-};
-const post = () => worker.fetch(new Request(origin+"/api/orders",{method:"POST",
-    headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body)}),env);
-const logs=[], results=[];
-let mode, price;
-function record(name,pass,observed){results.push({name,pass,observed});}
-const original = { fetch:globalThis.fetch, info:console.info, error:console.error };
+const { importTypeScript } = await import("../../scripts/lib/import-typescript.mjs");
+const {env, input, mockWoo, origin}=await importTypeScript(new URL("../../tests/fixtures/woo-v3.ts",import.meta.url));
+const original = {fetch:globalThis.fetch, info:console.info, error:console.error};
+const logs=[];
 try {
-    console.info = console.error = event => logs.push(event?.event ?? event);
-    globalThis.fetch = async (url,init) => {
-        if(String(url).startsWith("https://challenges.cloudflare.com/"))
-            return Response.json({success:true,action:"checkout_cod",hostname:"coffee.example"});
-        assert.equal(String(url),env.WOO_ORDER_ENDPOINT);
-        if(init.method==="GET") {
-            if(mode==="offline") throw new Error("fixture offline");
-            return Response.json(policy);
-        }
-        const {quote}=JSON.parse(init.body);
-        price=quote.unitPrices[0];
-        if(mode==="invalid-json") return new Response("unavailable",{status:201});
-        const subtotal = mode==="wrong-price" ? 1 : price;
-        const shippingFee = mode==="wrong-fee" ? 2000000 : 25000;
-        const total = subtotal + shippingFee + (mode==="invalid-sum" ? 1 : 0);
-        return Response.json({orderNumber:"test",subtotal,shippingFee,total},{status:201});
-    };
-    for (mode of ["normal","invalid-sum","invalid-json","wrong-price","wrong-fee"]) {
-        const response=await post();
-        assert.equal(price,119000);
-        const value=await response.json();
-        record(mode,mode==="normal"?response.status===201:!response.ok,
-            {status:response.status,expectedTotal:price+25000,receivedTotal:value.total});
+    console.info=console.error=event=>logs.push(event);
+    for(const mode of ["normal","read-failed","lost","bad-total","bad-ref","bad-method","bad-fee","invalid-json","bad-line"]){
+        const m=mockWoo();
+        globalThis.fetch=async(url,init)=>{
+            if(mode==="read-failed" && init.method==="GET")throw new TypeError("offline");
+            const res=await m.send(url,init);
+            if(String(url)!==env.WOO_ORDER_ENDPOINT)return res;
+            if(mode==="lost")throw new TypeError("lost");
+            if(mode==="invalid-json")return new Response("{",{status:201});
+            const data=await res.json();
+            if(mode==="bad-ref")data.meta_data[0].value="wrong";
+            if(mode==="bad-method")data.shipping_lines[0].method_id="pickup";
+            if(mode==="bad-total")data.total="1";
+            if(mode==="bad-fee")data.shipping_total="1000";
+            if(mode==="bad-line")data.line_items[0].quantity=4;
+            return Response.json(data,{status:201});
+        };
+        const res=await worker.fetch(new Request(origin+"/api/orders",{method:"POST",
+            headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(input)}),env);
+        const body=await res.json();
+        assert.equal(res.status,mode==="normal"?201:503);
+        if(mode!=="normal")assert.equal(body.code,mode==="read-failed"?"checkout_unavailable":"order_uncertain");
+        const log=logs.at(-1);
+        assert.equal(log.orderAttempts,mode==="read-failed"?0:1);
+        assert.equal(log.orderRef,input.reference);
+        assert.equal(log.requestId,res.headers.get("X-Request-ID"));
+        for(const value of [input.customer.name,input.customer.phone,input.notes,input.turnstileToken,env.WOO_CONSUMER_SECRET,"Authorization"])
+            assert(!JSON.stringify(log).includes(value));
+        original.info("PASS",mode);
     }
+    env.ASSETS={fetch:async()=>new Response("bundled")};
     const version = JSON.parse(readFileSync("public/data/vietnam-addresses.json","utf8")).version;
-    for (mode of ["unavailable","corrupt","empty-object"]) {
+    for (const mode of ["unavailable","corrupt","empty-object"]) {
         env.ADDRESS_CATALOG = { async getWithMetadata() {
             if(mode==="unavailable")throw new Error("fixture unavailable");
             return {metadata:{version},value:mode==="corrupt"?"{":"{}"};
         }};
         const res=await worker.fetch(new Request(origin+"/data/vietnam-addresses.json"),env);
         const fallback=(await res.text())==="bundled";
-        record("address-"+mode,fallback,{status:res.status,fallback});
-    }
-    mode="cron";
-    env.CHECKOUT_POLICY={async put(){throw new Error("fixture write failed");}};
-    logs.length=0;
-    try {await worker.scheduled({cron:"*/3 * * * *"},env);} catch {logs.push("scheduled_failed");}
-    record("failed-kv-write",!logs.includes("checkout_policy_refreshed"),[...logs]);
-    mode="offline";
-    for(const age of [23,24]) {
-        env.CHECKOUT_POLICY={async get(){return JSON.stringify({checkedAt:Date.now()-age*3600000,policy});}};
-        const res=await worker.fetch(new Request(origin+"/api/checkout-config"),env);
-        record("offline-"+age+"h",res.status===(age===23?200:503),{status:res.status});
+        assert(fallback); original.info("PASS","address-"+mode);
     }
 } finally {
     globalThis.fetch=original.fetch;
     console.info=original.info;
     console.error=original.error;
 }
-console.log(JSON.stringify(results,null,2));
-if(results.some(result=>!result.pass))process.exitCode=1;

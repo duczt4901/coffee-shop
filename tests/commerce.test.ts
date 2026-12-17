@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatListingPrice, formatPrice, readCart } from "../src/lib/commerce";
 import { getShipping } from "../src/lib/checkout-config";
-import { orderSchema, priceOrder } from "../src/lib/orders";
+import { orderSchema, resolveLines } from "../src/lib/orders";
 import worker, { handleCheckoutConfig, handleOrder, type Env } from "../worker/index";
-import { refreshCheckoutPolicy } from "../worker/checkout-policy";
+import { input, env, origin, mockWoo } from "./fixtures/woo-v3";
 import { wooCommerceOrderConfig } from "../worker/woocommerce-order";
 
 const robusta200g = { slug: "trung-toan-coffee-robusta", variationId: 424 };
@@ -41,24 +41,7 @@ test("catalog prices derive from one number while preserving both approved forma
     assert.equal(formatListingPrice(119000), "119.000 vnđ");
     assert.equal(formatPrice(119000), "119.000 ₫");
 });
-const input = {
-    checkoutId: "d91b9e36-cb6a-4be2-862f-7a073d8be925",
-    customer: {
-        name: "Khách thử nghiệm",
-        phone: "+84 912 345 678",
-        email: "",
-        city: "Hồ Chí Minh",
-        ward: "Phường thử nghiệm",
-        address: "123 Đường thử nghiệm",
-    },
-    items: [{ ...robusta200g, quantity: 2 }],
-    notes: "Không gửi đơn này",
-    website: "",
-    quotedUnitPrices: [119000],
-    quotedSizeLabels: ["200 g"],
-    quotedShippingFee: null,
-    turnstileToken: "mock-turnstile-token",
-};
+
 
 test("cart recovers corrupt storage and rejects unavailable products and invalid quantities", () => {
     assert.deepEqual(readCart("not-json"), []);
@@ -84,14 +67,14 @@ test("cart recovers corrupt storage and rejects unavailable products and invalid
     );
 });
 
-test("server prices use catalog values and reject unknown or duplicate items", () => {
+test("server IDs use catalog values and reject unknown or duplicate items", () => {
     const itemWithClientPrice = { ...robusta200g, quantity: 2, unitPrice: 1 };
-    const result = priceOrder([itemWithClientPrice]);
-    assert.equal(result.subtotal, 238000);
-    assert.equal(result.lines[0].unitPrice, 119000);
-    assert.throws(() => priceOrder([{ slug: "deleted", quantity: 1 }]));
+    const result = resolveLines([itemWithClientPrice]);
+    assert.equal(result[0].product_id, 17);
+    assert.equal(result[0].variation_id, 424);
+    assert.throws(() => resolveLines([{ slug: "deleted", quantity: 1 }]));
     assert.throws(() =>
-        priceOrder([
+        resolveLines([
             { ...robusta200g, quantity: 1 },
             { ...robusta200g, quantity: 1 },
         ]),
@@ -112,7 +95,7 @@ test("checkout validates customer fields, normalizes phone numbers and rejects h
     assert.equal(orderSchema.safeParse({ ...input, website: "bot" }).success, false);
     assert.equal(orderSchema.safeParse({ ...input, items: [{ ...robusta200g, quantity: 0 }] }).success, false);
     assert.equal(orderSchema.safeParse({ ...input, customer: { ...input.customer, phone: "123" } }).success, false);
-    assert.equal(orderSchema.safeParse({ ...input, quotedShippingFee: -1 }).success, false);
+    assert.equal(orderSchema.safeParse({ ...input, shippingFee: -1 }).success, false);
 });
 
 test("order endpoint rejects cross-origin requests, oversized bodies and malformed orders", async () => {
@@ -132,364 +115,172 @@ test("order endpoint rejects cross-origin requests, oversized bodies and malform
         headers: { Origin: "https://coffee.example", "Content-Type": "application/json" },
         body: JSON.stringify(input),
     });
-    assert.equal((await handleOrder(productionRequest, env)).status, 503, "Live orders require configured notifications");
+    assert.equal((await handleOrder(productionRequest, env)).status, 503, "An unsupported host cannot submit orders");
 });
 
-const wooEnv = {
-    WOO_ORDER_ENDPOINT: "https://woocommerce.example/index.php/wp-json/lavuon/v1/cod-orders",
-    WOO_ORDER_SECRET: "local-test-secret-not-for-production-32",
-    TURNSTILE_SITE_KEY: "mock-site-key",
-    TURNSTILE_SECRET_KEY: "mock-secret-key",
-} as Env;
-const verificationUrl = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-const configRequest = new Request("https://coffee.example/api/checkout-config");
-const submitOrder = (body: unknown, env: Env, send: typeof fetch) => handleOrder(
-    new Request("https://coffee.example/api/orders", {
-        method: "POST",
-        headers: { Origin: "https://coffee.example", "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-    }),
-    env,
-    async (url, init) => String(url) === verificationUrl
-        ? Response.json({ success: true, hostname: "coffee.example", action: "checkout_cod" })
-        : send(url, init),
-);
-const wooReceipt = { orderNumber: "123", subtotal: 238000, shippingFee: null, total: null };
+const configRequest = new Request(origin + "/api/checkout-config");
+const submit = (send: typeof fetch, body: unknown = input, config: Env = env) => handleOrder(new Request(origin + "/api/orders", {
+    method:"POST", headers:{Origin:origin,"Content-Type":"application/json"}, body:JSON.stringify(body),
+}), config, send);
 
-test("Woo validation after sanitization is a definite rejection", async () => {
-    const response = await submitOrder(input, wooEnv, async () => Response.json({ code: "lavuon_order_invalid" }, { status: 400 }));
-    assert.equal(response.status, 400);
-    assert.equal((await response.json()).code, "invalid_order");
+test("retired paths fail closed, old requests cannot create orders, config limiter stays independent", async () => {
+    assert.equal((await worker.fetch(new Request(origin+"/api/orders/status",{method:"POST"}),env)).status,404);
+    const mock = mockWoo();
+    assert.equal((await submit(mock.send, {...input, reference:undefined,checkoutId:input.reference})).status,400);
+    assert.equal((await worker.fetch(configRequest,{...env,CHECKOUT_CONFIG_RATE_LIMITER:{limit:async()=>({success:false})}})).status,429);
+    assert.equal(mock.reads.length,0);
 });
 
-test("queue warnings stay in diagnostics and never reach the public policy", async t => {
-    const warn = t.mock.method(console, "warn", () => {});
-    const queueHealth = { oldestSeconds: 180, manual: 2, ignored: "private" };
-    const response = await handleCheckoutConfig(configRequest, wooEnv, async () =>
-        Response.json({ enabled: true, shippingFee: null, freeShippingThreshold: null, queueHealth }));
-    assert.equal(response.status, 200);
-    assert.equal((await response.json()).queueHealth, undefined);
-    assert.deepEqual(warn.mock.calls[0].arguments[0], { event: "checkout_queue_attention", oldestSeconds: 180, manual: 2 });
+test("guest, COD on hold, native pricing, private fields stripped both ways", async () => {
+    const m=mockWoo();
+    const response=await submit(m.send, {...input, customer:{...input.customer, role:"admin"}, set_paid:true, status:"completed", customer_id:2,
+        total:"1", meta_data:[{key:"admin"}],shipping_lines:[],payment_method:"other",items:[{...input.items[0],price:1,product_id:5}]});
+    assert.equal(response.status,201);
+    assert.deepEqual(await response.json(),{orderNumber:"1",subtotal:238000,shippingFee:null,total:null});
+    const [body]=m.posts;
+    assert.equal(body.set_paid,false);
+    assert.equal(body.payment_method,"cod");
+    assert.equal(body.status,"on-hold");
+    assert.equal(body.customer_id,undefined);
+    assert.equal(body.total,undefined);
+    assert.equal(body.billing.phone,"0912345678");
+    assert.equal(body.billing.role,undefined);
+    assert.equal("email" in body.billing, false, "Woo REST rejects empty billing.email");
+    assert.equal(body.shipping.address_2,input.customer.ward);
+    assert.deepEqual(body.meta_data,[{key:"lavuon_reference",value:input.reference}]);
+    assert.deepEqual(body.line_items,[{product_id:17,variation_id:424,quantity:2}]);
+    assert.equal(body.shipping_lines[0].method_id,"other");
+    assert.match(body.shipping_lines[0].method_title, /chưa gồm phí giao hàng/);
+    assert.equal(m.posts.length,1);
 });
 
-test("configuration is fetched from WordPress and returns only validated public fields", async () => {
-    const observed = { enabled: false, freeShippingThreshold: 700000, shippingFee: 32000 };
-    const response = await handleCheckoutConfig(configRequest, wooEnv, async (url, init) => {
-        assert.equal(String(url), wooEnv.WOO_ORDER_ENDPOINT);
-        assert.equal(init?.method, "GET");
-        assert.equal(init?.redirect, "manual");
-        assert.equal(new Headers(init?.headers).get("X-Lavuon-Order-Secret"), wooEnv.WOO_ORDER_SECRET);
-        return Response.json({ ...observed, ignored: "not public" });
+test("combine reads by parent, exact free threshold, VND decimals and shared inventory", async()=>{
+    const m=mockWoo();
+    m.variants[0].price="250000.00";
+    m.variants[1].price="250000";
+    const body={...input,items:[424,425].map(variationId=>({...input.items[0],variationId,quantity:1})),
+        displayed:[{price:250000,size:"200 g"},{price:250000,size:"500 g"}],shippingFee:0};
+    assert.deepEqual(await (await submit(m.send,body)).json(),{orderNumber:"1", subtotal:500000,shippingFee:0,total:500000});
+    assert.equal(m.posts[0].shipping_lines[0].method_id,"free_shipping");
+    assert.equal(m.reads.filter(s=>s.includes("variations")).length,1);
+    for (const v of m.variants) v.manage_stock=false;
+    m.parent.stock_quantity=1;
+    assert.equal((await submit(m.send,body)).status,409);
+    assert.equal(m.posts.length,1);
+});
+
+test("reject unavailable, insufficient, changed, inconsistent or unauthenticated orders before POST",async t=>{
+    for(const [name,change,status] of [
+        ["subtotal overflow", (m)=>m.variants[0].price=String(Number.MAX_SAFE_INTEGER),409],
+        ["stock", (m)=>m.variants[0].stock_quantity=1,409],
+        ["sold individually",(m)=>m.parent.sold_individually=true,409],
+        ["hidden",(m)=>m.parent.catalog_visibility="hidden",409],
+        ["out of stock",(m)=>m.variants[0].stock_status="outofstock",409],
+        ["unavailable",(m)=>m.variants[0].purchasable=false,409],
+        ["parent",(m)=>m.variants[0].parent_id=42,409],
+        ["variation",(m)=>m.parent.variations=[],409],
+        ["weight",(m)=>m.variants[0].attributes[0].option="100 g",409],
+        ["gateway",(m)=>m.gateway.enabled=false,503],
+        ["zone",(m)=>m.locations[0].code="FR",503],
+        ["unconditional free",(m)=>m.method.settings.requires.value="",503],
+        ["fee changed",(m)=>m.method.settings.min_amount.value="1",503],
+        ["currency",(m)=>m.settings[0].value="USD",503],
+        ["tax",(m)=>m.settings[1].value="yes",503],
+        ["turnstile",(m)=>m.challenge.success=false,403],
+        ["hostname",(m)=>m.challenge.hostname="evil.test",403],
+        ["action",(m)=>m.challenge.action="wrong",403],
+    ] satisfies [string,(mock:ReturnType<typeof mockWoo>)=>unknown,number][]) await t.test(name,async()=>{
+        const m=mockWoo();
+        change(m);
+        const res=await submit(m.send);
+        assert.equal(res.status,status);
+        assert.equal(m.posts.length,0);
+        if(status===403)assert.equal(m.reads.length,0);
     });
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get("Cache-Control"), "no-store");
-    assert.deepEqual(await response.json(), { ...observed, turnstileSiteKey: "mock-site-key" });
-    const invalid = await handleCheckoutConfig(configRequest, wooEnv, async () => Response.json({ ...observed, shippingFee: -1 }));
-    assert.equal(invalid.status, 503);
 });
 
-test("checkout keeps serving the last WooCommerce policy during an outage and stops using expired data", async () => {
-    let cached: string | null = null;
-    const store = {
-        async get(key: string) { if (key === "retry-after") return null; assert.equal(key, "current"); return cached; },
-        async put(key: string, value: string, options: { expirationTtl: number }) {
-            assert.equal(key, "current");
-            assert.equal(options.expirationTtl, 86400);
-            cached = value;
-        },
-    };
-    const config = wooCommerceOrderConfig(wooEnv);
-    assert(config);
-    const policy = { enabled: true, freeShippingThreshold: 500000, shippingFee: 32000 };
-    await refreshCheckoutPolicy(config, store, async () => Response.json(policy));
-    await assert.rejects(refreshCheckoutPolicy(config, store, async () => new Response(null, { status: 503 })));
-    const env = { ...wooEnv, CHECKOUT_POLICY: store };
-    const cachedResponse = await handleCheckoutConfig(configRequest, env, async () => assert.fail("Ordinary checkout should not contact WordPress"));
-    assert.deepEqual(await cachedResponse.json(), { ...policy, turnstileSiteKey: "mock-site-key" });
-    cached = JSON.stringify({ checkedAt: Date.now() - 86400001, policy });
-    const expiredResponse = await handleCheckoutConfig(configRequest, env, async () => new Response(null, { status: 503 }));
-    assert.equal(expiredResponse.status, 503);
-    const paused = { ...policy, enabled: false };
-    const recoveredResponse = await handleCheckoutConfig(configRequest, env, async () => Response.json(paused));
-    assert.deepEqual(await recoveredResponse.json(), { ...paused, turnstileSiteKey: "mock-site-key" });
-    assert.deepEqual(JSON.parse(cached).policy, paused);
+test("explicit rejection for stale prices, unknown slugs, stale shipping and invalid phone",async()=>{
+    const m=mockWoo();
+    const res=await submit(m.send,{...input,displayed:[{price:1,size:"200 g"}]});
+    assert.deepEqual((await res.json()).prices,[119000]);
+    assert.equal((await (await submit(m.send,{...input,shippingFee:0})).json()).code,"shipping_changed");
+    assert.equal((await submit(m.send,{...input,items:[{slug:"missing",quantity:1}]})).status,409);
+    assert.equal((await (await submit(m.send,{...input,customer:{...input.customer,phone:"123"}})).json()).field,"phone");
+    assert.equal(m.posts.length,0);
 });
 
-test("KV write failures do not publish a successful refresh and do not discard a live policy", async t => {
-    const info = t.mock.method(console, "info", () => {});
-    const error = t.mock.method(console, "error", () => {});
-    const policy = { enabled: true, shippingFee: 0, freeShippingThreshold: null };
-    const env = {
-        ...wooEnv,
-        CHECKOUT_POLICY: {
-            async get() { return null; },
-            async put() { throw new Error("private cache context"); },
-        },
-    };
-    t.mock.method(globalThis, "fetch", async () => Response.json(policy));
-    await assert.rejects(worker.scheduled({ cron: "*/3 * * * *" }, env), /cache_write_failed/);
-    const result = await handleCheckoutConfig(configRequest, env);
-    assert.deepEqual(await result.json(), { ...policy, turnstileSiteKey: wooEnv.TURNSTILE_SITE_KEY });
-    assert.doesNotMatch(JSON.stringify(info.mock.calls), /checkout_policy_refreshed/);
-    assert.match(JSON.stringify(error.mock.calls), /checkout_policy_cache_write_failed/);
-    assert.doesNotMatch(JSON.stringify(error.mock.calls), /private cache context/);
-});
-
-test("policy sync respects an HTTP-date Retry-After and handles concurrent cache and source failure", async () => {
-    const cache = new Map<string, string>();
-    const store = {
-        async get(key: string) { return cache.get(key) ?? null; },
-        async put(key: string, value: string) { cache.set(key, value); },
-    };
-    let calls = 0;
-    const send = async () => {
-        calls++;
-        return new Response(null, { status: 429, headers: { "Retry-After": new Date(Date.now() + 3600000).toUTCString() } });
-    };
-    for (let i = 0; i < 2; i++) {
-        const result = await handleCheckoutConfig(configRequest, { ...wooEnv, CHECKOUT_POLICY: store }, send);
-        assert.equal(result.status, 503);
-        assert(Number(result.headers.get("Retry-After")) > 3500);
-    }
-    assert.equal(calls, 1);
-    const broken = { ...store, async get() { throw new Error("private cache context"); } };
-    const result = await handleCheckoutConfig(configRequest, { ...wooEnv, CHECKOUT_POLICY: broken }, async () => { throw new Error("private source context"); });
-    assert.equal(result.status, 503);
-    assert.doesNotMatch(await result.text(), /private/);
-});
-
-test("checkout forwards a server-priced WooCommerce quote and stable retry fingerprint", async () => {
-    let saved: { key: string; hash: string } | undefined;
-    let calls = 0;
-    const send: typeof fetch = async (url, init) => {
-        calls++;
-        assert.equal(String(url), wooEnv.WOO_ORDER_ENDPOINT);
-        assert.equal(init?.redirect, "manual");
-        assert.equal(init?.method, "POST");
-        assert.equal(new Headers(init?.headers).get("X-Lavuon-Order-Secret"), wooEnv.WOO_ORDER_SECRET);
-        assert(init?.signal);
-        const body = JSON.parse(String(init?.body));
-        assert.equal(body.turnstileToken, undefined);
-        assert.equal(body.quotedUnitPrices, undefined);
-        assert.equal(body.quotedShippingFee, undefined);
-        assert.equal(body.customer.phone, "0912345678");
-        assert.equal(body.quotedSizeLabels, undefined);
-        assert.deepEqual(body.quote, { unitPrices: [119000], sizeLabels: ["200 g"], shippingFee: calls === 2 ? 30000 : null });
-        assert.equal(body.items[0].unitPrice, undefined);
-        assert.equal(body.items[0].variationId, 424);
-        assert.match(body.requestHash, /^[a-f0-9]{64}$/);
-        if (!saved) {
-            saved = { key: body.checkoutId, hash: body.requestHash };
-            return Response.json(wooReceipt, { status: 201 });
-        }
-        assert.equal(body.checkoutId, saved.key);
-        if (body.requestHash !== saved.hash) return Response.json({ code: "lavuon_order_changed" }, { status: 409 });
-        return Response.json(wooReceipt);
-    };
-    const first = await submitOrder({ ...input, items: [{ ...input.items[0], unitPrice: 1 }] }, wooEnv, send);
-    assert.equal(first.status, 201);
-    assert.equal(first.headers.get("Cache-Control"), "no-store");
-    assert.deepEqual(await first.json(), wooReceipt);
-    const retry = await submitOrder({ ...input, quotedShippingFee: 30000, turnstileToken: "fresh-token" }, wooEnv, send);
-    assert.equal(retry.status, 200);
-    assert.deepEqual(await retry.json(), wooReceipt);
-    const conflict = await submitOrder({ ...input, notes: "changed" }, wooEnv, send);
-    assert.equal(conflict.status, 409);
-    assert.equal((await conflict.json()).code, "order_changed");
-    assert.equal(calls, 3);
-});
-
-test("checkout requires a verified challenge for its hostname and action before contacting WooCommerce", async () => {
-    const post = (body: unknown) => new Request("https://coffee.example/api/orders", {
-        method: "POST", headers: { Origin: "https://coffee.example", "Content-Type": "application/json" }, body: JSON.stringify(body),
+test("require a live guard, distinguish a stock race from an uncertain reference, never retry", async () => {
+    const m = mockWoo();
+    const missing = await submit(async (url, init) => {
+        const response = await m.send(url, init);
+        response.headers.delete("X-Lavuon-Order-Guard");
+        return response;
     });
-    const noFetch: typeof fetch = async () => assert.fail("Must not contact Turnstile or WooCommerce");
-    assert.equal((await handleOrder(post({ ...input, turnstileToken: undefined }), wooEnv, noFetch)).status, 403);
-    assert.equal((await handleOrder(post(input), { ...wooEnv, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" }, noFetch)).status, 503);
-    for (const [body, status] of [
-        [{ success: false, "error-codes": ["timeout-or-duplicate"] }, 403],
-        [{ success: true, hostname: "other.example", action: "checkout_cod" }, 403],
-        [{ success: true, hostname: "coffee.example", action: "other_action" }, 403],
-        [{ success: false, "error-codes": ["internal-error"] }, 503],
+    assert.equal(missing.status, 503);
+    assert.equal((await missing.json()).code, "checkout_unavailable");
+    assert.equal(m.posts.length, 0);
+
+    for (const [code, status, expected] of [
+        ["lavuon_reference_unconfirmed", 409, "order_uncertain"],
+        ["lavuon_busy", 503, "order_uncertain"],
+        ["lavuon_stock_changed", 409, "product_changed"],
+        ["lavuon_stock_changed", 500, "order_uncertain"],
     ] as const) {
-        let calls = 0;
-        const result = await handleOrder(post(input), wooEnv, async (url, init) => {
-            calls++;
-            assert.equal(String(url), verificationUrl);
-            assert.equal((init?.body as URLSearchParams).get("response"), input.turnstileToken);
-            return Response.json(body);
+        let posts = 0;
+        const result = await submit(async (url, init) => {
+            if (init?.method !== "POST" || String(url) !== env.WOO_ORDER_ENDPOINT) return m.send(url, init);
+            posts++;
+            return Response.json({ code }, { status });
         });
-        assert.equal(result.status, status);
-        assert.equal(calls, 1);
+        assert.equal(posts, 1);
+        assert.equal(result.status, expected === "product_changed" ? 409 : 503);
+        assert.equal((await result.json()).code, expected);
     }
 });
 
-test("checkout config uses its own limiter and rejects over-limit reads before WordPress", async () => {
-    let orderCalls = 0;
-    const res = await worker.fetch(configRequest, {
-        ...wooEnv,
-        ORDER_RATE_LIMITER: { limit: async () => { orderCalls++; return { success: true }; } },
-        CHECKOUT_CONFIG_RATE_LIMITER: { limit: async () => ({ success: false }) },
-    });
-    assert.equal(res.status, 429);
-    assert.equal(res.headers.get("Retry-After"), "60");
-    assert.equal(orderCalls, 0);
-});
-
-test("checkout reports upstream unavailability without exposing the response body", async () => {
-    for (const send of [
-        async () => new Response("upsell challenge", { status: 200 }),
-        async () => Response.redirect("https://other.example/checkout", 302),
-        async () => Response.json({ orderNumber: "123", subtotal: 238000, shippingFee: 1000, total: 1 }, { status: 201 }),
-        async () => Response.json({ message: "privateupstreamdiagnostic" }, { status: 500 }),
-        async () => { throw new DOMException("timeout", "TimeoutError"); },
-    ]) {
-        const result = await submitOrder(input, wooEnv, send);
-        assert.equal(result.status, 503);
-        const body = await result.json();
-        assert.equal(body.code, "order_uncertain");
-        assert.doesNotMatch(JSON.stringify(body), /upsell challenge|privateupstreamdiagnostic|không bị tạo trùng|Chưa lưu/);
-    }
-});
-
-test("checkout rejects misconfigured endpoints before calling out and maps catalog changes", async () => {
-    const noFetch: typeof fetch = async () => { throw new Error("unexpected call"); };
-    for (const endpoint of [undefined, "http://woocommerce.example/wp-json/lavuon/v1/cod-orders", "https://woocommerce.example/"]) {
-        assert.equal((await submitOrder(input, { ...wooEnv, WOO_ORDER_ENDPOINT: endpoint }, noFetch)).status, 503);
-    }
-    const changed: typeof fetch = async () => Response.json({ code: "lavuon_product_changed" }, { status: 409 });
-    const unavailable = await submitOrder(input, wooEnv, changed);
-    assert.equal(unavailable.status, 409);
-    assert.equal((await unavailable.json()).code, "product_changed");
-    const shippingChanged = await submitOrder(input, wooEnv, async () => Response.json({ code: "lavuon_shipping_changed" }, { status: 409 }));
-    assert.equal(shippingChanged.status, 409);
-    assert.equal((await shippingChanged.json()).code, "shipping_changed");
-    const checkoutConfig = { enabled: true, freeShippingThreshold: 500000, shippingFee: 25000 };
-    const requote = await submitOrder(input, wooEnv, async () => Response.json({
-        code: "lavuon_shipping_changed", data: { checkoutConfig: { ...checkoutConfig, ignored: "private" } },
-    }, { status: 409 }));
-    assert.deepEqual((await requote.json()).checkoutConfig, { ...checkoutConfig, turnstileSiteKey: "mock-site-key" });
-    const paused = await submitOrder(input, wooEnv, async () => Response.json({ code: "lavuon_checkout_paused" }, { status: 503 }));
-    assert.equal(paused.status, 503);
-    assert.equal((await paused.json()).code, "checkout_paused");
-});
-
-test("missing or stale browser quotes only permit an existing receipt lookup, with line-specific corrections", async () => {
-    const items = [...input.items, { ...robusta200g, variationId: 425, quantity: 1 }];
-    const quotes = [undefined, [119000], [119000, 199000], [119000, 239000], [219000, 119000]];
-    for (const quotedUnitPrices of quotes) {
-        let posted;
-        const result = await submitOrder({ ...input, items, quotedUnitPrices, quotedSizeLabels: ["200 g", "500 g"] }, wooEnv, async (_, init) => {
-            posted = JSON.parse(String(init?.body)).quote;
-            return Response.json({ code: "lavuon_product_changed" }, { status: 409 });
+test("preflight failure is safe, dispatch errors remain uncertain with no retry or upstream data",async()=>{
+    const m=mockWoo();
+    const fail:typeof fetch=async (url,init)=>init?.method==="GET"?Response.redirect("https://invalid.example"):m.send(url,init);
+    assert.equal((await (await submit(fail)).json()).code,"checkout_unavailable");
+    assert.equal(m.posts.length,0);
+    for(const cause of ["before","lost","malformed","amount","line","paid","status","error","redirect"]){
+        const mock=mockWoo();
+        let attempts=0;
+        const res=await submit(async(url,init)=>{
+            if(String(url)!==env.WOO_ORDER_ENDPOINT)return mock.send(url,init);
+            attempts++;
+            if(cause==="before")throw new TypeError("connection reset");
+            const upstream=await mock.send(url,init);
+            if(cause==="lost") throw new DOMException("timeout","TimeoutError");
+            if(cause==="malformed")return new Response("private",{status:201});
+            if(cause==="error")return new Response("private",{status:500});
+            if(cause==="redirect")return Response.redirect("https://invalid.example");
+            const data=await upstream.json();
+            if(cause==="amount")data.total="100";
+            if(cause==="line")data.line_items[0].variation_id=99;
+            if(cause==="paid")data.date_paid="today";
+            if(cause==="status")data.status="completed";
+            return Response.json(data,{status:201});
         });
-        assert.equal(posted, null);
-        assert.equal(result.status, 409);
-        const body = await result.json();
-        assert.equal(body.code, "price_changed");
-        assert.deepEqual(body.quotedUnitPrices, [119000, 219000]);
-        assert.equal(body.index, quotedUnitPrices?.[0] === 119000 ? 1 : 0);
-        assert.equal(body.unitPrice, body.quotedUnitPrices[body.index]);
-    }
-    const changed = await submitOrder(input, wooEnv, async () => Response.json({
-        code: "lavuon_price_changed", data: { index: 0, unitPrice: 125000, internal: "private" },
-    }, { status: 409 }));
-    const body = await changed.json();
-    assert.equal(body.code, "price_changed");
-    assert.equal(body.unitPrice, 125000);
-    assert.equal(body.index, 0);
-    assert.equal(body.quotedUnitPrices, undefined);
-    assert.doesNotMatch(JSON.stringify(body), /private/);
-});
-
-test("a repurposed variation cannot be ordered at the same price with the wrong weight", async () => {
-    for (const quotedSizeLabels of [undefined, ["500 g"]]) {
-        const result = await submitOrder({ ...input, quotedSizeLabels }, wooEnv, async (_, init) => {
-            assert.equal(JSON.parse(String(init?.body)).quote, null);
-            return Response.json({ code: "lavuon_product_changed" }, { status: 409 });
-        });
-        assert.equal(result.status, 409);
-        assert.equal((await result.json()).code, "product_changed");
+        assert.equal(res.status,503);
+        assert.equal(attempts,1);
+        assert.equal(mock.posts.length,cause==="before"?0:1);
+        const result=await res.json();
+        assert.equal(result.code,"order_uncertain");
+        assert.doesNotMatch(JSON.stringify(result),/private|billing|phone|secret/);
     }
 });
 
-test("a lost response after commit recovers the original receipt with legacy hash, normalized phone and fresh verification", async () => {
-    let commits = 0;
-    const legacy = { checkoutId: input.checkoutId, customer: { ...input.customer, phone: "0912345678" }, items: input.items, notes: input.notes, website: "" };
-    const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(legacy)))).toString("hex");
-    const send: typeof fetch = async (_, init) => {
-        const posted = JSON.parse(String(init?.body));
-        if (posted.requestHash !== hash) return Response.json({ code: "lavuon_order_changed" }, { status: 409 });
-        if (!commits) {
-            commits++;
-            throw new Error("response lost");
-        }
-        assert.equal(posted.quote, null);
-        return Response.json(wooReceipt);
-    };
-    assert.equal((await (await submitOrder(input, wooEnv, send)).json()).code, "order_uncertain");
-    for (const quotedUnitPrices of [undefined, [90000]]) {
-        const retry = await submitOrder({
-            ...input, turnstileToken: "fresh", quotedUnitPrices, quotedShippingFee: 0,
-            customer: { ...input.customer, phone: "0912.345-678" },
-        }, wooEnv, send);
-        assert.equal(retry.status, 200);
-        assert.deepEqual(await retry.json(), wooReceipt);
+test("pinned endpoint, local isolation and public config allowlist",async()=>{
+    for(const endpoint of [env.WOO_ORDER_ENDPOINT+"?key=secret",env.WOO_ORDER_ENDPOINT+"/", "http://lavuon.cu.ma/wp-json/wc/v3/orders","https://other.example/wp-json/wc/v3/orders"]){
+        assert.equal(wooCommerceOrderConfig({...env,WOO_ORDER_ENDPOINT:endpoint},"lavuon.cafe"),undefined);
     }
-    assert.equal(commits, 1);
-});
-
-test("creation requires an exact quote even when receipt arithmetic is correct, including free and unknown shipping", async () => {
-    for (const quotedShippingFee of [null, 0, 25000]) {
-        const subtotal = 238000;
-        const request = { ...input, quotedShippingFee };
-        const receipt = (amount: number, fee: number | null) => async () => Response.json({
-            orderNumber: "123", subtotal: amount, shippingFee: fee, total: fee === null ? null : amount + fee,
-        }, { status: 201 });
-        assert.equal((await submitOrder(request, wooEnv, receipt(subtotal, quotedShippingFee))).status, 201);
-        for (const send of [receipt(1, quotedShippingFee), receipt(subtotal + 100, quotedShippingFee), receipt(subtotal, quotedShippingFee === null ? 0 : null)]) {
-            const result = await submitOrder(request, wooEnv, send);
-            assert.equal(result.status, 503);
-            assert.equal((await result.json()).code, "order_uncertain");
-        }
-        const missing = await submitOrder({ ...request, quotedUnitPrices: undefined }, wooEnv, receipt(subtotal, quotedShippingFee));
-        assert.equal(missing.status, 503);
-    }
-});
-
-test("order validation returns only a known field name before verification", async () => {
-    const result = await submitOrder({ ...input, customer: { ...input.customer, phone: "wrong" } }, wooEnv, async () => assert.fail("Unexpected order request"));
-    assert.equal(result.status, 400);
-    const body = await result.json();
-    assert.equal(body.code, "invalid_order");
-    assert.equal(body.field, "phone");
-    assert.doesNotMatch(JSON.stringify(body), /wrong/);
-});
-
-test("receipt alerts correlate retries using opaque references and never log checkout data", async t => {
-    const log = t.mock.method(console, "error", () => {});
-    const env = { ...wooEnv, ORDER_RATE_LIMITER: { async limit() { return { success: true }; } } };
-    t.mock.method(globalThis, "fetch", async (url: string | URL | Request) => String(url) === verificationUrl
-        ? Response.json({ success: true, hostname: "coffee.example", action: "checkout_cod" })
-        : Response.json({ ...wooReceipt, subtotal: 1 }, { status: 201 }));
-    const refs = new Set<string>();
-    for (let i = 0; i < 2; i++) {
-        const result = await worker.fetch(new Request("https://coffee.example/api/orders", {
-            method: "POST",
-            headers: { Origin: "https://coffee.example", "Content-Type": "application/json" },
-            body: JSON.stringify(input),
-        }), env);
-        assert.equal(result.status, 503);
-        const entry = log.mock.calls[i].arguments[0];
-        assert.equal(entry.requestId, result.headers.get("X-Request-ID"));
-        assert.match(entry.orderRef, /^[a-f0-9]{24}$/);
-        refs.add(entry.orderRef);
-        assert.equal(entry.outcome, "receipt_mismatch");
-        assert.equal(entry.stage, "receipt");
-        assert.equal(entry.orderAttempts, 1);
-        for (const value of [input.checkoutId, input.customer.name, input.customer.address, "0912345678", input.turnstileToken, env.WOO_ORDER_SECRET!, env.TURNSTILE_SECRET_KEY!]) {
-            assert(!JSON.stringify(entry).includes(value));
-        }
-    }
-    assert.equal(refs.size, 1);
+    assert.equal(wooCommerceOrderConfig(env,"localhost"),undefined);
+    assert.equal(wooCommerceOrderConfig(env,"untrusted.example"),undefined);
+    assert.equal(wooCommerceOrderConfig({...env,WOO_CONSUMER_SECRET:""},"lavuon.cafe"),undefined);
+    const m=mockWoo();
+    assert.deepEqual(await (await handleCheckoutConfig(configRequest,env,m.send)).json(),{enabled:true,freeShippingThreshold:500000,shippingFee:null,turnstileSiteKey:"fixture"});
+    m.gateway.enabled=false;
+    assert.equal((await (await handleCheckoutConfig(configRequest,env,m.send)).json()).enabled,false);
+    assert.equal(m.posts.length,0);
 });

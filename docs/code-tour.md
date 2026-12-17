@@ -18,14 +18,14 @@ flowchart LR
     B <--> L["localStorage · giỏ"]
     B -->|"GET cấu hình, POST đơn"| W["Cloudflare Worker"]
     D -->|"catalog khi đóng gói Worker"| W
-    W <--> K["KV · chính sách, địa chỉ"]
-    W --> P["Plugin COD trong WordPress"]
+    W <--> K["KV · địa chỉ"]
+    W --> P["WooCommerce REST v3"]
     P --> U["Đơn WooCommerce"]
 ```
 
 - **Khi build**, Node đọc CMS hoặc bản chụp dữ liệu (snapshot), sinh các module TypeScript và media. Next.js App Router dùng chúng để xuất HTML, CSS và JavaScript tĩnh. [next.config.ts](../next.config.ts) bật `output: "export"` ở production.
 - **Khi xem trang**, trình duyệt nhận nội dung tĩnh. React gắn tương tác cho các Client Component như bộ chọn khối lượng. Mở một trang sản phẩm đã xuất không cần hỏi WooCommerce giá mới mỗi lần.
-- **Khi đặt hàng**, trình duyệt gọi API của Worker. Worker dùng catalog lúc đóng gói để lập báo giá. Plugin PHP đối chiếu dữ liệu WooCommerce hiện tại trước khi lưu. Vì vậy khách có thể thấy trang sản phẩm bình thường trong lúc API nhận đơn chưa sẵn sàng.
+- **Khi đặt hàng**, Worker ánh xạ dòng hàng sang ID trong catalog tĩnh, đọc lại chính sách, giá và kho trên Woo rồi gửi một POST. Khách vẫn xem được trang sản phẩm nếu API tạm gián đoạn.
 
 ### Chạy trên máy bằng PowerShell
 
@@ -132,13 +132,12 @@ Trong PowerShell, chạy cả khối dưới đây. [test-commerce.cjs](../scrip
 pnpm test:commerce
 @'
 const c = require("./.next/commerce-tests/src/lib/commerce.js");
-const { priceOrder } = require("./.next/commerce-tests/src/lib/orders.js");
 const bag = { slug: "trung-toan-coffee-robusta", variationId: 425, quantity: 2 };
 const cart = c.readCart(JSON.stringify([bag, { ...bag, quantity: 1 }]));
 const href = c.getCheckoutHref([bag]);
 const requested = new URL(href, "http://localhost").searchParams.getAll("item");
 const items = c.getCheckoutItems(cart, requested);
-console.log({ cart, href, items, subtotal: priceOrder(items).subtotal });
+console.log({ cart, href, items, subtotal: c.getCartLines(items).reduce((sum, line) => sum + line.lineTotal, 0) });
 '@ | node
 ```
 
@@ -155,19 +154,19 @@ Trên trình duyệt, sau khi thêm hàng, đọc giỏ qua Console bằng `JSON
 | Bước | Hàm cần đọc | Việc diễn ra |
 | --- | --- | --- |
 | 1. Lấy chính sách | [loadCheckoutConfig và getShipping](../src/lib/checkout-config.ts) → `handleCheckoutConfig` | `GET /api/checkout-config` trả trạng thái mở bán, phí, ngưỡng miễn phí và site key Turnstile. Phí `0` là miễn phí, `null` là chờ xác nhận. |
-| 2. Gửi form | `useOrder.submit` → [runCheckoutTurnstile](../src/lib/checkout-turnstile.ts) → [startAttempt](../src/lib/checkout-attempt.ts) | Khóa giữa các tab, xác minh, kiểm tra lại giỏ và lưu mã trước khi POST. Gửi `checkoutId`, `quotedShippingFee`, `quotedUnitPrices`, `quotedSizeLabels` và token cùng dữ liệu qua `POST /api/orders`. |
+| 2. Gửi form | `useOrder.submit` → [runCheckoutTurnstile](../src/lib/checkout-turnstile.ts) | Dùng Web Locks giữa các tab, kiểm tra lại giỏ, lưu mã đối soát rồi gửi `POST /api/orders`. |
 | 3. Kiểm tra | [protectCheckout](../worker/checkout-protection.ts) → `handleOrder` → [orderSchema](../src/lib/orders.ts) | Worker kiểm tra nguồn, kiểu và kích thước body, dữ liệu Zod và kết quả xác minh Turnstile. |
-| 4. Tính giá | [submitWooCommerceOrder](../worker/woocommerce-order.ts) → [priceOrder](../src/lib/orders.ts) | Worker lập báo giá bằng catalog và gửi kèm hash nội dung sang WordPress. Nếu không lập được giá, plugin vẫn có cơ hội trả lại biên nhận cũ. |
-| 5. Ghi đơn | [Plugin PHP](../wordpress/lavuon-cod-orders/lavuon-cod-orders.php) → `create_order` → `prepare_order` | Tìm yêu cầu cũ, đối chiếu biến thể, giá, tồn kho, phí và lưu đơn COD trong giao dịch. Action Scheduler gọi `finalize_orders` để chuyển đơn phù hợp từ `pending` sang `on-hold`. |
-| 6. Trả kết quả | `setReceipt` → `onOrdered` → `cart.removeOrdered` | Chỉ trừ số lượng đã đặt khi nhận thành công. Với ví dụ trên, nếu giỏ giữ nguyên trong lúc gửi thì còn 1 gói. |
+| 4. Kiểm tra giá và kho | [submitWooCommerceOrder](../worker/woocommerce-order.ts) → [resolveLines](../src/lib/orders.ts) | Đối chiếu chính sách, ID, quy cách, giá và tồn với Woo REST v3. |
+| 5. Ghi đơn | `POST /wp-json/wc/v3/orders` | COD, `on-hold`, `set_paid=false`. Woo tính tiền, Worker kiểm tra phản hồi 201. |
+| 6. Trả kết quả | `setOutcome` → `onOrdered` → `cart.removeOrdered` | Chỉ trừ số lượng đã đặt khi nhận thành công. Với ví dụ trên, nếu giỏ giữ nguyên trong lúc gửi thì còn 1 gói. |
 
 ### Ba tình huống đáng đọc kỹ
 
 - **Vì sao sửa giỏ mà vẫn còn địa chỉ?** Trong `CheckoutPage`, `OrderForm` vẫn nằm trong cây React với `hidden={noItems}` khi giỏ tạm rỗng sau khi đã tải. Thay đổi lựa chọn đặt lại lỗi và biên nhận. Rời trang hoặc tải lại có thể mất bản nháp. Xem thêm [ShippingAddressFields](../src/components/commerce/ShippingAddressFields.tsx).
-- **Phí đổi trong lúc nhập** — tìm `shipping_changed`. Plugin trả 409, Worker chuyển cấu hình mới về, form cập nhật phí để khách kiểm tra và gửi lại. Giá sản phẩm đổi cũng có thể trả 409, nhưng thông báo và cách xử lý khác.
-- **Mất kết nối sau khi đã ghi đơn** — trong 24 giờ, cùng nội dung chuẩn hóa dùng lại `checkoutId` qua IndexedDB kể cả sau reload. Báo giá tách khỏi `requestHash`. Plugin trả 200 với biên nhận gốc, 201 khi tạo mới và 409 nếu dùng lại ID cho nội dung khác. Nếu chưa rõ kết quả, đổi nội dung hoặc hết hạn sẽ yêu cầu đối soát. Đọc ca `late-original` trong [kiểm thử Chrome](../system-review/tools/checkout.mjs) để thấy vì sao 409 khi thử lại vẫn phải giữ mã cũ.
+- **Phí đổi trong lúc nhập** — Worker trả 409 `shipping_changed` để khách xem phí mới. Nếu giá sản phẩm đổi, cần đồng ý giá mới trước khi gửi lại.
+- **Mất kết nối sau khi gửi** — giữ mã đối soát và giỏ, khóa gửi lại. Kiểm tra với cửa hàng theo [hướng dẫn đối soát](woo-recovery.md). [Hook WordPress](../wordpress/lavuon-order-guard.php) chỉ cho một POST đi tiếp với mỗi mã và kiểm tra kho trước khi lưu đơn. Hai mã khác nhau vẫn có thể tạo hai đơn.
 
-**Bài tự kiểm** — tìm `requestHash` trong Worker rồi tìm `request_hash` trong PHP. Xem tại sao nhánh trả biên nhận cũ chạy trước khi kiểm tra chính sách bán hàng mới. Đọc [tests/commerce.test.ts](../tests/commerce.test.ts) để xem các tình huống API được mô phỏng.
+**Bài tự kiểm** — xem [tests/commerce.test.ts](../tests/commerce.test.ts) để phân biệt lỗi trước khi gửi và phản hồi bị mất sau khi Woo đã có thể lưu đơn.
 
 ## 6. Đọc các chức năng còn lại theo hành vi
 
@@ -186,7 +185,7 @@ Từ `/cung-cap/`, [WholesaleCatalogue](../src/app/cung-cap/WholesaleCatalogue.t
 
 [createMetadata](../src/lib/metadata.ts) ghép dữ liệu Yoast với giá trị dự phòng và hiện đặt `index: false, follow: false`. [robots.ts](../src/app/robots.ts) vẫn cho bot đọc trang để thấy chỉ thị này. [sitemap.ts](../src/app/sitemap.ts) lập danh sách URL. [finalize-static-export](../scripts/finalize-static-export.mjs) xử lý sitemap và dọn route blog khi tắt.
 
-[wrangler.jsonc](../wrangler.jsonc) chỉ ra tuyến nào qua Worker trước và thư mục tĩnh `out/`. Đọc `fetch` trong [Worker](../worker/index.ts) cho request và `scheduled` cho tác vụ định kỳ. Hai KV lưu [chính sách checkout](../worker/checkout-policy.ts) và [danh mục địa chỉ](../worker/address-catalog.ts). Luồng ghi đơn hiện đi vào WooCommerce, dù trong repo còn file `migrations/0001_orders.sql`.
+Đọc `fetch` trong [Worker](../worker/index.ts) cho API và tài nguyên tĩnh `out/`, `scheduled` cho tác vụ định kỳ cập nhật [danh mục địa chỉ](../worker/address-catalog.ts) trong KV. Chính sách hiển thị dùng Cache API trong 60 giây. WooCommerce lưu đơn.
 
 ## 7. Chọn kiểm thử theo vùng code vừa đọc
 

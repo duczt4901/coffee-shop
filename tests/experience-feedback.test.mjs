@@ -50,11 +50,6 @@ const baseImports = {
     "@/lib/commerce": commerce,
     "@/lib/native-motion": { observeScroll: () => () => {} },
     "@/lib/checkout-config": { ...checkoutConfig, loadCheckoutConfig: async () => testPolicy },
-    "@/lib/checkout-attempt": {
-        withCheckoutLock: operation => operation(),
-        startAttempt: async (_data, quote) => ({ id: "checkout-key-0", quotes: [quote], completed() {}, replayed() {}, rejected() { return true; } }),
-        uncertainMessage: "Chưa xác nhận được kết quả đặt hàng.",
-    },
     "@/lib/checkout-turnstile": { runCheckoutTurnstile: async () => "mock-token" },
     "@/components/ui/SkeletonImage": { SkeletonImage: () => null },
     "@/components/ui/EditorialReveal": { EditorialReveal: ({ children }) => children, RevealLine: () => null },
@@ -73,7 +68,6 @@ function cartStore(items = [], failWrite = false, catalogCommerce = commerce) {
     const cartModule = load("src/components/commerce/useCart.ts", {
         react: { useMemo: fn => fn(), useSyncExternalStore: (_subscribe, snapshot) => snapshot() },
         "@/lib/commerce": catalogCommerce,
-        "@/lib/checkout-attempt": { repairCart: async () => {} },
     }, {
         localStorage: { getItem: () => raw, setItem: (_key, value) => { if (failWrite) throw new Error("Storage unavailable"); raw = value; } },
     });
@@ -102,6 +96,7 @@ function mount(file, exportName, imports, globals = {}) {
             return cells[slot] ??= { current: initial };
         },
         useEffect: effect,
+        useEffectEvent: callback => callback,
         useLayoutEffect: effect,
     };
     const Component = load(file, { ...baseImports, ...imports, react: hooks }, { AbortController, ...globals })[exportName];
@@ -245,10 +240,11 @@ test("selected checkout is limited to cart items and removes the ordered quantit
     assert.equal(JSON.stringify(store.useCart().items), JSON.stringify([{ ...primary, quantity: 2 }, { ...third, quantity: 1 }]));
 });
 
-test("checkout submits only the selected products and reuses the order key on retry", async () => {
+test("checkout blocks ambiguous retries until reconciliation and removes only confirmed lines", async () => {
     const items = [{ ...primary, quantity: 3 }];
     const requests = [];
     const confirmed = [];
+    const storage = new Map();
     let allowFirstResponse;
     let challenges = 0;
     const view = mount("src/components/commerce/OrderForm.tsx", "useOrder", {
@@ -257,6 +253,8 @@ test("checkout submits only the selected products and reuses the order key on re
         AbortController,
         AbortSignal,
         DOMException,
+        navigator: { locks: { request: (_name, _options, fn) => fn(true) } },
+        localStorage: { getItem: key => storage.get(key), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) },
         crypto: { randomUUID: () => `checkout-key-${requests.length}` },
         FormData: class { get(key) { return { name: "  Người mua  ", phone: "+84 900 000 000", city: "Thành phố Hà Nội", ward: "Phường Ba Đình" }[key] ?? ""; } },
         fetch: async (_path, options) => {
@@ -265,7 +263,7 @@ test("checkout submits only the selected products and reuses the order key on re
                 await new Promise(resolve => { allowFirstResponse = resolve; });
                 return Response.json({ error: "Thử lại" }, { status: 503 });
             }
-            return Response.json({ orderNumber: "CF-TEST", subtotal: product.priceVnd * 3, shippingFee: null, total: null });
+            return Response.json({ orderNumber: "CF-TEST", subtotal: product.priceVnd * 3, shippingFee: null, total: null }, { status:201 });
         },
     });
     const event = { currentTarget: {}, preventDefault() {} };
@@ -281,15 +279,18 @@ test("checkout submits only the selected products and reuses the order key on re
     assert.equal(requests.length, 1);
     allowFirstResponse();
     await firstSubmit;
-    assert.match(render().error, /Chưa xác nhận/);
+    assert.equal(render().unresolved, requests[0].reference);
+    await render().submit(event);
+    assert.equal(requests.length, 1);
+    await render().acknowledge();
     assert.equal(confirmed.length, 0);
     await render().submit(event);
     assert.deepEqual(requests[0].items, items);
     assert.equal(requests[0].customer.name, "Người mua");
     assert.equal(requests[0].customer.phone, "0900000000");
-    assert.deepEqual(requests[0].quotedUnitPrices, [product.priceVnd]);
-    assert.equal(requests[0].quotedShippingFee, null);
-    assert.equal(requests[0].checkoutId, requests[1].checkoutId);
+    assert.deepEqual(requests[0].displayed, [{price:product.priceVnd, size:product.sizeLabel}]);
+    assert.equal(requests[0].shippingFee, null);
+    assert.notEqual(requests[0].reference, requests[1].reference);
     assert.equal(challenges, 2);
     assert.notEqual(requests[0].turnstileToken, requests[1].turnstileToken);
     assert.deepEqual(JSON.parse(JSON.stringify(confirmed)), [items]);
@@ -399,15 +400,15 @@ test("cart drawer keeps first-open state during hydration and stays modal until 
     assert.equal(closes, 1); assert.equal(drawer.dataset.closing, undefined);
 });
 
-test("cart drawer loads the WooCommerce policy when opened and shows a shipping shortfall", async () => {
-    const freeQuantity = Math.ceil(testPolicy.freeShippingThreshold / product.priceVnd);
+test("cart drawer shows shipping shortfall without loading the checkout API", async () => {
+    const freeQuantity = Math.ceil(checkoutConfig.freeShippingThreshold / product.priceVnd);
     const store = cartStore([{ ...primary, quantity: 1 }]);
     const view = mount("src/components/commerce/CartDrawer.tsx", "CartDrawer", {
         "next/navigation": { usePathname: () => "/" },
         "./useCart": store,
         "./CartItems": { CartItems: () => null },
     });
-    view.render().props.onToggle({ newState: "open" });
+    assert.equal(view.render().props.onToggle, undefined);
     view.render();
     view.flush();
     await new Promise(resolve => setImmediate(resolve));

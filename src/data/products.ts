@@ -5,6 +5,7 @@ export type { Product } from "../schemas/product";
 
 export const products: Product[] = [
     {
+        "wooId": 17,
         "slug": "trung-toan-coffee-robusta",
         "name": "Là Vườn Coffee Robusta",
         "category": "Robusta",
@@ -41,6 +42,7 @@ export const products: Product[] = [
         "available": true
     },
     {
+        "wooId": 19,
         "slug": "trung-toan-coffee-arabica",
         "name": "Là Vườn Coffee Arabica",
         "category": "Arabica",
@@ -77,6 +79,7 @@ export const products: Product[] = [
         "available": true
     },
     {
+        "wooId": 21,
         "slug": "trung-toan-coffee-robusta-500g",
         "name": "Là Vườn Coffee Robusta Large Pack",
         "category": "Robusta",
@@ -114,6 +117,7 @@ export const products: Product[] = [
         "badge": "BEST SELLER"
     },
     {
+        "wooId": 23,
         "slug": "trung-toan-coffee-robusta-1000g",
         "name": "Là Vườn Coffee Robusta Grand Pack",
         "category": "Robusta",

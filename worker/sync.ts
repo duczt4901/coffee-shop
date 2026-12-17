@@ -12,7 +12,7 @@ export class SyncDeferred extends Error {
     }
 }
 
-export async function syncFetch(source: "address" | "policy", store: SyncStore | undefined, send: typeof fetch): Promise<typeof fetch> {
+export async function syncFetch(source: "address", store: SyncStore | undefined, send: typeof fetch): Promise<typeof fetch> {
     if (store) {
         let until = 0;
         try {

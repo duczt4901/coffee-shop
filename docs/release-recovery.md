@@ -12,6 +12,6 @@ Khi thay đổi nội dung, làm theo [hướng dẫn đồng bộ WordPress](wo
 ## Diễn tập phục hồi ở môi trường tách biệt
 
 - Ghi thời điểm sự cố, người phụ trách và lần sao lưu gần nhất đã kiểm tra. Giữ lại bản phát hành, snapshot, phiên bản Worker, plugin và cấu trúc bảng tương ứng. Ngăn môi trường thử gửi email thật, nhận thanh toán hoặc gọi dịch vụ sản xuất.
-- Khôi phục cơ sở dữ liệu và media vào bản thử riêng. So mã đơn, trạng thái, tiền hàng, phí, tồn, cờ chờ xử lý và khóa chống trùng với biên nhận. Khoanh vùng các đơn từ sau thời điểm sao lưu. Đối soát đơn chưa rõ kết quả trước khi xử lý lại. Thực hiện [kiểm tra COD](cod-checkout.md) với hộp thư thử.
+- Khôi phục cơ sở dữ liệu và media vào bản thử riêng. So mã đơn, trạng thái, tiền hàng, phí, tồn, mã đối soát và giao dịch cũ còn mở với biên nhận. Khoanh vùng các đơn từ sau thời điểm sao lưu. Đối soát đơn chưa rõ kết quả trước khi xử lý lại. Thực hiện [kiểm tra COD](cod-checkout.md) với hộp thư thử.
 - Thử tab còn mở bằng bản cũ và tab mới sau rollback. Phát lại cùng giao dịch phải nhận cùng biên nhận, không trừ kho hoặc gửi thông báo thêm. Khi chưa bảo đảm tương thích, tạm dừng nhận đơn mới và giữ khả năng đối soát đơn cũ.
 - Ghi thời gian đến khi dịch vụ dùng lại được, khoảng thời gian dữ liệu có thể thiếu, các chênh lệch và người xử lý. Chỉ khôi phục mã giao diện từ bản đã kiểm tra. Việc ghi đè dữ liệu WooCommerce đang vận hành cần kế hoạch riêng cho đơn mới phát sinh.

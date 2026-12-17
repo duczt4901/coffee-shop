@@ -124,6 +124,7 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
             if (src !== image && !gallery.some(photo => photo.src === src)) gallery.push({ src, alt: wordPressText(photo.alt ?? "") });
         }
         const product = productSchema.parse({
+            wooId: item.id,
             slug: item.slug,
             name: wordPressText(item.name),
             category: wordPressText(item.categories[0].name),

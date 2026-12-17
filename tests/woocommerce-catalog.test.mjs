@@ -63,12 +63,11 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     assert.match(description, /^<p>Câu chuyện sản phẩm\.<\/p><figure><img src="\/images\/products\/wp-17-[a-f0-9]+\.webp" alt="Ảnh chi tiết" width="\d+" height="\d+" loading="lazy" \/><figcaption>Nhãn cà phê<\/figcaption><\/figure>$/);
     assert.ok(description.includes(result[0].gallery[0].src));
     const commerce = typeScriptModuleURL(new URL("../src/lib/commerce.ts", import.meta.url), { "../data/products": products });
-    const { priceOrder } = await importTypeScript(new URL("../src/lib/orders.ts", import.meta.url), { zod: import.meta.resolve("zod"), "../data/products": products, "./commerce": commerce });
-    assert.equal(priceOrder([{ slug: fixture.slug, quantity: 2 }]).subtotal, 246000);
-    assert.throws(() => priceOrder([{ slug: unavailable.slug, quantity: 1 }]), /hết hàng/);
-    assert.throws(() => priceOrder([{ slug: expensive.slug, quantity: 2 }]), /giới hạn/);
-    assert.throws(() => priceOrder([{ slug: expensive.slug, quantity: 1 }, { slug: fixture.slug, quantity: 1 }]), /giới hạn/);
+    const { resolveLines } = await importTypeScript(new URL("../src/lib/orders.ts", import.meta.url), { zod: import.meta.resolve("zod"), "../data/products": products, "./commerce": commerce });
+    assert.equal(resolveLines([{ slug: fixture.slug, quantity: 2 }])[0].product_id, fixture.id);
+    assert.throws(() => resolveLines([{ slug: unavailable.slug, quantity: 1 }]), /hết hàng/);
     const { readCart, getCartLines } = await import(commerce);
+    assert.equal(getCartLines([{slug:fixture.slug,quantity:2}])[0].lineTotal,246000);
     assert.deepEqual(readCart(JSON.stringify([{ slug: unavailable.slug, quantity: 1 }])), []);
     assert.deepEqual(getCartLines([{ slug: unavailable.slug, quantity: 1 }]), []);
 });
@@ -117,7 +116,7 @@ test("four product pages keep their own weights and price each variation through
     const products = typeScriptModuleURL(new URL("src/data/products.ts", root));
     const commerce = typeScriptModuleURL(new URL("../src/lib/commerce.ts", import.meta.url), { "../data/products": products });
     const { getCartLines, getCheckoutHref, getCheckoutItems, readCart } = await import(commerce);
-    const { orderSchema, priceOrder } = await importTypeScript(new URL("../src/lib/orders.ts", import.meta.url), { zod: import.meta.resolve("zod"), "../data/products": products, "./commerce": commerce });
+    const { orderSchema, resolveLines } = await importTypeScript(new URL("../src/lib/orders.ts", import.meta.url), { zod: import.meta.resolve("zod"), "../data/products": products, "./commerce": commerce });
     const first = { slug: variable.slug, variationId: 101, quantity: 1 };
     const second = { slug: variable.slug, variationId: 102, quantity: 2 };
     const legacy = { slug: parents[1].slug, quantity: 1 };
@@ -129,10 +128,10 @@ test("four product pages keep their own weights and price each variation through
     const requested = new URL(getCheckoutHref([second]), "https://example.test").searchParams.getAll("item");
     assert.deepEqual(getCheckoutItems(cart, requested), [second]);
     const ordered = orderSchema.shape.items.parse([first, second]);
-    assert.deepEqual(priceOrder(ordered).lines.map(({ variationId, unitPrice }) => [variationId, unitPrice]), [[101, 123000], [102, 235000]]);
-    assert.throws(() => priceOrder([first, first]), /hết hàng/);
-    assert.throws(() => priceOrder([invalid]), /hết hàng/);
-    assert.throws(() => priceOrder([outOfStock]), /hết hàng/);
+    assert.deepEqual(resolveLines(ordered).map(({ variation_id, product_id }) => [variation_id, product_id]), [[101, variable.id], [102, variable.id]]);
+    assert.throws(() => resolveLines([first, first]), /hết hàng/);
+    assert.throws(() => resolveLines([invalid]), /hết hàng/);
+    assert.throws(() => resolveLines([outOfStock]), /hết hàng/);
 });
 
 test("CMS, validation and media failures preserve the complete previous snapshot", async t => {

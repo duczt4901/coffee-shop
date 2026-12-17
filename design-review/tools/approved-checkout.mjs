@@ -46,8 +46,8 @@ async function measure(width,height) {
         if (target.pathname === '/api/orders' && request.method() === 'POST') {
             const payload = request.postDataJSON();
             requests.push(payload);
-            if (requests.length === 1) return route.fulfill({ status:409, json:{ code:'shipping_changed', error:'Phí giao hàng đã thay đổi trong dữ liệu kiểm thử.', checkoutConfig:{ ...config,shippingFee:25000 } } });
-            return route.fulfill({ status:200, json:{ orderNumber:'FIXTURE-001', subtotal:119000, shippingFee:25000, total:144000 } });
+            if (requests.length === 1) return route.fulfill({ status:409, json:{ code:'shipping_changed', error:'Phí giao hàng đã thay đổi trong dữ liệu kiểm thử.', policy:{ ...config,shippingFee:25000 } } });
+            return route.fulfill({ status:201, json:{ orderNumber:'FIXTURE-001', subtotal:119000, shippingFee:25000, total:144000 } });
         }
         if (target.pathname.startsWith('/api/') || request.method() !== 'GET') return route.abort();
         return route.continue();
@@ -148,19 +148,19 @@ async function measure(width,height) {
         assert.deepEqual(await draft(),fake);
         assert((await form.locator('dd').allTextContents()).includes('25.000 ₫'));
         assert.equal(requests.length,1);
-        assert.equal(requests[0].quotedShippingFee,20000);
+        assert.equal(requests[0].shippingFee,20000);
         assert.deepEqual(requests[0].items,[robusta]);
         await picture('shipping-changed');
         await order().click();
         await page.getByText('Đơn hàng FIXTURE-001').waitFor();
         assert.equal(requests.length,2);
-        assert.equal(requests[1].quotedShippingFee,25000);
-        assert.equal(requests[1].checkoutId,requests[0].checkoutId);
+        assert.equal(requests[1].shippingFee,25000);
+        assert.notEqual(requests[1].reference,requests[0].reference);
         assert.equal(requests[1].turnstileToken,'local-fixture-token');
         assert.deepEqual(requests[1].customer,Object.fromEntries(Object.entries(fake).filter(([key])=>key!=='notes')));
         assert.equal(requests[1].notes,fake.notes);
         assert.deepEqual(await page.evaluate((key)=>JSON.parse(localStorage.getItem(key)),cartKey),[arabica]);
-        steps.push({ label:'phí đổi 20.000→25.000, thử lại và nhận xác nhận mô phỏng',draftPreserved:true,checkoutIdStable:true,cartRemaining:'Arabica ×1',focus:await focus() });
+        steps.push({ label:'phí đổi 20.000→25.000, thử lại và nhận xác nhận mô phỏng',draftPreserved:true,distinctReferences:true,cartRemaining:'Arabica ×1',focus:await focus() });
         await picture('receipt');
         await page.getByRole('link',{name:'Tiếp tục mua sắm'}).click();
         await page.waitForURL(/\/san-pham\//);

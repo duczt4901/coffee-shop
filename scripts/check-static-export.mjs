@@ -48,6 +48,7 @@ function inspect(directory) {
         else if (/\.(html|js|json|txt)$/.test(entry.name)) {
             const contents = readFileSync(path, "utf8");
             assert.ok(!/\b(?:ck|cs)_[a-f0-9]{40}\b/i.test(contents), "WooCommerce credential-shaped value in public export");
+            assert.doesNotMatch(contents, /WOO_CONSUMER_(?:KEY|SECRET)|WOO_ORDER_ENDPOINT|wp-json\/wc\/v3\/orders/, "Worker-only order API leaked into public export");
             if (entry.name.endsWith(".js")) assert.ok(!/wc\/store\/v1|WOOCOMMERCE_API_BASE_URL|wp\/v2\/pages/.test(contents), "Build-only CMS API code leaked into a browser bundle");
             if (entry.name.endsWith(".html")) {
                 pages++;

@@ -1,34 +1,35 @@
+// Opt-in integration check against a disposable loopback Worker and WooCommerce only.
 import assert from "node:assert/strict";
+import { importTypeScript } from "./lib/import-typescript.mjs";
 
 const base = process.env.CHECKOUT_API_URL || "http://127.0.0.1:8787";
-if (!["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("Use a local Worker connected to a WooCommerce test site");
-const input = {
-    checkoutId: crypto.randomUUID(),
-    customer: { name: "Khách kiểm thử API", phone: "0912345678", email: "", city: "Hồ Chí Minh", ward: "Phường kiểm thử", address: "123 Đường kiểm thử" },
-    items: [{ slug: "trung-toan-coffee-robusta", variationId: 424, quantity: 2, unitPrice: 1 }],
-    quotedUnitPrices: [119000],
-    quotedSizeLabels: ["200 g"],
-    notes: "LOCAL_INTEGRATION_TEST",
-    website: "",
-    subtotal: 1,
-    turnstileToken: "XXXX.DUMMY.TOKEN.XXXX",
-};
-const post = (body, origin = "http://localhost:3000") =>
-    fetch(`${base}/api/orders`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-const configResponse = await fetch(`${base}/api/checkout-config`);
-assert.equal(configResponse.status, 200);
-const config = await configResponse.json();
-assert.equal(config.enabled, true, "Enable the storefront only on the disposable WooCommerce fixture");
-input.quotedShippingFee = config.freeShippingThreshold !== null && 238000 >= config.freeShippingThreshold ? 0 : config.shippingFee;
-const first = await post(input);
-assert.equal(first.status, 201, await first.clone().text());
-const receipt = await first.json();
-assert.equal(receipt.subtotal, 238000, "Client prices must be ignored");
-const repeat = await post(input);
-assert.equal(repeat.status, 200);
-assert.deepEqual(await repeat.json(), receipt, "Retry must return the same stored order");
-assert.equal((await post({ ...input, items: [{ ...input.items[0], quantity: 3 }] })).status, 409);
-assert.equal((await post({ ...input, checkoutId: crypto.randomUUID(), items: [{ slug: "missing", quantity: 1 }] })).status, 409);
-assert.equal((await post(input, "https://other.example")).status, 403);
-assert.equal((await fetch(`${base}/api/orders`)).status, 405);
-console.log(`Passed local WooCommerce integration: ${receipt.orderNumber}; server pricing, durable insert, idempotent retry, conflicts and request guards.`);
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base)) throw new Error("Loopback Worker required");
+const config = await fetch(base + "/api/checkout-config", { redirect: "error" });
+assert.equal(config.status, 200);
+const policy = await config.json();
+assert.equal(policy.enabled, true);
+assert.equal(policy.shippingFee, null);
+assert.equal(policy.freeShippingThreshold, 500000);
+assert.equal((await fetch(base + "/api/orders", {redirect:"error"})).status, 405);
+if (process.env.CREATE_LOCAL_COD_ORDER === "yes") {
+    const {input} = await importTypeScript(new URL("../tests/fixtures/woo-v3.ts", import.meta.url));
+    const reference = crypto.randomUUID();
+    console.log("Disposable WooCommerce order reference", reference);
+    const send = () => fetch(base + "/api/orders", {
+        method: "POST", redirect:"error", signal:AbortSignal.timeout(57000),
+        headers: { Origin:"http://localhost:3000", "Content-Type":"application/json" },
+        body: JSON.stringify({...input, reference, turnstileToken:"XXXX.DUMMY.TOKEN.XXXX"}),
+    });
+    const responses = process.env.CHECK_LOCAL_COD_GUARD === "yes"
+        ? await Promise.all([send(), send()]) : [await send()];
+    if (responses.length === 2) {
+        assert.deepEqual(responses.map(r => r.status).sort(), [201, 503]);
+        assert.equal((await responses.find(r => r.status === 503).json()).code, "order_uncertain");
+    }
+    const response = responses.find(r => r.status === 201) ?? responses[0];
+    assert.equal(response.status,201,"Check the order reference before another run");
+    const receipt = await response.json();
+    assert.deepEqual(receipt, {orderNumber:receipt.orderNumber,subtotal:238000,shippingFee:null,total:null});
+    assert.ok(receipt.orderNumber);
+    console.log("Verify inventory, notification and cancellation for local test order",receipt.orderNumber);
+} else console.log("Policy and method checks passed. No order submitted.");

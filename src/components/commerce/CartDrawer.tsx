@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { cartItemKey, formatPrice, getCheckoutHref } from "@/lib/commerce";
-import { loadCheckoutConfig, type CheckoutConfig } from "@/lib/checkout-config";
+import { freeShippingThreshold } from "@/lib/checkout-config";
 import { CartItems } from "./CartItems";
 import { useCart } from "./useCart";
 import styles from "./CartDrawer.module.css";
@@ -14,15 +14,13 @@ export function CartDrawer() {
     const pressedOutside = useRef(false);
     const pathname = usePathname();
     const cart = useCart();
-    const [opened, setOpened] = useState(false);
-    const [config, setConfig] = useState<CheckoutConfig | null>(null);
     const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
     const selected = cart.lines.filter(line => !excluded.has(cartItemKey(line)));
     const subtotal = selected.reduce((sum, line) => sum + line.lineTotal, 0);
     const checkoutHint = selected.length === 0
         ? "Chọn sản phẩm bạn muốn thanh toán."
-        : config?.enabled && config.shippingFee !== 0 && config.freeShippingThreshold !== null && subtotal < config.freeShippingThreshold
-          ? `Thêm ${formatPrice(config.freeShippingThreshold - subtotal)} để được miễn phí giao hàng.`
+        : subtotal < freeShippingThreshold
+          ? `Thêm ${formatPrice(freeShippingThreshold - subtotal)} để được miễn phí giao hàng.`
           : null;
     const allSelected = selected.length === cart.lines.length;
     const select = (key: string, checked: boolean) => setExcluded(current => {
@@ -35,15 +33,6 @@ export function CartDrawer() {
         const drawer = drawerRef.current;
         return () => drawer?.close();
     }, [pathname]);
-    const hasItems = cart.lines.length > 0;
-    useEffect(() => {
-        if (!opened || !hasItems) return;
-        const controller = new AbortController();
-        loadCheckoutConfig(controller.signal)
-            .then(value => { if (!controller.signal.aborted) setConfig(value); })
-            .catch(() => {});
-        return () => controller.abort();
-    }, [opened, hasItems]);
     const close = async () => {
         const drawer = drawerRef.current;
         if (!drawer?.open || drawer.dataset.closing) return;
@@ -62,10 +51,6 @@ export function CartDrawer() {
         <dialog ref={drawerRef} id="cart-drawer" className={styles.dialog} aria-labelledby="cart-drawer-title" closedby="any" data-lenis-prevent data-reveal-skip
             onCancel={event => { event.preventDefault(); void close(); }}
             onClose={event => { delete event.currentTarget.dataset.closing; }}
-            onToggle={event => {
-                setOpened(event.newState === "open");
-                if (event.newState === "closed") setConfig(null);
-            }}
             onPointerDown={event => { pressedOutside.current = outside(event, event.currentTarget); }}
             onPointerUp={event => {
                 if (!("closedBy" in HTMLDialogElement.prototype) && pressedOutside.current && outside(event, event.currentTarget)) void close();

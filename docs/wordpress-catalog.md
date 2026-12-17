@@ -59,20 +59,20 @@ Các thuộc tính trên phải bật **Visible on the product page** để Stor
 
 Khi thêm khối lượng cho một trong bốn sản phẩm, mở chính sản phẩm đó tại **WooCommerce → Products**, chuyển **Product data** sang **Variable product**, rồi đánh dấu **Used for variations** cho thuộc tính **Khối lượng**. Tạo một biến thể cho mỗi giá trị khối lượng cụ thể và nhập giá, tình trạng bán hoặc tồn kho của biến thể. Giữ các thuộc tính xuất xứ, sơ chế và mức rang ở sản phẩm cha. Website dùng lựa chọn mặc định trong WooCommerce nếu còn bán, hoặc lấy biến thể mua được đầu tiên theo thứ tự WooCommerce.
 
-Giỏ hàng và đơn COD phân biệt các khối lượng bằng cùng slug sản phẩm cha và `variationId`. Giỏ của sản phẩm đơn tiếp tục dùng slug. Nếu một sản phẩm đơn được chuyển thành sản phẩm có biến thể, khách cần chọn lại khối lượng của dòng cũ vì dòng đó chưa lưu `variationId`.
+Catalog lưu `id` WooCommerce vào `wooId` để Worker tra cứu cha trực tiếp qua REST v3. Giỏ hàng và đơn COD phân biệt các khối lượng bằng cùng slug sản phẩm cha và `variationId`. Giỏ của sản phẩm đơn tiếp tục dùng slug. Nếu một sản phẩm đơn được chuyển thành sản phẩm có biến thể, khách cần chọn lại khối lượng của dòng cũ vì dòng đó chưa lưu `variationId`.
 
 ## Hành vi và giới hạn
 
 - Sau khi sửa sản phẩm, giá, ảnh hoặc tồn kho, chạy `pnpm sync:cms` và đưa snapshot mới vào bản phát hành.
 - Giá, giá sale và trạng thái bán được lấy tại lúc đồng bộ. Sale theo lịch hoặc tồn kho thay đổi không tự phản ánh trên website đang chạy.
-- Sản phẩm hết hàng/không mua được vẫn có trang, nhưng nút mua bị khóa, giỏ bỏ dòng không còn mua được và Worker từ chối đặt hàng theo cùng snapshot.
+- Sản phẩm hết hàng/không mua được vẫn có trang, nhưng nút mua bị khóa, giỏ bỏ dòng không còn mua được và Worker từ chối đặt hàng khi kiểm tra lại Woo REST v3.
 - Lệnh đồng bộ dừng khi CMS lỗi, thiếu phân trang, catalog rỗng, dữ liệu không hợp lệ hoặc tải ảnh lỗi. Bản snapshot đã đồng bộ vẫn có thể được dùng cho lần build sau. Catalog rỗng cần kiểm tra quyền/visibility hoặc chủ động đổi chính sách này nếu cửa hàng thực sự đóng toàn bộ sản phẩm.
 - Ảnh hỗ trợ JPEG/PNG/WebP, cùng origin CMS, tối đa 10 MB và 40 triệu pixel. Không theo redirect ảnh.
-- Bước build chỉ đọc catalog công khai. Đăng ký endpoint ghi đơn và kiểm tra email giao dịch theo [hướng dẫn COD](cod-checkout.md) trước khi nhận đơn.
+- Bước build chỉ đọc catalog công khai. Cấu hình Woo REST v3 trong Worker và kiểm tra email giao dịch theo [hướng dẫn COD](cod-checkout.md) trước khi nhận đơn.
 
 ## Kiểm tra
 
-- `pnpm test:products`: phân trang, text/HTML an toàn, ảnh mirror, cập nhật giá giữa hai build, tồn kho, giữ snapshot cũ khi lỗi và tính giá riêng từng khối lượng trong giỏ, checkout và Worker.
+- `pnpm test:products`: phân trang, text/HTML an toàn, ảnh mirror, cập nhật giá giữa hai build, tồn kho, giữ snapshot cũ khi lỗi và tính giá riêng từng khối lượng trong giỏ và checkout. Xem thêm `pnpm test:commerce` cho Worker.
 - `pnpm test:cms-export` dùng API fixture cục bộ và xuất HTML trong bản sao tách biệt ở `output/`. Thư mục `out/` của dự án được giữ nguyên.
 - `pnpm check:static`: có trang/ảnh của từng sản phẩm, sitemap đúng domain và không đưa code Store API/biến cấu hình catalog vào browser bundle.
 
@@ -80,4 +80,4 @@ Giao thức tham khảo: [Products Store API](https://developer.woocommerce.com/
 
 ## Quy cách bán hàng khi còn tab cũ
 
-Giữ một mã biến thể cho một khối lượng. Tạo biến thể mới khi đổi quy cách và ngừng bán mã cũ. Không tái sử dụng slug của sản phẩm đơn cho quy cách khác. Đồng bộ lại snapshot và phát hành Worker cùng storefront. Với sản phẩm có biến thể, checkout đối chiếu nhãn Khối lượng của tab với catalog Worker và thuộc tính WooCommerce trước khi ghi. Với sản phẩm đơn, người quản trị chịu trách nhiệm giữ ổn định quy cách theo slug.
+Giữ một mã biến thể cho một khối lượng. Tạo biến thể mới khi đổi quy cách và ngừng bán mã cũ. Không tái sử dụng slug của sản phẩm đơn cho quy cách khác. Đồng bộ lại snapshot và phát hành Worker cùng storefront. Với sản phẩm có biến thể, checkout đối chiếu nhãn Khối lượng của tab với thuộc tính WooCommerce qua REST v3 trước khi ghi. Với sản phẩm đơn, người quản trị chịu trách nhiệm giữ ổn định quy cách theo slug.

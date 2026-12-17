@@ -2,15 +2,12 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { cartItemKey, getCartLines, MAX_QUANTITY, readCart, type CartItem } from "@/lib/commerce";
-import { repairCart } from "@/lib/checkout-attempt";
 
 const KEY = "coffee-shop-cart-v1";
 const listeners = new Set<() => void>();
 let memory = "[]";
 let storageUnavailable = false;
 let revision = 0;
-let initialized = typeof window === "undefined";
-let initializing = false;
 function snapshot() {
     if (storageUnavailable) return memory;
     try {
@@ -22,18 +19,6 @@ function snapshot() {
 }
 function subscribe(listener: () => void) {
     listeners.add(listener);
-    if (!initialized && !initializing) {
-        initializing = true;
-        void repairCart(({ before, after }) => {
-            if (snapshot() === before) write(readCart(after));
-            return !storageUnavailable;
-        }).catch(() => {
-            // The order path independently requires a readable journal before submitting.
-        }).finally(() => {
-            initialized = true;
-            listeners.forEach(notify => notify());
-        });
-    }
     if (listeners.size === 1) window.addEventListener("storage", sync);
     return () => {
         listeners.delete(listener);
@@ -62,7 +47,7 @@ export function useCart() {
     const raw = useSyncExternalStore(subscribe, snapshot, () => "[]");
     const ready = useSyncExternalStore(
         subscribe,
-        () => initialized,
+        () => true,
         () => false,
     );
     const items = useMemo(() => readCart(raw), [raw]);
@@ -107,7 +92,7 @@ export function useCart() {
                 const remaining = item.quantity - (quantities.get(cartItemKey(item)) ?? 0);
                 return remaining > 0 ? [{ ...item, quantity: remaining }] : [];
             }));
-            return storageUnavailable ? { before, after: memory } : undefined;
+            return !storageUnavailable;
         },
     };
 }

@@ -21,14 +21,14 @@ function Harness() {
     const [variation, select] = React.useState(425);
     const selection = slug + "~" + variation + ":1";
     const items = getCheckoutItems(cart.items, [selection]);
-    const { subtotal, error, sending, receipt, shipping, submit, config, challengeContainer, warning, blocked, needsReview, accept } = useOrder(items, {
+    const { subtotal, error, sending, unresolved, receipt, shipping, submit, config, challengeContainer, warning, blocked, needsReview, accept, acknowledge } = useOrder(items, {
         enabled: cart.ready && items.length > 0,
         selection,
         onOrdered: cart.removeOrdered,
         isCartCurrent: cart.isCurrent,
     });
     React.useLayoutEffect(() => {
-        window.state = { variation, subtotal, count: cart.count, error, sending, receipt, shipping, warning, needsReview };
+        window.state = { variation, subtotal, count: cart.count, error, sending, unresolved, receipt, shipping, warning, needsReview };
     });
     return <form onSubmit={submit}>
         <input name="name" defaultValue="Local Fixture" />
@@ -41,6 +41,7 @@ function Harness() {
         <button id="buy" disabled={blocked || sending || !config?.enabled || !items.length}>Submit</button>
         {needsReview && <button id="accept" type="button" onClick={accept}>Accept new price</button>}
         <button id="switch" type="button" onClick={() => select(424)}>Select another item</button>
+        <button id="ack" type="button" onClick={acknowledge}>Confirm reconciliation</button>
         <button id="restock" type="button" onClick={() => cart.add(slug, 1, { variationId: 425 })}>Buy another</button>
         <button id="drop-other" type="button" onClick={() => cart.remove(slug,424)}>Drop other</button>
     </form>;

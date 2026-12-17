@@ -4,7 +4,9 @@ export interface CheckoutProtectionEnv {
 }
 
 export type CheckoutTrace = {
-    stage: "rate_limit" | "validation" | "challenge" | "policy" | "woocommerce" | "receipt";
+    stage: "rate_limit" | "validation" | "challenge" | "policy" | "woocommerce" | "catalog" | "receipt";
+    wooWaitMs?: number;
+    wooStatus?: number;
     reason?: string;
     orderRef?: string;
     orderAttempts?: number;
@@ -36,6 +38,7 @@ export async function protectCheckout(request: Request, env: CheckoutProtectionE
             requestId,
             ...(kind === "order" ? { orderAttempts: trace.orderAttempts ?? 0 } : {}),
             ...(trace.orderRef ? { orderRef: trace.orderRef } : {}),
+            ...(trace.wooWaitMs !== undefined ? { wooWaitMs: trace.wooWaitMs, wooStatus: trace.wooStatus } : {}),
             stage: trace.stage,
             outcome: trace.reason ?? outcome,
             status: response.status,

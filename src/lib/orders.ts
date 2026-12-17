@@ -1,52 +1,37 @@
 import { z } from "zod";
 import { cartItemKey, getPurchasableProduct, MAX_QUANTITY, normalizePhone } from "./commerce";
 
+const text = (min: number, max: number) => z.string().trim().min(min).max(max).regex(/^[^<>\p{Cc}]*$/u);
+const amount = z.number().int().nonnegative();
 export const orderSchema = z.object({
-    checkoutId: z.string().uuid(),
+    reference: z.string().uuid(),
     customer: z.object({
-        name: z.string().trim().min(2).max(100),
-        phone: z
-            .string()
-            .trim()
-            .max(20)
-            .transform(normalizePhone)
-            .pipe(z.string().regex(/^0[35789]\d{8}$/)),
+        name: text(2, 100),
+        phone: z.string().max(100).transform(normalizePhone).pipe(z.string().regex(/^0[35789]\d{8}$/)),
         email: z.string().trim().max(254).email().or(z.literal("")),
-        city: z.string().trim().min(2).max(100),
-        ward: z.string().trim().min(2).max(100),
-        address: z.string().trim().min(5).max(300),
+        city: text(2, 100),
+        ward: text(2, 100),
+        address: text(5, 300),
     }),
-    items: z
-        .array(z.object({ slug: z.string().min(1).max(100), variationId: z.number().int().positive().optional(), quantity: z.number().int().min(1).max(MAX_QUANTITY) }))
-        .min(1)
-        .max(20),
-    notes: z.string().trim().max(1000).default(""),
+    items: z.array(z.object({
+        slug: text(1, 100), variationId: z.number().int().positive().optional(),
+        quantity: z.number().int().min(1).max(MAX_QUANTITY),
+    })).min(1).max(20),
+    notes: z.string().trim().max(1000).regex(/^[^<>\x00]*$/).default(""),
     website: z.literal("").default(""),
-    // An older client can still recover a saved receipt without a complete quote.
-    quotedUnitPrices: z.array(z.number().int().nonnegative()).max(20).optional(),
-    quotedSizeLabels: z.array(z.string().max(150)).max(20).optional(),
-    quotedShippingFee: z.number().int().min(0).max(1000000).nullable().optional(),
-});
+    displayed: z.array(z.object({ price: amount, size: text(1, 100) })).min(1).max(20),
+    shippingFee: amount.nullable(),
+}).refine(order => order.items.length === order.displayed.length);
+
 export type OrderInput = z.infer<typeof orderSchema>;
 
-export class UnavailableOrderLine extends Error {
-    constructor(readonly index: number) {
-        super("Sản phẩm không hợp lệ hoặc đã hết hàng. Vui lòng cập nhật giỏ hàng.");
-    }
-}
-
-export function priceOrder(items: OrderInput["items"]) {
+export function resolveLines(items: OrderInput["items"]) {
     const seen = new Set<string>();
-    const lines = items.map(({ slug, variationId, quantity }, index) => {
-        const product = getPurchasableProduct({ slug, variationId });
-        const key = cartItemKey({ slug, variationId });
-        if (!product || seen.has(key)) throw new UnavailableOrderLine(index);
+    return items.map(item => {
+        const product = getPurchasableProduct(item);
+        const key = cartItemKey(item);
+        if (!product?.wooId || seen.has(key)) throw new Error("Sản phẩm không hợp lệ hoặc đã hết hàng.");
         seen.add(key);
-        const lineTotal = product.priceVnd * quantity;
-        if (!Number.isSafeInteger(lineTotal)) throw new Error("Giá trị đơn hàng vượt giới hạn cho phép.");
-        return { slug, ...(variationId === undefined ? {} : { variationId }), quantity, name: product.name, sizeLabel: product.sizeLabel, unitPrice: product.priceVnd, lineTotal };
+        return { product_id: product.wooId, variation_id: item.variationId, quantity: item.quantity, size: product.sizeLabel, slug: product.slug };
     });
-    const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-    if (!Number.isSafeInteger(subtotal)) throw new Error("Giá trị đơn hàng vượt giới hạn cho phép.");
-    return { lines, subtotal };
 }

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { RevealLine } from "@/components/ui/EditorialReveal";
 import { LinkMarker } from "@/components/ui/LinkMarker";
 import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem } from "@/lib/commerce";
-import { acknowledgeAttempt, changedMessage, startAttempt, storageMessage, uncertainMessage, withCheckoutLock, type CartRepair } from "@/lib/checkout-attempt";
 import { getShipping, loadCheckoutConfig, type StorefrontCheckoutConfig } from "@/lib/checkout-config";
 import { runCheckoutTurnstile } from "@/lib/checkout-turnstile";
 import { openCartDrawer } from "./cart-drawer";
@@ -14,208 +13,181 @@ import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
 
 type Receipt = { orderNumber: string; subtotal: number; shippingFee: number | null; total: number | null };
+type Outcome =
+    | { state: "idle" | "sending" }
+    | { state: "failed"; error: string; review?: boolean; unavailable?: boolean }
+    | { state: "unknown"; reference: string }
+    | { state: "success"; receipt: Receipt; warning: string };
 
-// All other responses, including unrecognized gateway errors, require reconciliation.
-const rejectedStatus = new Map([
+const pendingKey = "lavuon-cod-pending";
+const previousCheckout = "giao dịch trước khi nâng cấp";
+
+// Cutover only. Read old unresolved attempts without creating, replaying or deleting them.
+async function priorOrder() {
+    const pending = localStorage.getItem(pendingKey);
+    if (pending || localStorage.getItem("lavuon-cod-reviewed") || !globalThis.indexedDB?.databases) return pending;
+    if (!(await indexedDB.databases()).some(db => db.name === "lavuon-checkout")) return null;
+    return new Promise<string | null>((resolve, reject) => {
+        const request = indexedDB.open("lavuon-checkout");
+        request.onupgradeneeded = () => request.transaction?.abort();
+        request.onerror = request.onblocked = () => reject();
+        request.onsuccess = () => {
+            const db = request.result;
+            try {
+                const read = db.transaction("attempt").objectStore("attempt").get("current");
+                read.onerror = () => reject();
+                read.onsuccess = () => {
+                    const value = read.result;
+                    resolve(value?.uncertain || value?.confirmed || value?.before ? previousCheckout : null);
+                };
+            } catch { reject(); } finally { db.close(); }
+        };
+    });
+}
+const changed = "Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại sản phẩm và tổng tiền trước khi đặt.";
+const storageError = "Không thể lưu mã giao dịch. Hãy cho phép lưu dữ liệu trên thiết bị hoặc liên hệ cửa hàng.";
+const rejected = new Map([
     ["shipping_changed", 409], ["price_changed", 409], ["product_changed", 409], ["checkout_paused", 503],
     ["invalid_order", 400], ["challenge_failed", 403], ["challenge_unavailable", 503],
     ["rate_limited", 429], ["checkout_unavailable", 503],
 ]);
 
-function validReceipt(value: Receipt | null): value is Receipt {
-    const money = (n: unknown) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
-    return !!value && typeof value.orderNumber === "string" && !!value.orderNumber.trim() && money(value.subtotal)
-        && (value.shippingFee === null ? value.total === null :
-            money(value.shippingFee) && money(value.total) && value.total === value.subtotal + value.shippingFee);
-}
-
-export function useOrder(items: CartItem[], {
-    enabled = true,
-    onOrdered,
-    selection,
-    isCartCurrent,
-}: { enabled?: boolean; onOrdered?: (items: CartItem[]) => CartRepair | undefined; selection?: string; isCartCurrent?: () => boolean } = {}) {
+export function useOrder(items: CartItem[], { enabled = true, onOrdered, selection, isCartCurrent }: {
+    enabled?: boolean; onOrdered?: (items: CartItem[]) => boolean; selection?: string; isCartCurrent?: () => boolean;
+} = {}) {
     const [config, setConfig] = useState<StorefrontCheckoutConfig | null>();
     const [configVersion, setConfigVersion] = useState(0);
-    const [sending, setSending] = useState(false);
-    const [verifying, setVerifying] = useState(false);
-    const [error, setError] = useState("");
-    const [receipt, setReceipt] = useState<Receipt | null>(null);
-    const [previousSelection, setPreviousSelection] = useState(selection);
-    const [unresolved, setUnresolved] = useState("");
-    const [warning, setWarning] = useState("");
+    const [outcome, setOutcome] = useState<Outcome>({ state: "idle" });
     const [prices, setPrices] = useState<Record<string, number>>({});
-    const [review, setReview] = useState("");
-    const [unavailable, setUnavailable] = useState("");
-    const pending = useRef(false);
     const challengeContainer = useRef<HTMLDivElement>(null);
-    const activeSubmission = useRef<AbortController>(null);
+    const active = useRef<AbortController>(null);
     const lines = getCartLines(items).map(line => {
-        const price = prices[cartItemKey(line)] ?? line.product.priceVnd;
-        return { ...line, unitPrice: price, lineTotal: line.quantity * price };
+        const unitPrice = prices[cartItemKey(line)] ?? line.product.priceVnd;
+        return { ...line, unitPrice, lineTotal: unitPrice * line.quantity };
     });
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
     const shipping = config?.enabled ? getShipping(subtotal, config) : null;
     const version = JSON.stringify([selection, items, subtotal, shipping]);
-    const currentVersion = useRef(version);
-    useLayoutEffect(() => { currentVersion.current = version; }, [version]);
-    const blocked = review === version || unavailable === version;
-    if (selection !== previousSelection) {
-        setPreviousSelection(selection);
-        setError("");
-        setReceipt(null);
-    }
-    const reloadConfig = () => {
-        setConfig(undefined);
-        setConfigVersion(current => current + 1);
-    };
-
-    useEffect(() => () => activeSubmission.current?.abort(), []);
-
+    const current = useRef(version);
+    useLayoutEffect(() => { current.current = version; }, [version]);
+    useEffect(() => () => active.current?.abort(), []);
     useEffect(() => {
         if (!enabled) return;
         const controller = new AbortController();
-        loadCheckoutConfig(controller.signal)
-            .then(value => { if (!controller.signal.aborted) setConfig(value); })
-            .catch(() => { if (!controller.signal.aborted) setConfig(null); });
+        loadCheckoutConfig(controller.signal).then(value => {
+            if (controller.signal.aborted) return;
+            setConfig(value);
+        }).catch(() => { if (!controller.signal.aborted) setConfig(null); });
+        priorOrder().then(reference => {
+            if (!controller.signal.aborted && reference && !active.current) setOutcome({ state: "unknown", reference });
+        }).catch(() => { if (!controller.signal.aborted) setOutcome({ state: "failed", error: storageError }); });
         return () => controller.abort();
     }, [enabled, configVersion]);
 
-    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+    const sending = outcome.state === "sending";
+    const failed = outcome.state === "failed" ? outcome : null;
+    const unresolved = outcome.state === "unknown" ? outcome.reference : "";
+    const blocked = !!(failed?.review || failed?.unavailable || unresolved);
+    const reset = () => setOutcome({ state: "idle" });
+    const fail = (error: string) => setOutcome({ state: "failed", error });
+    const stillCurrent = () => version === current.current && (isCartCurrent?.() ?? true);
+    async function acknowledge() {
+        if (!unresolved) return;
+        try {
+            await navigator.locks.request("lavuon-cod", { ifAvailable: true }, lock => {
+                if (!lock) return;
+                const reference = localStorage.getItem(pendingKey);
+                if (reference && reference !== unresolved) return setOutcome({ state: "unknown", reference });
+                if (unresolved === previousCheckout) localStorage.setItem("lavuon-cod-reviewed", "1");
+                else localStorage.removeItem(pendingKey);
+                reset();
+            });
+        } catch { /* Keep the warning and block submission if storage is unavailable. */ }
+    }
+
+    async function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (pending.current || receipt || blocked || !items.length || !config?.enabled) return;
+        if (active.current || sending || blocked || outcome.state === "success" || !lines.length || !config?.enabled) return;
         const form = new FormData(event.currentTarget);
-        const customer = Object.fromEntries(["name", "phone", "email", "city", "ward", "address"].map((key) => [key, String(form.get(key) ?? "").trim()]));
+        const customer = Object.fromEntries(["name", "phone", "email", "city", "ward", "address"].map(key => [key, String(form.get(key) ?? "").trim()]));
         if (!customer.city || !customer.ward) {
             const missing = customer.city ? "ward" : "city";
             event.currentTarget.querySelector<HTMLButtonElement>(`[data-address-control="${missing}"]`)?.focus();
-            setError("Vui lòng chọn tỉnh / thành phố và phường / xã / đặc khu.");
-            return;
+            return fail("Vui lòng chọn tỉnh / thành phố và phường / xã / đặc khu.");
         }
         customer.phone = normalizePhone(customer.phone);
         if (!/^0[35789]\d{8}$/.test(customer.phone)) {
             event.currentTarget.querySelector<HTMLInputElement>('[name="phone"]')?.focus();
-            setError("Vui lòng nhập số di động Việt Nam hợp lệ.");
-            return;
+            return fail("Vui lòng nhập số di động Việt Nam hợp lệ.");
         }
-        const sorted = [...lines].sort((a, b) => cartItemKey(a) < cartItemKey(b) ? -1 : 1);
-        const ordered = sorted.map(({slug, variationId, quantity}) => ({ slug, variationId, quantity }));
-        const payload = { customer, notes: String(form.get("notes") ?? "").trim(), items: ordered, website: String(form.get("website") ?? "") };
-        const quotedUnitPrices = sorted.map(line => line.unitPrice);
-        const quotedSizeLabels = sorted.map(line => line.product.sizeLabel);
-        const stillCurrent = () => version === currentVersion.current && (isCartCurrent?.() ?? true);
         const controller = new AbortController();
-        activeSubmission.current = controller;
-        pending.current = true;
-        setSending(true);
-        setVerifying(true);
-        setError("");
-        setUnresolved("");
+        active.current = controller;
+        setOutcome({ state: "sending" });
+        const itemsSent = lines.map(({slug, variationId, quantity}) => ({ slug, variationId, quantity }));
+        const displayed = lines.map(line => ({ price: line.unitPrice, size: line.product.sizeLabel }));
         let dispatched = "";
         try {
-            await withCheckoutLock(async () => {
-                if (!stillCurrent()) throw new Error(changedMessage);
-                const turnstileToken = await runCheckoutTurnstile(challengeContainer.current, config.turnstileSiteKey, controller.signal);
-                controller.signal.throwIfAborted();
-                setVerifying(false);
-                if (!stillCurrent()) throw new Error(changedMessage);
-                const quote = { subtotal, shippingFee: shipping };
-                const attempt = await startAttempt(JSON.stringify(payload), quote);
-                if (attempt.unresolved !== undefined) {
-                    setUnresolved(attempt.unresolved);
-                    setError(attempt.confirmed ? "Đơn trước đã được ghi nhận khi giỏ hàng thay đổi. Vui lòng kiểm tra trước khi mua thêm." : uncertainMessage);
-                    return;
-                }
-                if (!stillCurrent() || controller.signal.aborted) {
-                    await attempt.rejected();
-                    throw new Error(changedMessage);
-                }
-                dispatched = attempt.id;
-                const response = await fetch("/api/orders", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ ...payload, checkoutId: attempt.id, quotedUnitPrices, quotedSizeLabels, quotedShippingFee: shipping, turnstileToken }),
-                    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(18000)]),
-                });
-                if (response.status === 200) await attempt.replayed();
-                const result = await response.json();
-                if (!response.ok) {
-                    const code = result?.code;
-                    if (rejectedStatus.get(code) !== response.status) {
-                        setUnresolved(attempt.id);
-                        setError(uncertainMessage);
-                        return;
-                    }
-                    const resolved = await attempt.rejected();
-                    if (!stillCurrent()) throw new Error(changedMessage);
-                    if (code === "shipping_changed") {
-                        if (result.checkoutConfig) setConfig(result.checkoutConfig);
-                        else reloadConfig();
-                    }
-                    if (code === "checkout_paused") setConfig({ ...config, enabled: false });
-                    if (!resolved) {
-                        setUnresolved(attempt.id);
-                        setError(uncertainMessage);
-                        return;
-                    }
-                    const updated = result.quotedUnitPrices;
-                    if (code === "price_changed" && Array.isArray(updated) && updated.length === ordered.length &&
-                        updated.every(n => Number.isSafeInteger(n) && n >= 0) && updated.some((n,i) => n !== quotedUnitPrices[i])) {
-                        setPrices(Object.fromEntries(ordered.map((item, i) => [cartItemKey(item), updated[i]])));
-                        const nextSubtotal = ordered.reduce((sum, item, i) => sum + item.quantity * updated[i], 0);
-                        setReview(JSON.stringify([selection, items, nextSubtotal, getShipping(nextSubtotal, config)]));
-                        setError("Giá sản phẩm vừa thay đổi. Vui lòng kiểm tra lại tổng tiền mới.");
-                    } else {
-                        if (code === "product_changed" || code === "price_changed") setUnavailable(version);
-                        setError(typeof result.error === "string" ? result.error : "Chưa thể gửi đơn. Vui lòng thử lại.");
-                    }
-                    return;
-                }
-                const expected = response.status === 200 ? attempt.quotes : [quote];
-                if (![200, 201].includes(response.status) || !validReceipt(result)
-                    || !expected.some(q => result.subtotal === q.subtotal && result.shippingFee === q.shippingFee)) {
-                    throw new Error(uncertainMessage);
-                }
-                // A confirmed transaction stays confirmed even when local cleanup fails.
-                setReceipt(result);
+            await navigator.locks.request("lavuon-cod", { ifAvailable: true }, async lock => {
+                if (!lock) return fail("Một tab khác đang xử lý đơn hàng. Vui lòng kiểm tra tab đó.");
+                const pending = await priorOrder();
+                if (pending) return setOutcome({ state: "unknown", reference: pending });
+                if (!stillCurrent()) return fail(changed);
+                let turnstileToken;
                 try {
-                    const unchanged = stillCurrent();
-                    const repair = unchanged ? onOrdered?.(ordered) : undefined;
-                    if (!unchanged) setWarning("Đơn trên đã được ghi nhận theo lựa chọn lúc gửi. Giỏ hàng đã thay đổi, vui lòng kiểm tra trước khi mua tiếp.");
-                    if (repair) setWarning("Đơn đã được ghi nhận. Hãy tải lại trang để đồng bộ giỏ hàng trước khi mua tiếp.");
-                    await attempt.completed(repair, !unchanged);
-                } catch {
-                    setWarning("Đơn đã được ghi nhận. Chưa đồng bộ được giỏ hàng, vui lòng kiểm tra trước khi mua tiếp.");
+                    turnstileToken = await runCheckoutTurnstile(challengeContainer.current, config.turnstileSiteKey, controller.signal);
+                } catch { return fail("Chưa xác minh được lượt đặt hàng. Vui lòng thử lại."); }
+                controller.signal.throwIfAborted();
+                if (!stillCurrent()) return fail(changed);
+                const reference = crypto.randomUUID();
+                const body = JSON.stringify({ reference, customer, items: itemsSent, displayed, shippingFee: shipping,
+                    notes: String(form.get("notes") ?? "").trim(), website: String(form.get("website") ?? ""), turnstileToken });
+                localStorage.setItem(pendingKey, reference);
+                dispatched = reference;
+                const response = await fetch("/api/orders", {
+                    method: "POST", headers: { "Content-Type": "application/json" }, body,
+                    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(55000)]),
+                });
+                const result = await response.json();
+                if (rejected.get(result?.code) === response.status) {
+                    localStorage.removeItem(pendingKey);
+                    dispatched = "";
+                    if (!stillCurrent()) return fail(changed);
+                    const review = result.code === "price_changed";
+                    if (review && Array.isArray(result.prices) && result.prices.length === lines.length &&
+                        result.prices.every((n: number) => Number.isSafeInteger(n) && n > 0)) {
+                        setPrices(Object.fromEntries(lines.map((line, i) => [cartItemKey(line), result.prices[i]])));
+                    } else if (review) return fail("Vui lòng tải lại trang để kiểm tra giá.");
+                    if (result.code === "shipping_changed" && result.policy) setConfig({ ...config, ...result.policy });
+                    if (result.code === "checkout_paused") setConfig({ ...config, enabled: false });
+                    return setOutcome({ state: "failed", error: result.error || "Chưa thể gửi đơn. Vui lòng thử lại.",
+                        review, unavailable: result.code === "product_changed" });
                 }
+                if (response.status !== 201 || typeof result?.orderNumber !== "string" || !result.orderNumber.trim() ||
+                    result.subtotal !== subtotal || result.shippingFee !== shipping || result.total !== (shipping === null ? null : subtotal + shipping)) {
+                    return setOutcome({ state: "unknown", reference });
+                }
+                let warning = "Đơn đã được ghi nhận. Vui lòng kiểm tra lại giỏ hàng trước khi mua tiếp.";
+                try {
+                    if (stillCurrent() && onOrdered?.(itemsSent) !== false) {
+                        localStorage.removeItem(pendingKey);
+                        warning = "";
+                    }
+                } catch { /* Preserve the receipt even if cart storage fails. */ }
+                setOutcome({ state: "success", receipt: result, warning });
             });
-        } catch (cause) {
-            if (controller.signal.aborted) return;
-            if (cause instanceof Error && cause.message === changedMessage) setError(changedMessage);
-            else if (dispatched) {
-                setUnresolved(dispatched);
-                setError(uncertainMessage);
-            } else {
-                setError(cause instanceof Error && !(cause instanceof TypeError) && !(cause instanceof DOMException) ? cause.message : storageMessage);
-            }
+        } catch {
+            if (dispatched) setOutcome({ state: "unknown", reference: dispatched });
+            else fail(storageError);
         } finally {
-            activeSubmission.current = null;
-            pending.current = false;
-            if (!controller.signal.aborted) {
-                setSending(false);
-                setVerifying(false);
-            }
+            active.current = null;
         }
-    };
-
-    async function acknowledge() {
-        try {
-            await acknowledgeAttempt(unresolved);
-            setUnresolved("");
-            setError("");
-        } catch { setError(storageMessage); }
     }
-    return { lines, subtotal, shipping, sending, verifying, challengeContainer, error, receipt, submit, config, reloadConfig,
-        warning, unresolved, acknowledge, blocked, needsReview: review === version, accept: () => { setReview(""); setError(""); }, unavailable: unavailable === version };
+
+    return { lines, subtotal, shipping, sending, challengeContainer, submit, config, blocked, unresolved, acknowledge,
+        error: failed?.error ?? "", needsReview: failed?.review, accept: reset, unavailable: failed?.unavailable,
+        receipt: outcome.state === "success" ? outcome.receipt : null,
+        warning: outcome.state === "success" ? outcome.warning : "",
+        reloadConfig: () => { setConfig(undefined); setConfigVersion(n => n + 1); } };
 }
 
 export function OrderReceipt({ receipt, children }: { receipt: Receipt; children?: ReactNode }) {
@@ -235,7 +207,7 @@ export function OrderReceipt({ receipt, children }: { receipt: Receipt; children
 }
 
 export function OrderForm({ order, informationId, hidden }: { order: ReturnType<typeof useOrder>; informationId: string; hidden?: boolean }) {
-    const { shipping, lines, subtotal, sending, verifying, challengeContainer, error, submit, config, reloadConfig } = order;
+    const { shipping, lines, subtotal, sending, challengeContainer, error, submit, config, reloadConfig } = order;
     const titleId = `${informationId}-title`;
     return (
         <form action="/api/orders" method="post" aria-labelledby={titleId} onSubmit={submit} className={styles.layout} hidden={hidden}>
@@ -323,12 +295,15 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     <button type="button" className={styles.textLink} onClick={() => window.location.reload()}>Tải lại giá và tồn kho</button>
                     {" · "}<Link href="/lien-he/" className={styles.textLink}>Liên hệ cửa hàng</Link>
                 </p>}
-                {order.unresolved && <p className={styles.summaryNote}>
+                {order.unresolved && <div role="alert" className={styles.error}>
+                    <p>{order.unresolved === previousCheckout
+                        ? "Thiết bị còn một giao dịch từ phiên bản cũ. Hãy kiểm tra với cửa hàng trước khi đặt thêm."
+                        : <>Chưa xác nhận được kết quả đặt hàng. Hãy liên hệ cửa hàng với mã <bdi>{order.unresolved}</bdi> trước khi đặt thêm.</>}</p>
                     <Link href="/lien-he/" className={styles.textLink}>Liên hệ kiểm tra đơn</Link>{" · "}
-                    <button type="button" className={styles.textLink} disabled={sending} onClick={order.acknowledge}>Tôi đã đối soát với cửa hàng và muốn đặt đơn mới</button>
-                </p>}
+                    <button type="button" className={styles.textLink} onClick={order.acknowledge}>Tôi đã đối soát với cửa hàng</button>
+                </div>}
                 <Button type="submit" fullWidth disabled={sending || !config?.enabled || order.blocked}>
-                    {verifying ? "Đang xác minh…" : sending ? "Đang gửi đơn…" : <>Đặt hàng COD <LinkMarker /></>}
+                    {sending ? "Đang gửi đơn…" : <>Đặt hàng COD <LinkMarker /></>}
                 </Button>
                 <div ref={challengeContainer} data-reveal-skip className={styles.checkoutChallenge} />
                 {config === undefined && <p role="status" className={styles.summaryNote}>Đang tải thông tin giao hàng…</p>}

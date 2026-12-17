@@ -12,17 +12,13 @@ const orders = typeScriptModuleURL(new URL("../src/lib/orders.ts", import.meta.u
 const wooOrders = typeScriptModuleURL(new URL("../worker/woocommerce-order.ts", import.meta.url), {
     zod: import.meta.resolve("zod"),
     "../src/lib/orders": orders,
+    "../src/lib/checkout-config": typeScriptModuleURL(new URL("../src/lib/checkout-config.ts", import.meta.url)),
 });
 const protection = typeScriptModuleURL(new URL("../worker/checkout-protection.ts", import.meta.url));
 const challenge = typeScriptModuleURL(new URL("../worker/checkout-challenge.ts", import.meta.url), {
     "../src/lib/checkout-challenge": typeScriptModuleURL(new URL("../src/lib/checkout-challenge.ts", import.meta.url)),
 });
 const sync = typeScriptModuleURL(new URL("../worker/sync.ts", import.meta.url));
-const policy = typeScriptModuleURL(new URL("../worker/checkout-policy.ts", import.meta.url), {
-    zod: import.meta.resolve("zod"),
-    "./woocommerce-order": wooOrders,
-    "./sync": sync,
-});
 const seed = JSON.parse(readFileSync(new URL("../public/data/vietnam-addresses.json", import.meta.url), "utf8"));
 const addresses = typeScriptModuleURL(new URL("../src/lib/vietnam-addresses.ts", import.meta.url));
 const addressWorker = typeScriptModuleURL(new URL("../worker/address-catalog.ts", import.meta.url), {
@@ -37,7 +33,6 @@ const { default: worker } = await importTypeScript(new URL("../worker/index.ts",
     "./woocommerce-order": wooOrders,
     "./checkout-protection": protection,
     "./checkout-challenge": challenge,
-    "./checkout-policy": policy,
     "./sync": sync,
     "../src/lib/vietnam-addresses": addresses,
     "./address-catalog": addressWorker,

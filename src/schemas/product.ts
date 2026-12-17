@@ -5,6 +5,7 @@ const imagePath = z.string().regex(/^\/images\/products\/wp-\d+-[a-f0-9]{16}\.(?
 const priceVnd = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
 export const productSchema = z.object({
+    wooId: z.number().int().positive(),
     slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     name: text,
     category: text,

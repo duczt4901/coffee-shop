@@ -87,7 +87,7 @@ const mockCheckoutConfig = async context => {
         body: 'window.turnstile = {render(_, options) {this.callback = options.callback; return "qa";}, execute() {this.callback("QA-ONLY");}, remove() {}};',
     }));
     await context.route('**/api/checkout-config', route => route.fulfill({
-        json: { enabled: true, shippingFee: 30000, freeShippingThreshold: 500000, turnstileSiteKey: 'qa-site-key' },
+        json: { enabled: true, shippingFee: null, freeShippingThreshold: 500000, turnstileSiteKey: 'qa-site-key' },
     }));
 };
 const ready = async page => {
@@ -312,7 +312,7 @@ try {
                     await mockCheckoutConfig(context);
                     await context.route('**/api/orders', route => {
                         orders.push(route.request().postDataJSON());
-                        return route.fulfill({ status: 201, json: { orderNumber: 'QA-ONLY', subtotal: 119000, shippingFee: 30000, total: 149000 } });
+                        return route.fulfill({ status: 201, json: { orderNumber: 'QA-ONLY', subtotal: 119000, shippingFee: null, total: null } });
                     });
                     const page = await context.newPage();
                     page.on('request', request => {
@@ -381,9 +381,9 @@ try {
                 await mockCheckoutConfig(context);
                 await context.route('**/api/orders', route => {
                     attempts.push(route.request().postDataJSON());
-                    if (attempts.length === 1) return route.fulfill({ status: 429, json: { error: 'QA: gửi đơn quá nhanh' } });
-                    if (attempts.length === 2) return route.fulfill({ status: 503, json: { error: 'QA: thử gửi lại đơn' } });
-                        return route.fulfill({ status: 201, json: { orderNumber: 'QA-ONLY', subtotal: 238000, shippingFee: 30000, total: 268000 } });
+                    if (attempts.length === 1) return route.fulfill({ status: 429, json: { code: 'rate_limited', error: 'QA: gửi đơn quá nhanh' } });
+                    if (attempts.length === 2) return route.fulfill({ status: 503, json: { code: 'checkout_unavailable', error: 'QA: thử gửi lại đơn' } });
+                    return route.fulfill({ status: 201, json: { orderNumber: 'QA-ONLY', subtotal: 238000, shippingFee: null, total: null } });
                 });
                 const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
                 await page.goto(base + mainProduct); await ready(page);
@@ -455,7 +455,8 @@ try {
                 await submit.click(); await page.getByText('Đơn hàng QA-ONLY', { exact: true }).waitFor();
                 assert.equal(attempts.length, 3);
                 assert.deepEqual(attempts[0].items, [{ slug: 'trung-toan-coffee-robusta', variationId: 424, quantity: 2 }]);
-                assert.deepEqual(attempts, [attempts[0], attempts[0], attempts[0]]);
+                assert.equal(new Set(attempts.map(a => a.reference)).size, 3);
+                for (const attempt of attempts) assert.deepEqual(attempt, { ...attempts[0], reference: attempt.reference });
                 assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('coffee-shop-cart-v1'))), []);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
                 assert.deepEqual(errors, []);
