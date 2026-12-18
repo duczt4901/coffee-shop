@@ -120,6 +120,7 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
         trace.reason = "challenge_unavailable";
         return json({ code: "challenge_unavailable", error: "Dịch vụ xác minh đang gián đoạn. Vui lòng thử lại." }, 503);
     }
+    trace.report?.("request", "done");
     trace.stage = "catalog";
     trace.orderRef = parsed.data.reference;
     try {
@@ -137,6 +138,33 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
     }
 }
 
+// New checkout clients opt in. The last line carries the original JSON status and body.
+// Keep the same rate limiter, validation and single order submission for both formats.
+function streamOrder(request: Request, env: Env) {
+    const requestId = crypto.randomUUID();
+    const encoder = new TextEncoder();
+    let closed = false;
+    const body = new ReadableStream<Uint8Array>({
+        async start(controller) {
+            function write(event: unknown) {
+                if (!closed) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+            }
+            const response = await protectCheckout(request, env, trace => {
+                trace.report = (step, state, duration) => write({ step, state, duration });
+                return handleOrder(request, env, fetch, trace);
+            }, "order", requestId);
+            write({ status: response.status, result: await response.json() });
+            if (!closed) controller.close();
+            closed = true;
+        },
+        cancel() { closed = true; },
+    });
+    return new Response(body, { headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store, no-transform",
+        "X-Content-Type-Options": "nosniff", "X-Request-ID": requestId,
+    } });
+}
+
 const worker = {
     async scheduled({ cron }: { cron: string }, env: Env) {
         if (cron === ADDRESS_CATALOG_CRON && env.ADDRESS_CATALOG) await refreshAddressCatalog(env.ADDRESS_CATALOG);
@@ -152,6 +180,7 @@ const worker = {
             : json({ error: "Method not allowed" }, 405);
         if (path === "/api/orders") {
             if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+            if (request.headers.get("Accept") === "application/x-ndjson") return streamOrder(request, env);
             return protectCheckout(request, env, trace => handleOrder(request, env, fetch, trace));
         }
         if (path.startsWith("/api/")) return json({ error: "Not found" }, 404);

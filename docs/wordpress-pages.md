@@ -8,6 +8,17 @@ Tại `/thanh-toan/`, `POST /api/orders` trả `error` hoặc biên nhận có `
 
 Checkout tải Turnstile sau khi khách bấm “Đặt hàng COD”. Trạng thái “Đang gửi đơn…” và hướng dẫn thử lại thuộc giao diện checkout. Phần nhận thư đơn mới lấy từ “Recipient(s)” của email “New order” trong WooCommerce. Số gọi và Zalo công khai lấy từ Cài đặt → Là Vườn, qua `site_phone` và `site_zalo_url`.
 
+Tại `/thanh-toan/`, “Tiến độ đặt hàng” nằm dưới nút “Đặt hàng COD” và tự mở khi gửi. Khi Turnstile cần người dùng thao tác, ô xác minh hiện giữa nút và danh sách. “Thời gian đặt hàng” trong biên nhận cho phép xem lại sau khi trang cuộn về đầu. Nhãn và trạng thái thuộc giao diện `OrderProgress`, dùng các key trong [order-progress.ts](../src/lib/order-progress.ts). Không thêm trường ACF, không cần nhập liệu trong WordPress.
+
+| Key | Nguồn trạng thái |
+| --- | --- |
+| `form`, `browser` | Thông tin khách, giỏ hàng và Turnstile tại trình duyệt |
+| `request` | Worker xác thực yêu cầu `POST /api/orders` |
+| `products` | WooCommerce → Sản phẩm → giá, biến thể và kho |
+| `shipping` | WooCommerce → Cài đặt → Thanh toán → COD và Giao hàng → vùng Việt Nam |
+| `store` | WooCommerce → Cài đặt → Chung → `woocommerce_currency` và `woocommerce_calc_taxes` |
+| `create`, `receipt` | WooCommerce → Đơn hàng, phản hồi tạo đơn và kết quả đối chiếu biên nhận |
+
 Tại `/san-pham/[slug]/`, tên và giá trong modal mua lấy từ WooCommerce. Danh sách khối lượng trên trang và trong modal dùng `variations[].id`, `sizeLabel`, `priceVnd` và `available` từ snapshot catalog. Tình trạng mua được do biến thể WooCommerce cung cấp lúc build. Biến thể hết hàng được làm mờ, khóa chọn và có nhãn “Tạm hết hàng”. Hai CTA ở nội dung chính và thanh mua cố định mở cùng một modal khi lựa chọn còn hàng. Khi lựa chọn không thể mua, cả hai vị trí hiện “Tạm hết hàng”. Các nhãn thao tác, số lượng, tạm tính, phản hồi giới hạn và lỗi trong modal thuộc giao diện. Phản hồi thêm thành công chuyển từ dòng dưới CTA sang toast toàn site kèm nút mở giỏ hàng.
 
 Trang 404 dùng tiêu đề “Không tìm thấy trang” và giải thích do giao diện cung cấp. CTA trong phần nội dung lấy nhãn `site_nav_home` từ **Cài đặt → Là Vườn** và dẫn về `/`. Tên website trong tiêu đề trình duyệt lấy từ `site_name`.

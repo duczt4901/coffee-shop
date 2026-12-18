@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { formatListingPrice, formatPrice, readCart } from "../src/lib/commerce";
 import { getShipping } from "../src/lib/checkout-config";
 import { orderSchema, resolveLines } from "../src/lib/orders";
+import { readOrderResponse } from "../src/lib/order-progress";
 import worker, { handleCheckoutConfig, handleOrder, type Env } from "../worker/index";
 import { input, env, origin, mockWoo } from "./fixtures/woo-v3";
 import { wooCommerceOrderConfig } from "../worker/woocommerce-order";
@@ -119,6 +120,80 @@ test("order endpoint rejects cross-origin requests, oversized bodies and malform
 });
 
 const configRequest = new Request(origin + "/api/checkout-config");
+const streamingRequest = () => new Request(origin + "/api/orders", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json", Accept: "application/x-ndjson" },
+    body: JSON.stringify(input),
+});
+
+test("live progress precedes Woo completion, uses one POST and discloses no customer details", { timeout: 4000 }, async t => {
+    const m = mockWoo();
+    let release!: () => void, notify!: () => void;
+    const paused = new Promise<void>(resolve => { release = resolve; });
+    const creating = new Promise<void>(resolve => { notify = resolve; });
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        const result = await m.send(url, init);
+        if (url === env.WOO_ORDER_ENDPOINT) await paused;
+        return result;
+    });
+    const response = await worker.fetch(streamingRequest(), env);
+    assert.match(response.headers.get("Content-Type")!, /ndjson/);
+    assert.ok(response.headers.has("X-Request-ID"));
+    const copy = response.clone();
+    const seen: string[] = [];
+    const receipt = readOrderResponse(response, (step, state) => {
+        seen.push(step + "-" + state);
+        if (step === "create" && state === "running") notify();
+    });
+    await creating;
+    assert.equal(m.posts.length, 1);
+    for (const key of ["shipping", "products", "store"]) assert(seen.includes(key + "-done"));
+    assert(!seen.includes("receipt-running"));
+    release();
+    const { status, result } = await receipt;
+    assert.equal(status, 201);
+    assert.equal(result.orderNumber, "1");
+    assert.deepEqual(seen.slice(-2), ["create-done", "receipt-running"]);
+    assert.equal(m.posts.length, 1);
+    const frames = await copy.text();
+    for (const secret of [input.customer.name, input.customer.phone, input.turnstileToken, env.WOO_CONSUMER_SECRET, "billing"]) {
+        assert(!frames.includes(secret));
+    }
+});
+
+test("a failed parallel check reports its stage and prevents creation", async t => {
+    const m = mockWoo();
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        if (url.includes("/settings/general")) throw new Error("private");
+        return m.send(url, init);
+    });
+    const seen: string[] = [];
+    const response = await worker.fetch(streamingRequest(), env);
+    const { status, result } = await readOrderResponse(response, (step, state) => seen.push(step + "-" + state));
+    assert.equal(status, 503);
+    assert.equal(result.code, "checkout_unavailable");
+    assert(seen.includes("store-failed"));
+    assert(!seen.includes("create-running"));
+    assert.equal(m.posts.length, 0);
+});
+
+test("fragmented or incomplete streams never substitute a progress event for a receipt", async () => {
+    const headers = { "Content-Type": "application/x-ndjson" };
+    const premature = '{"step":"receipt","state":"done"}\n';
+    await assert.rejects(readOrderResponse(new Response(premature, { headers }), () => assert.fail()), /invalid/);
+    const first = '{"step":"create","state":"done"}\n';
+    await assert.rejects(readOrderResponse(new Response(first, { headers }), () => {}), /incomplete/);
+    const bytes = new TextEncoder().encode(first + '{"status":409,"result":{"error":"Giá đã đổi"}}\n');
+    const body = new ReadableStream({ start(controller) {
+        for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
+        controller.close();
+    } });
+    const seen: string[] = [];
+    const reply = await readOrderResponse(new Response(body, { headers }), step => seen.push(step));
+    assert.equal(reply.status, 409);
+    assert.equal(reply.result.error, "Giá đã đổi");
+    assert.deepEqual(seen, ["create"]);
+});
+
 const submit = (send: typeof fetch, body: unknown = input, config: Env = env) => handleOrder(new Request(origin + "/api/orders", {
     method:"POST", headers:{Origin:origin,"Content-Type":"application/json"}, body:JSON.stringify(body),
 }), config, send);

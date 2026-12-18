@@ -1,9 +1,12 @@
+import type { ReportStep } from "../src/lib/order-progress";
+
 export interface CheckoutProtectionEnv {
     ORDER_RATE_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
     CHECKOUT_CONFIG_RATE_LIMITER?: CheckoutProtectionEnv["ORDER_RATE_LIMITER"];
 }
 
 export type CheckoutTrace = {
+    report?: ReportStep;
     stage: "rate_limit" | "validation" | "challenge" | "policy" | "woocommerce" | "catalog" | "receipt";
     wooWaitMs?: number;
     wooStatus?: number;
@@ -25,13 +28,12 @@ export function uncertainOrder() {
     );
 }
 
-export async function protectCheckout(request: Request, env: CheckoutProtectionEnv, submit: (trace: CheckoutTrace) => Promise<Response>, kind: "order" | "config" = "order") {
+export async function protectCheckout(request: Request, env: CheckoutProtectionEnv, submit: (trace: CheckoutTrace) => Promise<Response>, kind: "order" | "config" = "order", requestId = crypto.randomUUID()) {
     const started = performance.now();
     const limiter = kind === "order" ? env.ORDER_RATE_LIMITER : env.CHECKOUT_CONFIG_RATE_LIMITER;
     const trace: CheckoutTrace = { stage: "rate_limit" };
 
     function finish(response: Response, outcome: string) {
-        const requestId = crypto.randomUUID();
         response.headers.set("X-Request-ID", requestId);
         const entry = {
             event: kind === "order" ? "checkout_order_request" : "checkout_config_request",

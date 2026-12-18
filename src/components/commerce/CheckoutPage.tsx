@@ -10,6 +10,7 @@ import { useCart } from "./useCart";
 import { CartItems } from "./CartItems";
 import { openCartDrawer } from "./cart-drawer";
 import { OrderForm, OrderReceipt, useOrder } from "./OrderForm";
+import { OrderProgress } from "./OrderProgress";
 import styles from "./Commerce.module.css";
 
 function CheckoutLayout({ title, children }: { title?: string; children: ReactNode }) {
@@ -45,6 +46,7 @@ function Checkout({ requested }: { requested: string[] }) {
                 {order.receipt ? (
                     <OrderReceipt receipt={order.receipt}>
                         {order.warning && <p role="alert">{order.warning}</p>}
+                        <OrderProgress timeline={order.timeline} />
                         <Button href="/san-pham/">Tiếp tục mua sắm</Button>
                     </OrderReceipt>
                 ) : !cart.ready ? <p role="status">Đang tải giỏ hàng…</p> : (

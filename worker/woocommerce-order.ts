@@ -106,12 +106,26 @@ export async function submitWooCommerceOrder(input: OrderInput, config: Config, 
     try { lines = resolveLines(input.items); } catch { return invalidProduct; }
     if (lines.some((line, i) => line.size !== input.displayed[i].size)) return invalidProduct;
     const signal = AbortSignal.timeout(22000);
-    const [policy, prices, settings] = await Promise.all([
-        checkoutPolicy(config, send, signal), livePrices(lines, config, send, signal),
-        get(config, "/settings/general?_fields=id,value", send, signal),
+    async function check<T>(step: "products" | "shipping" | "store", task: Promise<T>) {
+        const start = performance.now();
+        trace.report?.(step, "running");
+        try {
+            const result = await task;
+            trace.report?.(step, "done", performance.now() - start);
+            return result;
+        } catch (error) {
+            trace.report?.(step, "failed", performance.now() - start);
+            throw error;
+        }
+    }
+    const [policy, prices] = await Promise.all([
+        check("shipping", checkoutPolicy(config, send, signal)),
+        check("products", livePrices(lines, config, send, signal)),
+        check("store", get(config, "/settings/general?_fields=id,value", send, signal).then(settings => {
+            const general = Object.fromEntries(settings.map((s: {id: string; value: string}) => [s.id, s.value]));
+            if (general.woocommerce_currency !== "VND" || general.woocommerce_calc_taxes !== "no") throw new Error("unsupported_store");
+        })),
     ]);
-    const general = Object.fromEntries(settings.map((s: {id: string; value: string}) => [s.id, s.value]));
-    if (general.woocommerce_currency !== "VND" || general.woocommerce_calc_taxes !== "no") throw new Error("unsupported_store");
     if (!policy.enabled) return { code: "checkout_paused", error: "Cửa hàng đang tạm dừng nhận đơn COD." } as const;
     if (!prices) return invalidProduct;
     const subtotal = prices.reduce((sum, price, i) => sum + price * lines[i].quantity, 0);
@@ -135,6 +149,7 @@ export async function submitWooCommerceOrder(input: OrderInput, config: Config, 
     // From dispatch on, even an error response can follow a successful database write.
     trace.stage = "woocommerce";
     trace.orderAttempts = 1;
+    trace.report?.("create", "running");
     const start = performance.now();
     try {
         const response = await send(config.base + "/orders", {
@@ -144,6 +159,8 @@ export async function submitWooCommerceOrder(input: OrderInput, config: Config, 
         trace.wooStatus = response.status;
         if (response.status === 409 && (await response.json())?.code === "lavuon_stock_changed") return invalidProduct;
         if (response.status !== 201) throw new Error("woo_create_failed");
+        trace.report?.("create", "done", performance.now() - start);
+        trace.report?.("receipt", "running");
         trace.stage = "receipt";
         const order = await response.json();
         if (!Number.isSafeInteger(order.id) || order.id <= 0 || typeof order.number !== "string" || !order.number.trim() ||

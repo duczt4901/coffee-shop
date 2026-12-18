@@ -2,6 +2,12 @@
 
 Production từ 17/12/2026. Worker `11fc3c54` nhận 100% lưu lượng. Theo dõi đơn trong Woo vì máy chủ chưa gửi được email. Xem [đối soát và quay lui](woo-recovery.md).
 
+## Theo dõi tiến độ đặt hàng
+
+Trang thanh toán hiển thị tám bước kể từ lúc gửi form. Trình duyệt kiểm tra thông tin và giỏ hàng, chạy Turnstile rồi gửi một yêu cầu. Worker xác thực, kiểm tra song song ba nhóm (giá và kho, COD và giao hàng, tiền tệ và thuế), tạo đơn rồi đối chiếu biên nhận. Thời gian tổng tính từ lúc bấm nút, bao gồm thời gian mạng. Không cộng thời gian ba nhóm chạy song song. Chỉ cuộn lên đầu trang khi biên nhận hợp lệ.
+
+Khi triển khai, cập nhật cả trang và Worker. Trình duyệt gửi `Accept: application/x-ndjson` cho `POST /api/orders`. HTTP 200 khi mở luồng chỉ cho biết đã bắt đầu truyền dữ liệu. Mỗi dòng tiến độ chứa `step`, `state` và có thể có `duration` (ms). Dòng cuối chứa `status` và `result` tương ứng mã HTTP và nội dung JSON của API cũ. Đọc mã này hoặc trường `status` của log `checkout_order_request` để xác định kết quả. Mất dòng cuối thì giữ mã chờ đối soát và không tự gửi lại. Client cũ vẫn nhận JSON. Trang mới cũng đọc được JSON khi quay lui Worker, khi đó không có thời gian riêng cho từng bước trên máy chủ.
+
 ## Luồng dữ liệu
 
 1. Next xuất trang tĩnh. Catalog có `wooId` của sản phẩm cha và ID từng biến thể. Ảnh, giao diện và giỏ `coffee-shop-cart-v1` vẫn nằm phía trình duyệt. Mở hoặc sửa giỏ không yêu cầu WordPress. Mốc gợi ý miễn phí nằm ở [checkout-config.ts](../src/lib/checkout-config.ts).

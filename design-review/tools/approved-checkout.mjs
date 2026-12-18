@@ -149,10 +149,13 @@ async function measure(width,height) {
         assert((await form.locator('dd').allTextContents()).includes('25.000 ₫'));
         assert.equal(requests.length,1);
         assert.equal(requests[0].shippingFee,20000);
+        await page.locator('details[open] li[data-state="failed"]').filter({hasText:'phí giao hàng'}).waitFor();
         assert.deepEqual(requests[0].items,[robusta]);
         await picture('shipping-changed');
         await order().click();
         await page.getByText('Đơn hàng FIXTURE-001').waitFor();
+        await page.waitForFunction(() => window.scrollY === 0);
+        assert.equal(await page.locator('details li[data-state="done"]').count(),8);
         assert.equal(requests.length,2);
         assert.equal(requests[1].shippingFee,25000);
         assert.notEqual(requests[1].reference,requests[0].reference);

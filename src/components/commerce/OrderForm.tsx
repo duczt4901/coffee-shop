@@ -8,6 +8,9 @@ import { LinkMarker } from "@/components/ui/LinkMarker";
 import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem } from "@/lib/commerce";
 import { getShipping, loadCheckoutConfig, type StorefrontCheckoutConfig } from "@/lib/checkout-config";
 import { runCheckoutTurnstile } from "@/lib/checkout-turnstile";
+import { mark, readOrderResponse, type ReportStep, type Timeline } from "@/lib/order-progress";
+import { getSmoothScroll } from "@/lib/smooth-scroll";
+import { OrderProgress } from "./OrderProgress";
 import { openCartDrawer } from "./cart-drawer";
 import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
@@ -58,6 +61,11 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     const [config, setConfig] = useState<StorefrontCheckoutConfig | null>();
     const [configVersion, setConfigVersion] = useState(0);
     const [outcome, setOutcome] = useState<Outcome>({ state: "idle" });
+    const [timeline, setTimeline] = useState<Timeline>({});
+    const report: ReportStep = (step, state, duration) => {
+        const now = Date.now();
+        setTimeline(prev => mark(prev, step, state, now, duration));
+    };
     const [prices, setPrices] = useState<Record<string, number>>({});
     const challengeContainer = useRef<HTMLDivElement>(null);
     const active = useRef<AbortController>(null);
@@ -88,7 +96,10 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     const failed = outcome.state === "failed" ? outcome : null;
     const unresolved = outcome.state === "unknown" ? outcome.reference : "";
     const blocked = !!(failed?.review || failed?.unavailable || unresolved);
-    const reset = () => setOutcome({ state: "idle" });
+    const reset = () => {
+        setTimeline({});
+        setOutcome({ state: "idle" });
+    };
     const fail = (error: string) => setOutcome({ state: "failed", error });
     const stillCurrent = () => version === current.current && (isCartCurrent?.() ?? true);
     async function acknowledge() {
@@ -108,6 +119,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     async function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (active.current || sending || blocked || outcome.state === "success" || !lines.length || !config?.enabled) return;
+        setTimeline(mark({}, "form", "running", Date.now()));
         const form = new FormData(event.currentTarget);
         const customer = Object.fromEntries(["name", "phone", "email", "city", "ward", "address"].map(key => [key, String(form.get(key) ?? "").trim()]));
         if (!customer.city || !customer.ward) {
@@ -132,23 +144,29 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 const pending = await priorOrder();
                 if (pending) return setOutcome({ state: "unknown", reference: pending });
                 if (!stillCurrent()) return fail(changed);
+                report("form", "done");
+                report("browser", "running");
                 let turnstileToken;
                 try {
                     turnstileToken = await runCheckoutTurnstile(challengeContainer.current, config.turnstileSiteKey, controller.signal);
                 } catch { return fail("Chưa xác minh được lượt đặt hàng. Vui lòng thử lại."); }
                 controller.signal.throwIfAborted();
                 if (!stillCurrent()) return fail(changed);
+                report("browser", "done");
+                report("request", "running");
                 const reference = crypto.randomUUID();
                 const body = JSON.stringify({ reference, customer, items: itemsSent, displayed, shippingFee: shipping,
                     notes: String(form.get("notes") ?? "").trim(), website: String(form.get("website") ?? ""), turnstileToken });
                 localStorage.setItem(pendingKey, reference);
                 dispatched = reference;
                 const response = await fetch("/api/orders", {
-                    method: "POST", headers: { "Content-Type": "application/json" }, body,
+                    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" }, body,
                     signal: AbortSignal.any([controller.signal, AbortSignal.timeout(55000)]),
                 });
-                const result = await response.json();
-                if (rejected.get(result?.code) === response.status) {
+                const { status, result } = await readOrderResponse(response, report);
+                if (rejected.get(result?.code) === status) {
+                    if (result.code === "shipping_changed" || result.code === "checkout_paused") report("shipping", "failed");
+                    if (result.code === "product_changed" || result.code === "price_changed") report("products", "failed");
                     localStorage.removeItem(pendingKey);
                     dispatched = "";
                     if (!stillCurrent()) return fail(changed);
@@ -162,7 +180,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     return setOutcome({ state: "failed", error: result.error || "Chưa thể gửi đơn. Vui lòng thử lại.",
                         review, unavailable: result.code === "product_changed" });
                 }
-                if (response.status !== 201 || typeof result?.orderNumber !== "string" || !result.orderNumber.trim() ||
+                if (status !== 201 || typeof result?.orderNumber !== "string" || !result.orderNumber.trim() ||
                     result.subtotal !== subtotal || result.shippingFee !== shipping || result.total !== (shipping === null ? null : subtotal + shipping)) {
                     return setOutcome({ state: "unknown", reference });
                 }
@@ -173,6 +191,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                         warning = "";
                     }
                 } catch { /* Preserve the receipt even if cart storage fails. */ }
+                report("receipt", "done");
                 setOutcome({ state: "success", receipt: result, warning });
             });
         } catch {
@@ -184,6 +203,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     }
 
     return { lines, subtotal, shipping, sending, challengeContainer, submit, config, blocked, unresolved, acknowledge,
+        timeline,
         error: failed?.error ?? "", needsReview: failed?.review, accept: reset, unavailable: failed?.unavailable,
         receipt: outcome.state === "success" ? outcome.receipt : null,
         warning: outcome.state === "success" ? outcome.warning : "",
@@ -192,7 +212,13 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
 
 export function OrderReceipt({ receipt, children }: { receipt: Receipt; children?: ReactNode }) {
     const receiptRef = useRef<HTMLDivElement>(null);
-    useEffect(() => { receiptRef.current?.focus(); }, []);
+    useEffect(() => {
+        receiptRef.current?.focus({ preventScroll: true });
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const lenis = getSmoothScroll();
+        if (lenis) lenis.scrollTo(0, { immediate: reduced, force: true });
+        else window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
+    }, []);
     return (
         <div ref={receiptRef} tabIndex={-1} className={styles.receipt} role="status">
             <p className={styles.receiptId}>Đơn hàng {receipt.orderNumber}</p>
@@ -306,6 +332,7 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     {sending ? "Đang gửi đơn…" : <>Đặt hàng COD <LinkMarker /></>}
                 </Button>
                 <div ref={challengeContainer} data-reveal-skip className={styles.checkoutChallenge} />
+                <OrderProgress timeline={order.timeline} sending={sending} uncertain={!!order.unresolved} />
                 {config === undefined && <p role="status" className={styles.summaryNote}>Đang tải thông tin giao hàng…</p>}
                 {config === null && <p role="status" className={styles.summaryNote}>
                     Chưa tải được thông tin giao hàng. <button type="button" className={styles.textLink} onClick={reloadConfig}>Thử lại</button>
