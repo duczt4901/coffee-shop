@@ -15,7 +15,7 @@ import { openCartDrawer } from "./cart-drawer";
 import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
 
-type Receipt = { orderNumber: string; subtotal: number; shippingFee: number | null; total: number | null };
+type Receipt = { sellerReview?: boolean; orderNumber: string; subtotal: number; shippingFee: number | null; total: number | null };
 type Outcome =
     | { state: "idle" | "sending" }
     | { state: "failed"; error: string; review?: boolean; unavailable?: boolean }
@@ -165,8 +165,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 });
                 const { status, result } = await readOrderResponse(response, report);
                 if (rejected.get(result?.code) === status) {
-                    if (result.code === "shipping_changed" || result.code === "checkout_paused") report("shipping", "failed");
-                    if (result.code === "product_changed" || result.code === "price_changed") report("products", "failed");
+                    if (["product_changed", "shipping_changed", "price_changed"].includes(result.code)) report("create", "failed");
                     localStorage.removeItem(pendingKey);
                     dispatched = "";
                     if (!stillCurrent()) return fail(changed);
@@ -180,8 +179,13 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     return setOutcome({ state: "failed", error: result.error || "Chưa thể gửi đơn. Vui lòng thử lại.",
                         review, unavailable: result.code === "product_changed" });
                 }
-                if (status !== 201 || typeof result?.orderNumber !== "string" || !result.orderNumber.trim() ||
-                    result.subtotal !== subtotal || result.shippingFee !== shipping || result.total !== (shipping === null ? null : subtotal + shipping)) {
+                // A tab can have an older catalogue. A review acknowledges the request, not a final price.
+                const matches = result?.sellerReview === true
+                    ? result.reference === reference && Number.isSafeInteger(result.subtotal) && result.subtotal > 0 &&
+                        (result.shippingFee === null || result.shippingFee === 0) &&
+                        result.total === (result.shippingFee === null ? null : result.subtotal)
+                    : result?.subtotal === subtotal && result.shippingFee === shipping && result.total === (shipping === null ? null : subtotal + shipping);
+                if (status !== 201 || typeof result?.orderNumber !== "string" || !result.orderNumber.trim() || !matches) {
                     return setOutcome({ state: "unknown", reference });
                 }
                 let warning = "Đơn đã được ghi nhận. Vui lòng kiểm tra lại giỏ hàng trước khi mua tiếp.";
@@ -192,7 +196,10 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     }
                 } catch { /* Preserve the receipt even if cart storage fails. */ }
                 report("receipt", "done");
-                setOutcome({ state: "success", receipt: result, warning });
+                const receipt = result.sellerReview === true
+                    ? { orderNumber: result.orderNumber, sellerReview: true, subtotal, shippingFee: shipping, total: null }
+                    : result;
+                setOutcome({ state: "success", receipt, warning });
             });
         } catch {
             if (dispatched) setOutcome({ state: "unknown", reference: dispatched });
@@ -222,10 +229,12 @@ export function OrderReceipt({ receipt, children }: { receipt: Receipt; children
     return (
         <div ref={receiptRef} tabIndex={-1} className={styles.receipt} role="status">
             <p className={styles.receiptId}>Đơn hàng {receipt.orderNumber}</p>
-            <p>Đơn hàng đã được ghi nhận. Cửa hàng sẽ liên hệ qua số điện thoại của bạn để xác nhận trước khi giao.</p>
+            <p>{receipt.sellerReview
+                ? "Đã nhận yêu cầu đặt hàng. Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng cùng số tiền cần thanh toán."
+                : "Đơn hàng đã được ghi nhận. Cửa hàng sẽ liên hệ qua số điện thoại của bạn để xác nhận trước khi giao."}</p>
             <p>
-                <strong>{receipt.total === null ? "Tiền hàng" : "Thanh toán khi nhận hàng"}: {formatPrice(receipt.total ?? receipt.subtotal)}</strong>
-                {receipt.shippingFee === null && <><br />Phí giao hàng sẽ được xác nhận qua điện thoại.</>}
+                <strong>{receipt.sellerReview ? "Tiền hàng tạm tính" : receipt.total === null ? "Tiền hàng" : "Thanh toán khi nhận hàng"}: {formatPrice(receipt.total ?? receipt.subtotal)}</strong>
+                {!receipt.sellerReview && receipt.shippingFee === null && <><br />Phí giao hàng sẽ được xác nhận qua điện thoại.</>}
             </p>
             {children}
         </div>
@@ -281,7 +290,7 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     <RevealLine side="bottom" className="text-[color:var(--line)]" />
                     <h3>Thanh toán khi nhận hàng (COD)</h3>
                     <p className={styles.muted}>
-                        Bạn thanh toán trực tiếp cho đơn vị giao hàng. Cửa hàng sẽ gọi xác nhận thông tin và phí giao hàng trước khi gửi đơn.
+                        Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng và tổng tiền trước khi giao. Bạn thanh toán khi nhận hàng.
                     </p>
                 </div>
             </fieldset>
@@ -306,12 +315,12 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     </div>
                     <div data-reveal-step={lines.length + 2} className={styles.summaryRow}>
                         <RevealLine side="bottom" className="text-foreground/15" />
-                        <dt>Giao hàng</dt>
+                        <dt>Giao hàng dự kiến</dt>
                         <dd>{!config?.enabled ? "Chưa có phí" : shipping === null ? "Cửa hàng xác nhận" : shipping === 0 ? "Miễn phí" : formatPrice(shipping)}</dd>
                     </div>
                     <div data-reveal-step={lines.length + 3} className={`${styles.summaryRow} ${styles.total}`}>
                         <RevealLine side="bottom" className="text-foreground/15" />
-                        <dt>{shipping === null ? "Tổng tiền hàng" : "Tổng thanh toán"}</dt>
+                        <dt>{shipping === null ? "Tiền hàng dự kiến" : "Tổng tiền dự kiến"}</dt>
                         <dd className="whitespace-nowrap">{formatPrice(subtotal + (shipping ?? 0))}</dd>
                     </div>
                 </dl>

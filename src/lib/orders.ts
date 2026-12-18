@@ -32,6 +32,6 @@ export function resolveLines(items: OrderInput["items"]) {
         const key = cartItemKey(item);
         if (!product?.wooId || seen.has(key)) throw new Error("Sản phẩm không hợp lệ hoặc đã hết hàng.");
         seen.add(key);
-        return { product_id: product.wooId, variation_id: item.variationId, quantity: item.quantity, size: product.sizeLabel, slug: product.slug };
+        return { product_id: product.wooId, variation_id: item.variationId, quantity: item.quantity, size: product.sizeLabel, price: product.priceVnd };
     });
 }

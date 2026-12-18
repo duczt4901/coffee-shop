@@ -4,20 +4,17 @@ WordPress quản lý chữ và ảnh. React giữ bố cục, liên kết, hiệ
 
 ACF quản lý nội dung của 7 Pages. **Cài đặt → Là Vườn** quản lý nội dung dùng chung và ảnh giao diện. Yoast quản lý SEO, WooCommerce quản lý từng sản phẩm và WordPress Posts quản lý bài viết. Các nhãn thao tác, trạng thái lỗi và quy tắc thanh toán thuộc giao diện hoặc cấu hình ứng dụng.
 
-Tại `/thanh-toan/`, `POST /api/orders` trả `error` hoặc biên nhận có `orderNumber`. Bản production dùng WooCommerce → Thanh toán → COD và Giao hàng → vùng Việt Nam → Miễn phí giao hàng theo mức tối thiểu. Giỏ gợi ý mốc 500.000 ₫. Checkout đọc `GET /api/checkout-config`. Dưới ngưỡng, biên nhận để trống tổng thanh toán. Trong email Woo và chi tiết đơn, Worker đặt `shipping_lines[].method_title` thành “Cửa hàng sẽ gọi xác nhận phí giao hàng. Tổng tiền bên dưới chưa gồm phí giao hàng.” vì Woo vẫn in tổng tiền hàng. Khi đủ ngưỡng, dùng “Miễn phí giao hàng”. Nếu khách bỏ trống email, Worker bỏ `billing.email`. Không đổi ACF.
+Tại `/thanh-toan/`, giỏ và tổng tiền dùng giá lúc build từ WooCommerce → Sản phẩm. “Giao hàng dự kiến” và “Tổng tiền dự kiến” dùng mốc 500.000 ₫ từ `freeShippingThreshold`. Dòng `shipping_lines[].method_title` trong Woo ghi “Dự kiến miễn phí giao hàng” từ mốc này, dưới ngưỡng ghi “Cửa hàng sẽ gọi xác nhận phí giao hàng. Tổng tiền bên dưới chưa gồm phí giao hàng.” Phí tạm ghi bằng 0. Người bán kiểm tra và xác nhận số tiền thực tế trước khi giao. Nếu khách bỏ trống email, Worker bỏ `billing.email`. Không đổi ACF.
 
 Checkout tải Turnstile sau khi khách bấm “Đặt hàng COD”. Trạng thái “Đang gửi đơn…” và hướng dẫn thử lại thuộc giao diện checkout. Phần nhận thư đơn mới lấy từ “Recipient(s)” của email “New order” trong WooCommerce. Số gọi và Zalo công khai lấy từ Cài đặt → Là Vườn, qua `site_phone` và `site_zalo_url`.
 
-Tại `/thanh-toan/`, “Tiến độ đặt hàng” nằm dưới nút “Đặt hàng COD” và tự mở khi gửi. Khi Turnstile cần người dùng thao tác, ô xác minh hiện giữa nút và danh sách. “Thời gian đặt hàng” trong biên nhận cho phép xem lại sau khi trang cuộn về đầu. Nhãn và trạng thái thuộc giao diện `OrderProgress`, dùng các key trong [order-progress.ts](../src/lib/order-progress.ts). Không thêm trường ACF, không cần nhập liệu trong WordPress.
+Tại `/thanh-toan/`, “Tiến độ đặt hàng” nằm dưới nút “Đặt hàng COD” và tự mở khi gửi. Danh sách còn năm bước. Bỏ ba dòng `products`, `shipping`, `store` vì cửa hàng sẽ kiểm tra sau khi nhận đơn. Khi Turnstile cần người dùng thao tác, ô xác minh hiện giữa nút và danh sách. “Thời gian đặt hàng” trong biên nhận cho phép xem lại sau khi trang cuộn về đầu. Nhãn và trạng thái thuộc giao diện `OrderProgress`, dùng các key trong [order-progress.ts](../src/lib/order-progress.ts). Không thêm trường ACF, không cần nhập liệu trong WordPress.
 
 | Key | Nguồn trạng thái |
 | --- | --- |
 | `form`, `browser` | Thông tin khách, giỏ hàng và Turnstile tại trình duyệt |
 | `request` | Worker xác thực yêu cầu `POST /api/orders` |
-| `products` | WooCommerce → Sản phẩm → giá, biến thể và kho |
-| `shipping` | WooCommerce → Cài đặt → Thanh toán → COD và Giao hàng → vùng Việt Nam |
-| `store` | WooCommerce → Cài đặt → Chung → `woocommerce_currency` và `woocommerce_calc_taxes` |
-| `create`, `receipt` | WooCommerce → Đơn hàng, phản hồi tạo đơn và kết quả đối chiếu biên nhận |
+| `create`, `receipt` | WooCommerce → Đơn hàng → “Chờ cửa hàng xác nhận” (`wc-lavuon-review` trong plugin `lavuon-order-guard.php`), mã đơn và kết quả đối chiếu. Biên nhận hiển thị “Tiền hàng tạm tính” và hướng dẫn chờ cửa hàng gọi. |
 
 Tại `/san-pham/[slug]/`, tên và giá trong modal mua lấy từ WooCommerce. Danh sách khối lượng trên trang và trong modal dùng `variations[].id`, `sizeLabel`, `priceVnd` và `available` từ snapshot catalog. Tình trạng mua được do biến thể WooCommerce cung cấp lúc build. Biến thể hết hàng được làm mờ, khóa chọn và có nhãn “Tạm hết hàng”. Hai CTA ở nội dung chính và thanh mua cố định mở cùng một modal khi lựa chọn còn hàng. Khi lựa chọn không thể mua, cả hai vị trí hiện “Tạm hết hàng”. Các nhãn thao tác, số lượng, tạm tính, phản hồi giới hạn và lỗi trong modal thuộc giao diện. Phản hồi thêm thành công chuyển từ dòng dưới CTA sang toast toàn site kèm nút mở giỏ hàng.
 
@@ -205,9 +202,9 @@ Chạy `pnpm test:pages`, `pnpm test:cms-export`, `pnpm build` và `pnpm check:s
 
 | Vị trí | Trang nguồn và key | Thay đổi và thao tác quản trị |
 | --- | --- | --- |
-| Giỏ và `/thanh-toan/` | WooCommerce → Sản phẩm, Store API `id` → `wooId`, `slug`, `variations[].id`, thuộc tính Khối lượng, `prices.price`, `is_in_stock`, `is_purchasable` | Kiểm tra đúng biến thể, đơn giá và trạng thái. Giá thay đổi cần khách chọn “Tôi đồng ý với giá mới”. Nếu không thể báo lại, hiện “Tải lại giá và tồn kho” và liên kết tới `/lien-he/`. Đồng bộ lại catalog khi đổi giá hoặc quy cách. |
-| Phí, ngưỡng và trạng thái nhận đơn | Woo REST v3 `payment_gateways/cod.enabled`, `shipping/zones/{id}/locations` và `methods` → `free_shipping.settings.min_amount` | Vùng riêng VN, mức tối thiểu 500000. Checkout hiển thị miễn phí khi phí bằng 0, phí chờ xác nhận khi `null`. Nếu phí đổi, giữ dữ liệu đang nhập và yêu cầu kiểm tra lại. |
-| Lỗi form, biên nhận và giỏ đã đổi | `OrderForm`, `CheckoutPage`, Worker và Woo REST v3. Biên nhận dùng `orderNumber`, `subtotal`, `shippingFee`, `total` | Tại `/thanh-toan/`, khi chưa rõ kết quả, giữ giỏ, khóa gửi và hiện mã đối soát `lavuon_reference` hoặc cảnh báo “Thiết bị còn một giao dịch từ phiên bản cũ”. Hai nút “Liên hệ kiểm tra đơn” và “Tôi đã đối soát với cửa hàng” thuộc frontend. Không thêm trường ACF. |
+| Giỏ và `/thanh-toan/` | WooCommerce → Sản phẩm, Store API `id` → `wooId`, `slug`, `variations[].id`, thuộc tính Khối lượng, `prices.price`, `is_in_stock`, `is_purchasable` | Đồng bộ catalog khi đổi giá, quy cách hoặc trạng thái sản phẩm. Người bán kiểm tra giá và tồn kho khi xử lý yêu cầu trong Woo. |
+| Phí, ngưỡng và trạng thái nhận đơn | `GET /api/checkout-config`, `freeShippingThreshold`, `CHECKOUT_PAUSED` | Worker trả phí dự kiến và công tắc nhận yêu cầu. Người bán đối chiếu WooCommerce → Cài đặt → Giao hàng, COD, tiền tệ và thuế khi xử lý đơn. |
+| Lỗi form, biên nhận và giỏ đã đổi | `OrderForm`, `CheckoutPage`, Worker và Woo REST v3. Biên nhận dùng `orderNumber`, `reference`, `sellerReview`, `subtotal`, `shippingFee`, `total` | Tại `/thanh-toan/`, khi chưa rõ kết quả, giữ giỏ, khóa gửi và hiện mã đối soát `lavuon_reference` hoặc cảnh báo “Thiết bị còn một giao dịch từ phiên bản cũ”. Hai nút “Liên hệ kiểm tra đơn” và “Tôi đã đối soát với cửa hàng” thuộc frontend. Không thêm trường ACF. |
 | Form tư vấn ở footer | Trang cấu hình chung, `site_contact_name`, `site_contact_phone`, `site_contact_submit`, `site_contact_draft_hint`, `site_contact_message_intro`, `site_contact_zalo`. Trang cung cấp có `wholesale_contact_cta` | Chỉ hiện nút gửi theo cấu hình chung khi có URL HTTPS hợp lệ. Trường hợp còn lại dùng “Soạn tin nhắn Zalo” và gợi ý bản nháp. Kiểm tra biến build theo [hướng dẫn tích hợp](integrations.md). |
 | Header toàn site | Trang cấu hình chung, `site_nav_order` và nhãn điều hướng hiện có | Khi cuộn xuống, áp dụng ngưỡng 80% chiều cao khung nhìn theo [quy ước bố cục](section-layout.md). Giữ nguyên nội dung và thứ tự menu. |
 

@@ -17,6 +17,8 @@ Production đã chuyển REST v3 ngày 17/12/2026. Giữ tài nguyên cũ phục
 
 ## Quay lui và dọn sau nghiệm thu
 
+Với bản chờ người bán xác nhận, đặt `CHECKOUT_PAUSED=true` để tạm ngừng nhận yêu cầu. Giữ nguyên plugin 1.1.0 và mọi mã đã nhận. Khôi phục Worker và assets liền trước cùng `WOO_VN_ZONE_ID` và kiểm tra công tắc COD trong Woo vì Worker cũ dùng cổng này. Tiếp tục xử lý thủ công các đơn `wc-lavuon-review` còn tồn. Không gửi lại đơn khi chuyển phiên bản. Xem [luồng xác nhận của cửa hàng](cod-checkout.md).
+
 Ngày 17/12, Worker `11fc3c54-f447-4af3-ac84-164ed4b483b2` nhận 100%. Bản trước là `752d15bb-cc05-4723-ab68-2d1a15567eb2`. Cả hai cron còn trên Cloudflare. Bản v3 chỉ xử lý cron địa chỉ. Woo vùng 1, phương thức 1 trước khi đổi là Free shipping → No requirement, mức tối thiểu 0. Hiện là Minimum order amount 500000. Chỉ khôi phục quy tắc cũ sau khi đã đưa Worker về bản cũ. Không kích hoạt lại khóa thử đã thu hồi. #477 ở thùng rác còn cờ email chưa xác nhận, #478 chờ thanh toán, #480 đã hủy. Không giao các đơn thử.
 
 Khi có lỗi, tạm dừng nhận đơn, xác định mốc chuyển, đối soát đơn v3 kể cả lần gửi mất phản hồi. Khôi phục đồng bộ Worker, assets, binding, khóa an toàn, plugin và lịch cũ theo bản đã kiểm tra ngay trước phát hành. Phiên ghi nhận lúc audit là `752d15bb-cc05-4723-ab68-2d1a15567eb2`. Không khôi phục đè cơ sở dữ liệu đang bán. Trước khi mở lại phải xử lý các mã v3 còn chờ vì frontend cũ không đọc được chúng.

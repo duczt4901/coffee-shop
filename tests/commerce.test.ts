@@ -146,7 +146,8 @@ test("live progress precedes Woo completion, uses one POST and discloses no cust
     });
     await creating;
     assert.equal(m.posts.length, 1);
-    for (const key of ["shipping", "products", "store"]) assert(seen.includes(key + "-done"));
+    assert.deepEqual(seen, ["request-done", "create-running"]);
+    assert.deepEqual(m.reads, []);
     assert(!seen.includes("receipt-running"));
     release();
     const { status, result } = await receipt;
@@ -160,20 +161,12 @@ test("live progress precedes Woo completion, uses one POST and discloses no cust
     }
 });
 
-test("a failed parallel check reports its stage and prevents creation", async t => {
-    const m = mockWoo();
-    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
-        if (url.includes("/settings/general")) throw new Error("private");
-        return m.send(url, init);
-    });
-    const seen: string[] = [];
-    const response = await worker.fetch(streamingRequest(), env);
-    const { status, result } = await readOrderResponse(response, (step, state) => seen.push(step + "-" + state));
+test("a paused checkout blocks stale forms without calling Woo", async () => {
+    const paused = { ...env, CHECKOUT_PAUSED: "true" };
+    const response = await worker.fetch(streamingRequest(), paused);
+    const { status, result } = await readOrderResponse(response, () => assert.fail());
     assert.equal(status, 503);
-    assert.equal(result.code, "checkout_unavailable");
-    assert(seen.includes("store-failed"));
-    assert(!seen.includes("create-running"));
-    assert.equal(m.posts.length, 0);
+    assert.equal(result.code, "checkout_paused");
 });
 
 test("fragmented or incomplete streams never substitute a progress event for a receipt", async () => {
@@ -206,61 +199,51 @@ test("retired paths fail closed, old requests cannot create orders, config limit
     assert.equal(mock.reads.length,0);
 });
 
-test("guest, COD on hold, native pricing, private fields stripped both ways", async () => {
+test("guest, COD awaiting seller review, native pricing, private fields stripped both ways", async () => {
     const m=mockWoo();
     const response=await submit(m.send, {...input, customer:{...input.customer, role:"admin"}, set_paid:true, status:"completed", customer_id:2,
         total:"1", meta_data:[{key:"admin"}],shipping_lines:[],payment_method:"other",items:[{...input.items[0],price:1,product_id:5}]});
     assert.equal(response.status,201);
-    assert.deepEqual(await response.json(),{orderNumber:"1",subtotal:238000,shippingFee:null,total:null});
+    assert.deepEqual(await response.json(),{orderNumber:"1",sellerReview:true,reference:input.reference,subtotal:238000,shippingFee:null,total:null});
     const [body]=m.posts;
     assert.equal(body.set_paid,false);
     assert.equal(body.payment_method,"cod");
-    assert.equal(body.status,"on-hold");
+    assert.equal(body.status,"lavuon-review");
     assert.equal(body.customer_id,undefined);
     assert.equal(body.total,undefined);
     assert.equal(body.billing.phone,"0912345678");
     assert.equal(body.billing.role,undefined);
     assert.equal("email" in body.billing, false, "Woo REST rejects empty billing.email");
     assert.equal(body.shipping.address_2,input.customer.ward);
-    assert.deepEqual(body.meta_data,[{key:"lavuon_reference",value:input.reference}]);
+    assert.deepEqual(body.meta_data,[{key:"lavuon_reference",value:input.reference},{key:"lavuon_estimate_vnd",value:"238000"}]);
     assert.deepEqual(body.line_items,[{product_id:17,variation_id:424,quantity:2}]);
     assert.equal(body.shipping_lines[0].method_id,"other");
     assert.match(body.shipping_lines[0].method_title, /chưa gồm phí giao hàng/);
     assert.equal(m.posts.length,1);
 });
 
-test("combine reads by parent, exact free threshold, VND decimals and shared inventory", async()=>{
+test("no Woo reads, seller reviews changed prices, stock, tax, currency and shipping",async()=>{
     const m=mockWoo();
     m.variants[0].price="250000.00";
-    m.variants[1].price="250000";
-    const body={...input,items:[424,425].map(variationId=>({...input.items[0],variationId,quantity:1})),
-        displayed:[{price:250000,size:"200 g"},{price:250000,size:"500 g"}],shippingFee:0};
-    assert.deepEqual(await (await submit(m.send,body)).json(),{orderNumber:"1", subtotal:500000,shippingFee:0,total:500000});
-    assert.equal(m.posts[0].shipping_lines[0].method_id,"free_shipping");
-    assert.equal(m.reads.filter(s=>s.includes("variations")).length,1);
-    for (const v of m.variants) v.manage_stock=false;
-    m.parent.stock_quantity=1;
-    assert.equal((await submit(m.send,body)).status,409);
+    m.variants[0].stock_quantity=0;
+    m.variants[0].stock_status="outofstock";
+    m.gateway.enabled=false;
+    m.settings[0].value="USD";
+    m.settings[1].value="yes";
+    m.method.settings.min_amount.value="1";
+    const body={...input,items:[424,426].map(variationId=>({...input.items[0],variationId,quantity:1})),
+        displayed:[{price:1,size:"200 g"},{price:1,size:"1000 g"}],shippingFee:99000};
+    const receipt=await (await submit(m.send,body)).json();
+    assert.deepEqual(receipt,{orderNumber:"1",sellerReview:true,reference:input.reference,subtotal:508000,shippingFee:0,total:508000});
+    assert.deepEqual(m.reads,[]);
     assert.equal(m.posts.length,1);
+    assert.equal(m.posts[0].shipping_lines[0].method_id,"other");
+    assert.match(m.posts[0].shipping_lines[0].method_title,/Dự kiến miễn phí/);
+    assert.equal(m.posts[0].line_items[0].price,undefined);
 });
 
-test("reject unavailable, insufficient, changed, inconsistent or unauthenticated orders before POST",async t=>{
+test("challenge must pass before sending an order",async t=>{
     for(const [name,change,status] of [
-        ["subtotal overflow", (m)=>m.variants[0].price=String(Number.MAX_SAFE_INTEGER),409],
-        ["stock", (m)=>m.variants[0].stock_quantity=1,409],
-        ["sold individually",(m)=>m.parent.sold_individually=true,409],
-        ["hidden",(m)=>m.parent.catalog_visibility="hidden",409],
-        ["out of stock",(m)=>m.variants[0].stock_status="outofstock",409],
-        ["unavailable",(m)=>m.variants[0].purchasable=false,409],
-        ["parent",(m)=>m.variants[0].parent_id=42,409],
-        ["variation",(m)=>m.parent.variations=[],409],
-        ["weight",(m)=>m.variants[0].attributes[0].option="100 g",409],
-        ["gateway",(m)=>m.gateway.enabled=false,503],
-        ["zone",(m)=>m.locations[0].code="FR",503],
-        ["unconditional free",(m)=>m.method.settings.requires.value="",503],
-        ["fee changed",(m)=>m.method.settings.min_amount.value="1",503],
-        ["currency",(m)=>m.settings[0].value="USD",503],
-        ["tax",(m)=>m.settings[1].value="yes",503],
         ["turnstile",(m)=>m.challenge.success=false,403],
         ["hostname",(m)=>m.challenge.hostname="evil.test",403],
         ["action",(m)=>m.challenge.action="wrong",403],
@@ -274,27 +257,29 @@ test("reject unavailable, insufficient, changed, inconsistent or unauthenticated
     });
 });
 
-test("explicit rejection for stale prices, unknown slugs, stale shipping and invalid phone",async()=>{
+test("reject unknown slugs, changed sizes and invalid phone before POST",async()=>{
     const m=mockWoo();
-    const res=await submit(m.send,{...input,displayed:[{price:1,size:"200 g"}]});
-    assert.deepEqual((await res.json()).prices,[119000]);
-    assert.equal((await (await submit(m.send,{...input,shippingFee:0})).json()).code,"shipping_changed");
+    assert.equal((await submit(m.send,{...input,displayed:[{price:1,size:"500 g"}]})).status,409);
     assert.equal((await submit(m.send,{...input,items:[{slug:"missing",quantity:1}]})).status,409);
     assert.equal((await (await submit(m.send,{...input,customer:{...input.customer,phone:"123"}})).json()).field,"phone");
     assert.equal(m.posts.length,0);
 });
 
-test("require a live guard, distinguish a stock race from an uncertain reference, never retry", async () => {
+test("an unregistered review status fails before creation without a fallback POST", async () => {
     const m = mockWoo();
-    const missing = await submit(async (url, init) => {
-        const response = await m.send(url, init);
-        response.headers.delete("X-Lavuon-Order-Guard");
-        return response;
+    let attempts = 0;
+    const response = await submit(async (url, init) => {
+        if (url !== env.WOO_ORDER_ENDPOINT) return m.send(url, init);
+        attempts++;
+        return Response.json({code:"rest_invalid_param",data:{params:{status:"invalid status"}}},{status:400});
     });
-    assert.equal(missing.status, 503);
-    assert.equal((await missing.json()).code, "checkout_unavailable");
-    assert.equal(m.posts.length, 0);
+    assert.equal(attempts, 1);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "checkout_unavailable");
+});
 
+test("distinguish legacy stock rejection from an uncertain reference, never retry", async () => {
+    const m = mockWoo();
     for (const [code, status, expected] of [
         ["lavuon_reference_unconfirmed", 409, "order_uncertain"],
         ["lavuon_busy", 503, "order_uncertain"],
@@ -313,12 +298,8 @@ test("require a live guard, distinguish a stock race from an uncertain reference
     }
 });
 
-test("preflight failure is safe, dispatch errors remain uncertain with no retry or upstream data",async()=>{
-    const m=mockWoo();
-    const fail:typeof fetch=async (url,init)=>init?.method==="GET"?Response.redirect("https://invalid.example"):m.send(url,init);
-    assert.equal((await (await submit(fail)).json()).code,"checkout_unavailable");
-    assert.equal(m.posts.length,0);
-    for(const cause of ["before","lost","malformed","amount","line","paid","status","error","redirect"]){
+test("dispatch errors remain uncertain with no retry or upstream data",async()=>{
+    for(const cause of ["before","lost","malformed","reference","line","paid","status","error","redirect"]){
         const mock=mockWoo();
         let attempts=0;
         const res=await submit(async(url,init)=>{
@@ -331,7 +312,7 @@ test("preflight failure is safe, dispatch errors remain uncertain with no retry 
             if(cause==="error")return new Response("private",{status:500});
             if(cause==="redirect")return Response.redirect("https://invalid.example");
             const data=await upstream.json();
-            if(cause==="amount")data.total="100";
+            if(cause==="reference")data.meta_data[0].value="not-our-order";
             if(cause==="line")data.line_items[0].variation_id=99;
             if(cause==="paid")data.date_paid="today";
             if(cause==="status")data.status="completed";
@@ -354,8 +335,7 @@ test("pinned endpoint, local isolation and public config allowlist",async()=>{
     assert.equal(wooCommerceOrderConfig(env,"untrusted.example"),undefined);
     assert.equal(wooCommerceOrderConfig({...env,WOO_CONSUMER_SECRET:""},"lavuon.cafe"),undefined);
     const m=mockWoo();
-    assert.deepEqual(await (await handleCheckoutConfig(configRequest,env,m.send)).json(),{enabled:true,freeShippingThreshold:500000,shippingFee:null,turnstileSiteKey:"fixture"});
-    m.gateway.enabled=false;
-    assert.equal((await (await handleCheckoutConfig(configRequest,env,m.send)).json()).enabled,false);
+    assert.deepEqual(await (await handleCheckoutConfig(configRequest,env)).json(),{enabled:true,freeShippingThreshold:500000,shippingFee:null,turnstileSiteKey:"fixture"});
+    assert.equal((await (await handleCheckoutConfig(configRequest,{...env,CHECKOUT_PAUSED:"true"})).json()).enabled,false);
     assert.equal(m.posts.length,0);
 });

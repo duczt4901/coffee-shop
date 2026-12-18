@@ -1,4 +1,4 @@
-// Same public threshold as the approved Vietnam shipping rule. Revalidate at checkout.
+// Estimated shipping from the storefront. The seller confirms the final fee.
 export const freeShippingThreshold = 500000;
 
 export type CheckoutConfig = {

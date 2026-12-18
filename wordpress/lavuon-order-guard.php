@@ -1,10 +1,29 @@
 <?php
 /**
  * Plugin Name: Là Vườn – Woo REST order guard
- * Description: Install as a must-use plugin. Applies only to tagged storefront orders.
+ * Description: Protect storefront references and register the seller review status.
+ * Version: 1.1.0
  */
 
 defined( 'ABSPATH' ) || exit;
+
+// Woo validates the requested REST status before dispatch. Without this plugin the
+// review status is unavailable, so a new Worker cannot silently bypass the claim.
+add_filter( 'woocommerce_register_shop_order_post_statuses', static function ( $statuses ) {
+    $statuses['wc-lavuon-review'] = array(
+        'label'                     => 'Chờ cửa hàng xác nhận',
+        'public'                    => false,
+        'exclude_from_search'       => false,
+        'show_in_admin_all_list'    => true,
+        'show_in_admin_status_list' => true,
+        'label_count'               => _n_noop( 'Chờ cửa hàng xác nhận (%s)', 'Chờ cửa hàng xác nhận (%s)' ),
+    );
+    return $statuses;
+} );
+add_filter( 'wc_order_statuses', static function ( $statuses ) {
+    $statuses['wc-lavuon-review'] = 'Chờ cửa hàng xác nhận';
+    return $statuses;
+} );
 
 // WordPress has already authenticated the request and checked route permissions.
 add_filter( 'rest_dispatch_request', static function ( $result, $request, $route, $handler ) {
@@ -37,7 +56,12 @@ add_filter( 'rest_dispatch_request', static function ( $result, $request, $route
         return new WP_Error( 'lavuon_reference_unconfirmed', 'Check order reference.', array( 'status' => 409 ) );
     }
 
-    // Serialize this storefront's writes through Woo's synchronous on-hold stock reduction.
+    // Review orders do not commit inventory. Let Woo create them without the legacy stock lock.
+    if ( 'lavuon-review' === $request['status'] ) {
+        return null;
+    }
+
+    // Keep the old Worker safe during rollout and rollback of on-hold orders.
     $lock = 'lavuon_' . md5( DB_NAME . ':' . $wpdb->prefix );
     if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) ) ) {
         return new WP_Error( 'lavuon_busy', 'Cannot lock stock.', array( 'status' => 503 ) );

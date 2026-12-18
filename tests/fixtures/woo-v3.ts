@@ -4,7 +4,7 @@ export const origin = "https://lavuon.cafe";
 export const env = {
     WOO_ORDER_ENDPOINT: "https://lavuon.cu.ma/wp-json/wc/v3/orders",
     WOO_CONSUMER_KEY: "ck_" + "a".repeat(40), WOO_CONSUMER_SECRET: "cs_" + "b".repeat(40),
-    WOO_VN_ZONE_ID: "1", TURNSTILE_SITE_KEY: "fixture", TURNSTILE_SECRET_KEY: "fixture",
+    TURNSTILE_SITE_KEY: "fixture", TURNSTILE_SECRET_KEY: "fixture",
     ORDER_RATE_LIMITER: { async limit() { return {success: true}; } },
     CHECKOUT_CONFIG_RATE_LIMITER: { async limit() { return {success: true}; } },
     ASSETS: { async fetch() { throw new Error("Unexpected asset"); } },

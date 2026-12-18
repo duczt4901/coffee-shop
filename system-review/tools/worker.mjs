@@ -34,10 +34,18 @@ try {
         const res=await worker.fetch(new Request(origin+"/api/orders",{method:"POST",
             headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(input)}),env);
         const body=await res.json();
-        assert.equal(res.status,mode==="normal"?201:503);
-        if(mode!=="normal")assert.equal(body.code,mode==="read-failed"?"checkout_unavailable":"order_uncertain");
+        const review = ["normal","read-failed","bad-total","bad-method","bad-fee"].includes(mode);
+        assert.equal(res.status,review?201:503);
+        assert.deepEqual(m.reads,[]);
+        assert.equal(m.posts.length,1);
+        if(review){
+            assert.equal(body.sellerReview,true);
+            assert.equal(body.reference,input.reference);
+            assert.equal(body.subtotal,238000);
+            assert.equal(body.total,null);
+        }else assert.equal(body.code,"order_uncertain");
         const log=logs.at(-1);
-        assert.equal(log.orderAttempts,mode==="read-failed"?0:1);
+        assert.equal(log.orderAttempts,1);
         assert.equal(log.orderRef,input.reference);
         assert.equal(log.requestId,res.headers.get("X-Request-ID"));
         for(const value of [input.customer.name,input.customer.phone,input.notes,input.turnstileToken,env.WOO_CONSUMER_SECRET,"Authorization"])

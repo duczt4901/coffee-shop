@@ -1,6 +1,6 @@
 import { orderSchema } from "../src/lib/orders";
 import { protectCheckout, uncertainOrder, type CheckoutProtectionEnv, type CheckoutTrace } from "./checkout-protection";
-import { checkoutPolicy, submitWooCommerceOrder, wooCommerceOrderConfig, type WooCommerceOrderEnv } from "./woocommerce-order";
+import { submitWooCommerceOrder, wooCommerceOrderConfig, type WooCommerceOrderEnv } from "./woocommerce-order";
 import { ADDRESS_CATALOG_PATH } from "../src/lib/vietnam-addresses";
 import { currentAddressCatalog, refreshAddressCatalog, type AddressCatalogStore } from "./address-catalog";
 import { checkoutChallengeConfig, verifyCheckoutChallenge, type CheckoutChallengeEnv } from "./checkout-challenge";
@@ -21,25 +21,15 @@ const fields = new Map([
     ["notes", "ghi chú"], ["items", "sản phẩm và số lượng"], ["displayed", "đơn giá"], ["shippingFee", "phí giao hàng"],
 ]);
 
-export async function handleCheckoutConfig(request: Request, env: Env, send: typeof fetch = fetch, trace: CheckoutTrace = { stage: "policy" }) {
+export async function handleCheckoutConfig(request: Request, env: Env, trace: CheckoutTrace = { stage: "policy" }) {
     const config = wooCommerceOrderConfig(env, new URL(request.url).hostname);
     const challenge = checkoutChallengeConfig(env, new URL(request.url).hostname);
     if (!config || !challenge) {
         trace.reason = "checkout_unavailable";
         return unavailable();
     }
-    try {
-        const cache = (globalThis.caches as CacheStorage & { default?: Cache } | undefined)?.default;
-        const key = new URL("/api/checkout-config", request.url).href;
-        const cached = await cache?.match(key).catch(() => undefined);
-        const policy = cached ? await cached.json() : await checkoutPolicy(config, send);
-        if (!cached) await cache?.put(key, Response.json(policy, { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
-        trace.reason = cached ? "cached" : "live";
-        return json({ ...policy, turnstileSiteKey: challenge.siteKey });
-    } catch {
-        trace.reason = "source_failed";
-        return unavailable();
-    }
+    trace.reason = "storefront";
+    return json({ ...config.policy, turnstileSiteKey: challenge.siteKey });
 }
 
 async function readBody(request: Request) {
@@ -107,6 +97,10 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
         trace.reason = "checkout_unavailable";
         return unavailable();
     }
+    if (!config.policy.enabled) {
+        trace.reason = "checkout_paused";
+        return json({ code: "checkout_paused", error: "Cửa hàng đang tạm dừng nhận đơn COD." }, 503);
+    }
     trace.stage = "challenge";
     const token = (body as { turnstileToken?: unknown }).turnstileToken;
     const challengeFailed = () => {
@@ -127,13 +121,13 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
         const result = await submitWooCommerceOrder(parsed.data, config, send, trace);
         if ("code" in result) {
             trace.reason = result.code;
-            return json(result, result.code === "checkout_paused" ? 503 : 409);
+            return json(result, result.code === "checkout_unavailable" ? 503 : 409);
         }
         trace.reason = "created";
         return json(result, 201);
     } catch (error) {
         trace.reason = error instanceof Error && error.name === "TimeoutError" ? "woo_timeout"
-            : trace.orderAttempts ? "order_uncertain" : "preflight_failed";
+            : trace.orderAttempts ? "order_uncertain" : "catalog_failed";
         return trace.orderAttempts ? uncertainOrder() : unavailable();
     }
 }
@@ -176,7 +170,7 @@ const worker = {
         }
         if (path === "/gio-hang" || path === "/gio-hang/index.html") return Response.redirect(new URL("/thanh-toan/", request.url), 301);
         if (path === "/api/checkout-config") return request.method === "GET"
-            ? protectCheckout(request, env, trace => handleCheckoutConfig(request, env, fetch, trace), "config")
+            ? protectCheckout(request, env, trace => handleCheckoutConfig(request, env, trace), "config")
             : json({ error: "Method not allowed" }, 405);
         if (path === "/api/orders") {
             if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);

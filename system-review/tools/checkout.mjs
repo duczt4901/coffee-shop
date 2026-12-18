@@ -41,7 +41,7 @@ async function check(name) {
     const calls = [];
     const delayed = ["switch", "two-tabs", "cart-changed", "double-click"].includes(name);
     const send = async (url, init) => {
-        if (name === "offline" && init.method === "GET") throw new TypeError("Network unavailable");
+        if (name === "offline" && String(url).includes("siteverify")) throw new TypeError("Network unavailable");
         if (String(url) !== env.WOO_ORDER_ENDPOINT) return m.send(url, init);
         if (name === "before-write") throw new DOMException("Lost", "TimeoutError");
         const reply = await m.send(url, init);
@@ -120,13 +120,7 @@ async function check(name) {
         }
         const settled = ()=>page.waitForFunction(()=>!window.state.sending && !!(window.state.receipt || window.state.error || window.state.unresolved));
         await settled();
-        if (name==="price") {
-            assert.equal(m.posts.length,0);
-            assert(await page.isDisabled("#buy"));
-            await page.click("#accept");
-            await page.click("#buy");
-            await settled();
-        }
+        assert.deepEqual(m.reads, []);
         if (["lost","disconnect","malformed","wrong-total","before-write"].includes(name)) {
             const ref = await page.evaluate(()=>window.state.unresolved);
             assert.ok(ref);
@@ -141,9 +135,9 @@ async function check(name) {
         }
         const state = await page.evaluate(()=>window.state);
         const before = ["before-post","storage"].includes(name);
-        const failed = before || ["turnstile","stock","offline"].includes(name);
-        const success = delayed || ["legacy","success","price"].includes(name);
-        assert.deepEqual(calls,Array(before?0:name==="price"?2:1).fill("/api/orders"));
+        const failed = before || ["turnstile","offline"].includes(name);
+        const success = delayed || ["legacy","success","price","stock"].includes(name);
+        assert.deepEqual(calls,Array(before?0:1).fill("/api/orders"));
         assert.equal(m.posts.length,failed||name==="before-write"?0:1);
         assert.equal(!!state.receipt,success);
         assert.equal(state.count, name==="switch"?2:success?1:2);

@@ -29,7 +29,7 @@ if (process.env.CREATE_LOCAL_COD_ORDER === "yes") {
     const response = responses.find(r => r.status === 201) ?? responses[0];
     assert.equal(response.status,201,"Check the order reference before another run");
     const receipt = await response.json();
-    assert.deepEqual(receipt, {orderNumber:receipt.orderNumber,subtotal:238000,shippingFee:null,total:null});
+    assert.deepEqual(receipt, {orderNumber:receipt.orderNumber,sellerReview:true,reference,subtotal:238000,shippingFee:null,total:null});
     assert.ok(receipt.orderNumber);
     console.log("Verify inventory, notification and cancellation for local test order",receipt.orderNumber);
 } else console.log("Policy and method checks passed. No order submitted.");
