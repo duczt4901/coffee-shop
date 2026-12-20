@@ -7,7 +7,7 @@ import { RevealLine } from "@/components/ui/EditorialReveal";
 import { LinkMarker } from "@/components/ui/LinkMarker";
 import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem } from "@/lib/commerce";
 import { getShipping, loadCheckoutConfig, type StorefrontCheckoutConfig } from "@/lib/checkout-config";
-import { runCheckoutTurnstile } from "@/lib/checkout-turnstile";
+import { prepareCheckoutTurnstile } from "@/lib/checkout-turnstile";
 import { mark, type ReportStep, type Timeline } from "@/lib/order-progress";
 import { getSmoothScroll } from "@/lib/smooth-scroll";
 import { OrderProgress } from "./OrderProgress";
@@ -106,6 +106,17 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     const failed = outcome.state === "failed" ? outcome : null;
     const unresolved = outcome.state === "unknown" ? outcome.reference : "";
     const blocked = !!(failed?.review || failed?.unavailable || unresolved === previousCheckout);
+    const challenge = useRef<ReturnType<typeof prepareCheckoutTurnstile> | null>(null);
+    const siteKey = enabled && config?.enabled && !blocked && outcome.state !== "success" ? config.turnstileSiteKey : null;
+    useLayoutEffect(() => {
+        if (!siteKey || !challengeContainer.current) return;
+        const session = prepareCheckoutTurnstile(challengeContainer.current, siteKey);
+        challenge.current = session;
+        return () => {
+            challenge.current = null;
+            session.dispose();
+        };
+    }, [siteKey]);
     const reset = () => {
         setTimeline({});
         setOutcome({ state: "idle" });
@@ -165,10 +176,8 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 if (!stillCurrent()) return fail(changed);
                 report("form", "done");
                 report("browser", "running");
-                let turnstileToken;
-                try {
-                    turnstileToken = await runCheckoutTurnstile(challengeContainer.current, config.turnstileSiteKey, controller.signal);
-                } catch { return fail("Chưa xác minh được lượt đặt hàng. Vui lòng thử lại."); }
+                const turnstileToken = await challenge.current?.take().catch(() => undefined);
+                if (!turnstileToken) return fail("Chưa xác minh được lượt đặt hàng. Vui lòng thử lại.");
                 controller.signal.throwIfAborted();
                 if (!stillCurrent()) return fail(changed);
                 report("browser", "done");

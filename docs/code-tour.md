@@ -154,7 +154,7 @@ Trên trình duyệt, sau khi thêm hàng, đọc giỏ qua Console bằng `JSON
 | Bước | Hàm cần đọc | Việc diễn ra |
 | --- | --- | --- |
 | 1. Lấy chính sách | [loadCheckoutConfig và getShipping](../src/lib/checkout-config.ts) → `handleCheckoutConfig` | `GET /api/checkout-config` trả trạng thái mở bán, phí, ngưỡng miễn phí và site key Turnstile. Phí `0` là miễn phí, `null` là chờ xác nhận. |
-| 2. Gửi form | `useOrder.submit` → [runCheckoutTurnstile](../src/lib/checkout-turnstile.ts) | Dùng Web Locks giữa các tab, kiểm tra lại giỏ, lưu mã đối soát rồi gửi `POST /api/orders`. |
+| 2. Gửi form | [prepareCheckoutTurnstile](../src/lib/checkout-turnstile.ts) → `useOrder.submit` | Xác minh trong lúc điền form. Khi gửi, dùng Web Locks giữa các tab, kiểm tra lại giỏ, lấy token dùng một lần, lưu mã đối soát rồi gửi `POST /api/orders`. |
 | 3. Kiểm tra | [protectCheckout](../worker/checkout-protection.ts) → `handleOrder` → [orderSchema](../src/lib/orders.ts) | Worker kiểm tra nguồn, kiểu và kích thước body, dữ liệu Zod và kết quả xác minh Turnstile. |
 | 4. Kiểm tra giá và kho | [submitWooCommerceOrder](../worker/woocommerce-order.ts) → [resolveLines](../src/lib/orders.ts) | Đối chiếu chính sách, ID, quy cách, giá và tồn với Woo REST v3. |
 | 5. Ghi đơn | `POST /wp-json/wc/v3/orders` | COD, `on-hold`, `set_paid=false`. Woo tính tiền, Worker kiểm tra phản hồi 201. |

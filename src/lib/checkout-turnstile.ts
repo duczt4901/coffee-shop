@@ -47,8 +47,7 @@ function loadTurnstile() {
     });
 }
 
-export async function runCheckoutTurnstile(container: HTMLElement | null, siteKey: string, signal: AbortSignal) {
-    if (!container) throw failure();
+async function runCheckoutTurnstile(container: HTMLElement, siteKey: string, signal: AbortSignal) {
     const turnstile = await loadTurnstile();
     signal.throwIfAborted();
     let widget: string | undefined;
@@ -81,4 +80,51 @@ export async function runCheckoutTurnstile(container: HTMLElement | null, siteKe
         if (abort) signal.removeEventListener("abort", abort);
         if (widget) turnstile.remove(widget);
     }
+}
+
+// Tokens are single-use and valid for five minutes. Leave time for submission and Siteverify.
+const refreshAfterMs = 4 * 60 * 1000;
+
+export function prepareCheckoutTurnstile(container: HTMLElement, siteKey: string) {
+    const controller = new AbortController();
+    const run = () => runCheckoutTurnstile(container, siteKey, controller.signal);
+    let prepared: Promise<string> | undefined;
+    let refreshAt = 0;
+    let timer: number | undefined;
+
+    function warm() {
+        if (document.hidden || Date.now() < refreshAt) return;
+        refreshAt = Infinity;
+        const pending = run();
+        prepared = pending;
+        pending.then(() => {
+            if (prepared !== pending) return;
+            refreshAt = Date.now() + refreshAfterMs;
+            timer = window.setTimeout(warm, refreshAfterMs);
+        }, () => {
+            // A failed background check must not block a fresh attempt on submit.
+            if (prepared === pending) prepared = undefined;
+        });
+    }
+
+    function clear() {
+        prepared = undefined;
+        window.clearTimeout(timer);
+        document.removeEventListener("visibilitychange", warm);
+    }
+
+    document.addEventListener("visibilitychange", warm);
+    warm();
+    return {
+        take() {
+            // Claim the pending or ready token before awaiting it, even if the POST later fails.
+            const token = Date.now() < refreshAt ? prepared : undefined;
+            clear();
+            return token ?? run();
+        },
+        dispose() {
+            clear();
+            controller.abort();
+        },
+    };
 }

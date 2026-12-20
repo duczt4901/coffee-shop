@@ -53,7 +53,6 @@ const baseImports = {
     "@/lib/order-progress": load("src/lib/order-progress.ts"),
     "@/lib/smooth-scroll": { getSmoothScroll: () => undefined },
     "./OrderProgress": { OrderProgress: () => null },
-    "@/lib/checkout-turnstile": { runCheckoutTurnstile: async () => "mock-token" },
     "@/components/ui/SkeletonImage": { SkeletonImage: () => null },
     "@/components/ui/EditorialReveal": { EditorialReveal: ({ children }) => children, RevealLine: () => null },
     "@/components/ui/Button": { Button },
@@ -243,7 +242,79 @@ test("selected checkout is limited to cart items and removes the ordered quantit
     assert.equal(JSON.stringify(store.useCart().items), JSON.stringify([{ ...primary, quantity: 2 }, { ...third, quantity: 1 }]));
 });
 
-test("checkout retries the same payload and UUID with a fresh token and only clears accepted lines", async () => {
+function checkoutTurnstile(execute, document = new EventTarget()) {
+    const window = {
+        setTimeout, clearTimeout,
+        turnstile: {
+            render: (_container, options) => options,
+            execute,
+            remove() {},
+        },
+    };
+    return load("src/lib/checkout-turnstile.ts", {
+        "./checkout-challenge": load("src/lib/checkout-challenge.ts"),
+    }, { window, AbortController, document, Date });
+}
+
+test("an early click waits for the existing verification, and leaving cancels a pending challenge", async () => {
+    const challenges = [];
+    const { prepareCheckoutTurnstile } = checkoutTurnstile(options => challenges.push(options));
+    const session = prepareCheckoutTurnstile({ clientWidth: 280 }, "site");
+    const early = session.take();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(challenges.length, 1);
+    assert.equal(challenges[0].appearance, "interaction-only");
+    challenges[0].callback("first");
+    assert.equal(await early, "first");
+    const retry = session.take();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(challenges.length, 2);
+    session.dispose();
+    await assert.rejects(retry, { name: "AbortError" });
+});
+
+test("long checkouts refresh before expiry and never consume a stale token after tab suspension", async t => {
+    t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+    const document = new EventTarget();
+    let count = 0;
+    const { prepareCheckoutTurnstile } = checkoutTurnstile(options => options.callback(String(++count)), document);
+    const session = prepareCheckoutTurnstile({ clientWidth: 330 }, "site");
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+    await settle();
+    assert.equal(count, 1);
+    t.mock.timers.tick(240000);
+    await settle();
+    assert.equal(count, 2);
+    document.hidden = true;
+    t.mock.timers.tick(310000);
+    await settle();
+    assert.equal(count, 2);
+    document.hidden = false;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    assert.equal(count, 3);
+    t.mock.timers.setTime(Date.now() + 310000);
+    assert.equal(await session.take(), "4");
+    session.dispose();
+    t.mock.timers.tick(310000);
+    await settle();
+    assert.equal(count, 4);
+});
+
+test("failed background verification can be retried at submit without an automatic retry loop", async () => {
+    let count = 0;
+    const { prepareCheckoutTurnstile } = checkoutTurnstile(options => {
+        if (++count === 1) options["error-callback"]();
+        else options.callback("recovered");
+    });
+    const session = prepareCheckoutTurnstile({ clientWidth: 330 }, "site");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(count, 1);
+    assert.equal(await session.take(), "recovered");
+    session.dispose();
+});
+
+test("checkout verifies before submit, retries with a fresh token and only clears accepted lines", async () => {
     const items = [{ ...primary, quantity: 3 }];
     const requests = [];
     const confirmed = [];
@@ -252,7 +323,7 @@ test("checkout retries the same payload and UUID with a fresh token and only cle
     const started = Promise.withResolvers();
     let challenges = 0;
     const view = mount("src/components/commerce/OrderForm.tsx", "useOrder", {
-        "@/lib/checkout-turnstile": { runCheckoutTurnstile: async () => `token-${++challenges}` },
+        "@/lib/checkout-turnstile": checkoutTurnstile(options => options.callback(`token-${++challenges}`)),
     }, {
         AbortController,
         AbortSignal,
@@ -273,15 +344,21 @@ test("checkout retries the same payload and UUID with a fresh token and only cle
     });
     const event = { currentTarget: {}, preventDefault() {} };
     const render = () => view.render(items, { onOrdered: ordered => confirmed.push(ordered) });
-    assert.equal(render().config, undefined);
+    const initial = render();
+    initial.challengeContainer.current = { clientWidth: 330 };
+    assert.equal(initial.config, undefined);
     view.flush();
     await new Promise(resolve => setImmediate(resolve));
     const order = render();
-    assert.equal(challenges, 0);
+    view.flush();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(challenges, 1);
+    assert.equal(requests.length, 0);
     const firstSubmit = order.submit(event);
     await order.submit(event);
     await started.promise;
     assert.equal(requests.length, 1);
+    assert.equal(requests[0].turnstileToken, "token-1");
     allowFirstResponse();
     await firstSubmit;
     assert.equal(render().unresolved, requests[0].reference);
