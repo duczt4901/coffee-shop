@@ -2,8 +2,7 @@ export const steps = {
     form: "Kiểm tra thông tin và giỏ hàng",
     browser: "Xác minh trình duyệt",
     request: "Gửi và xác thực yêu cầu",
-    create: "Tạo đơn trên WooCommerce",
-    receipt: "Đối chiếu biên nhận",
+    receipt: "Kiểm tra mã tiếp nhận",
 };
 
 export type Step = keyof typeof steps;
@@ -14,38 +13,4 @@ export type Timeline = Partial<Record<Step, { start: number; state: State; durat
 export function mark(timeline: Timeline, step: Step, state: State, now: number, duration?: number): Timeline {
     const start = timeline[step]?.start ?? now;
     return { ...timeline, [step]: { state, start, duration: state === "running" ? undefined : duration ?? now - start } };
-}
-
-// Parse complete newline-delimited frames only. A lost stream cannot confirm an order.
-export async function readOrderResponse(response: Response, report: ReportStep) {
-    if (!response.headers.get("Content-Type")?.startsWith("application/x-ndjson")) {
-        return { status: response.status, result: await response.json() };
-    }
-    if (!response.ok || !response.body) throw new Error("order_stream_unavailable");
-    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-    let pending = "";
-    try {
-        while (true) {
-            const { done, value } = await reader.read();
-            if (done) throw new Error("order_stream_incomplete");
-            const lines = (pending + value).split("\n");
-            pending = lines.pop()!;
-            for (const line of lines) {
-                const frame = JSON.parse(line);
-                if (Number.isInteger(frame.status) && frame.result) return { status: frame.status as number, result: frame.result };
-                // A cached Worker may still stream the retired preflight stages.
-                if (["products", "shipping", "store"].includes(frame.step)) continue;
-                // Only the browser can finish the receipt after validating the final response.
-                if (!Object.hasOwn(steps, frame.step) || ["form", "browser"].includes(frame.step) ||
-                    (frame.step === "receipt" && frame.state !== "running") ||
-                    !["running", "done", "failed"].includes(frame.state) ||
-                    (frame.duration !== undefined && (!Number.isFinite(frame.duration) || frame.duration < 0))) {
-                    throw new Error("order_stream_invalid");
-                }
-                report(frame.step, frame.state, frame.duration);
-            }
-        }
-    } finally {
-        reader.releaseLock();
-    }
 }

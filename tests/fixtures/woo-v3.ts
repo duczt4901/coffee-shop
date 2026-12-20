@@ -39,6 +39,9 @@ export function mockWoo() {
         const path = target.pathname.replace("/wp-json/wc/v3/", "");
         if (init?.method === "GET") {
             reads.push(path);
+            if (path.startsWith("lavuon-requests/")) {
+                return Response.json({ version: 2, state: "available", reference: path.split("/")[1] });
+            }
             const data = new Map<string,unknown>([
                 ["payment_gateways/cod",gateway], ["shipping/zones/1/methods",[method]], ["shipping/zones/1/locations",locations],
                 ["settings/general",settings], ["products",[parent]], ["products/17/variations",variants],

@@ -1,35 +1,40 @@
-# Checkout COD qua WooCommerce REST v3
+# Checkout COD qua D1 và WooCommerce
 
-Bản chờ người bán xác nhận cần plugin 1.1.0, Worker và trang checkout cùng phiên bản. Production ngày 17/12/2026 dùng luồng `on-hold` cũ. Theo dõi đơn trong Woo vì máy chủ chưa gửi được email. Xem [đối soát và quay lui](woo-recovery.md).
+## Hợp đồng và khôi phục
 
-## Theo dõi tiến độ đặt hàng
+- Worker nhận cùng JSON tại `POST /api/orders`. Cấu hình checkout và Turnstile không truy cập WordPress. Kiểm tra origin, giới hạn tốc độ, kích thước 16.000 byte, schema, honeypot và Turnstile trước khi ghi. D1 lưu payload đã chuẩn hóa (không chứa token), hostname và trạng thái xử lý. Chỉ trả `202 {"accepted":true,"reference":"<uuid>"}` khi ghi thành công hoặc trùng UUID với cùng payload. Nội dung khác trả 409. Ghi chưa rõ kết quả trả 503 và giữ UUID. Không chờ công việc nền.
+- Trình duyệt chỉ lưu UUID và dấu kiểm tra nội dung, không lưu địa chỉ hay số điện thoại vào bản ghi thử lại. Nếu mất kết nối, nhập lại thông tin y hệt nếu cần, gửi lại cùng UUID và Turnstile mới. Mã phiên cũ hoặc nội dung khác phải đối soát. Chỉ xóa phần giỏ tương ứng khi nhận đúng 202 và đúng mã. Chưa xác nhận tồn kho, giá, giao hàng hay số đơn Woo.
+- Khi bật cả hai kênh, trigger SQL tạo hai tác vụ thông báo cùng lần ghi D1. Trong `waitUntil`, Worker bắt đầu gửi Zalo trước khi gửi UUID vào Queue. Không đợi kết quả Zalo. Cron mỗi phút xử lý tối đa 10 đơn và lấy thêm tối đa 6 dòng thông báo đến hạn. Sau 90 giây không được nhận xử lý, một UUID có thể được phát lại. Consumer xử lý một tin mỗi lượt, một lượt đồng thời. D1 cấp lease 90 giây, đối chiếu token khi kết thúc. Thất bại có giãn cách 1–30 phút, tạm ngừng gọi Woo tối đa 5 phút mỗi lần gặp lỗi kết nối. Lịch đồng bộ địa chỉ giữ nguyên.
+- Trước mỗi lần tạo, GET có xác thực đến `wc/v3/lavuon-requests/<uuid>`. Chỉ `available` từ plugin v2 cho phép thử tạo. Trạng thái `created` có ID lấy qua Woo CRUD cho phép đối soát sau mất phản hồi. Dấu `claimed` không đủ chứng minh thành công, không POST lại. PHP giành mã duy nhất trong options trước callback của Woo. Nếu PHP dừng sau ghi đơn nhưng trước lưu ID, kiểm tra thủ công khi đơn chuyển `review`. Không xóa dấu nhận mã, kể cả khi hủy, lỗi hoặc quay lui.
+- Giá gửi từ trình duyệt chỉ là thông tin đã hiển thị. Consumer tra catalog build, Woo tính giá, PHP kiểm tra khả năng bán trước khi tạo `lavuon-review`. Đơn chờ không giữ kho. Dòng hàng sai, hết hàng hoặc biên nhận sai chuyển đối soát. Không có yêu cầu FIFO.
 
-Trang thanh toán hiển thị năm bước. Trình duyệt kiểm tra thông tin và giỏ, chạy Turnstile, gửi yêu cầu để Worker xác thực, chờ Woo tạo đơn, sau cùng đối chiếu biên nhận. Chỉ cuộn lên đầu khi đã nhận mã đơn hợp lệ.
+## Các bước ngoài repo khi đã sẵn sàng
 
-Khi triển khai, cập nhật cả trang và Worker. Trình duyệt gửi `Accept: application/x-ndjson` cho `POST /api/orders`. HTTP 200 khi mở luồng chỉ cho biết đã bắt đầu truyền dữ liệu. Mỗi dòng tiến độ chứa `step`, `state` và có thể có `duration` (ms). Dòng cuối chứa `status` và `result` tương ứng mã HTTP và nội dung JSON của API cũ. Đọc mã này hoặc trường `status` của log `checkout_order_request` để xác định kết quả. Mất dòng cuối thì giữ mã chờ đối soát và không tự gửi lại. Client cũ vẫn nhận JSON. Trang mới cũng đọc được JSON khi quay lui Worker, khi đó không có thời gian riêng cho từng bước trên máy chủ.
+1. Sao lưu Worker, assets, WordPress, plugin và database. Kiểm kê tác vụ cũ theo [hướng dẫn quay lui](woo-recovery.md). Dùng môi trường tách biệt và khóa riêng. Chưa cấp quyền deploy chỉ vì build đã qua.
+2. D1 `lavuon-orders` và Queue `lavuon-orders-queue` đã được tạo. Đối chiếu `pnpm exec wrangler d1 list` với `database_id` của binding `ORDERS_DB` trong `wrangler.jsonc`. Giữ `remote: false` để dev dùng D1 cục bộ. Kiểm tra `pnpm exec wrangler d1 migrations list ORDERS_DB --remote`, sau đó chạy `pnpm exec wrangler d1 migrations apply ORDERS_DB --remote` nếu đúng đích và đúng migration. Kiểm tra lại danh sách sau khi áp dụng.
+3. Cài đúng một bản [plugin 2.0.0](../wordpress/lavuon-order-guard.php) trong `wp-content/plugins/lavuon-order-guard/lavuon-order-guard.php` hoặc cập nhật đúng vị trí cũ nếu đã dùng mu-plugin. Xác minh PHP, Woo HPOS, REST key đọc/ghi, quyền đọc và sửa đơn, không cache API. Xác nhận GET trả version 2, chặn truy cập ẩn danh, thử hai POST đồng thời cùng UUID và đối soát sau khi ngắt phản hồi. Worker chỉ chấp nhận cặp hostname và endpoint đã ghim ở dưới. Dùng localhost cho thử nghiệm, không trỏ preview vào Woo thật.
+4. Giữ secrets Woo và Turnstile bên dưới. Dùng `pnpm exec wrangler secret put TEN_BIEN` với đúng Worker, không dán giá trị vào chat. Mặc định Zalo tắt, không tạo backlog gửi cho đơn cũ. Trước khi đặt `ZALO_NOTIFICATIONS=both` trên lavuon.cafe, cấu hình Bot nội bộ (`ZALO_BOT_TOKEN`, `ZALO_CHAT_ID`), OA doanh nghiệp, quyền gửi, chi phí và mẫu ZBS đã duyệt (`ZBS_ACCESS_TOKEN`, `ZBS_TEMPLATE_ID`). Mẫu chỉ xác nhận đã nhận yêu cầu, có tham số `customer_name`, `order_code` (UUID). Kiểm tra giới hạn và tên tham số với mẫu thật. Thiết lập gia hạn access token trước khi bật, bản này chưa tự gia hạn. Không ghi URL Bot vào log. Trạng thái sent chỉ xác nhận API nhận tin. [Bot](https://bot.zaloplatforms.com/docs/apis/sendMessage/) · [ZBS](https://zalo.solutions/blog/gui-api/rrzepi6v8x0yrrlhnvlbogkh).
+5. Kiểm thử `pnpm test:commerce`, `node --test tests/worker-safety.test.mjs tests/experience-feedback.test.mjs`, `pnpm typecheck`, `pnpm test:styles`, build snapshot, `pnpm check:static`, `pnpm exec wrangler deploy --dry-run`. Kiểm tra riêng với D1/Queue và Woo thử nghiệm, theo dõi độ trễ P95/P99, lỗi hosting kéo dài, thu hồi lease, câu trả lời bị mất, kho, thay đổi giá, gửi tin đúng người và xử lý trạng thái đối soát. Khi được duyệt, deploy Worker và assets cùng phiên bản bằng `pnpm exec wrangler deploy`. Đối chiếu Cron, Queue consumer, KV và secrets. Tránh hai phiên bản nhận đơn song song.
+6. Chi phí cần đối chiếu theo lưu lượng thật. Mỗi đơn mới có một lần ghi tiếp nhận, thêm hai dòng khi bật Zalo, mỗi tác vụ có các lần nhận và hoàn tất riêng. Bình thường một tin Queue mỗi đơn, có thể tăng khi lỗi. Cron mỗi phút có 1.440 lượt/ngày ngoài Cron địa chỉ, hai câu SQL lúc rảnh mỗi lượt. Đo số dòng đọc/ghi gồm chỉ mục, số thao tác Queue, dung lượng lưu và phí tin Bot/ZBS trước khi chọn gói. Bảo vệ dữ liệu D1 và chốt thời hạn lưu với chủ cửa hàng.
 
-## Luồng dữ liệu
+## Đối soát
 
-1. Next xuất trang tĩnh. Catalog có `wooId` của sản phẩm cha và ID từng biến thể. Ảnh, giao diện và giỏ `coffee-shop-cart-v1` vẫn nằm phía trình duyệt. Mở hoặc sửa giỏ không yêu cầu WordPress. Mốc gợi ý miễn phí nằm ở [checkout-config.ts](../src/lib/checkout-config.ts).
-2. `GET /api/checkout-config` lấy Turnstile site key, trạng thái `CHECKOUT_PAUSED` và mốc phí dự kiến ngay tại Worker. Không gọi Woo. Mã 200 của endpoint này không kiểm tra kết nối tới hosting.
-3. Form dùng Web Locks và một mã UUID lưu tại `lavuon-cod-pending` trước khi gửi. `POST /api/orders` nhận mã tham chiếu, khách, ghi chú, dòng hàng, đơn giá và quy cách đã hiển thị, phí đã thấy, honeypot và Turnstile. Worker giới hạn tốc độ, origin, JSON 16.000 byte, định dạng và số lượng. Xác minh Turnstile rồi mới gọi Woo.
-4. Worker tra ID sản phẩm và biến thể trong catalog đã build, chặn dòng trùng và sai quy cách. Dùng giá catalog và ngưỡng 500.000 ₫ để ước tính. Không dùng giá hay phí do trình duyệt gửi để tính tiền. Không có GET tới Woo khi gửi đơn.
-5. Một POST đến [WooCommerce Orders v3](https://developer.woocommerce.com/docs/apis/rest-api/v3/orders/) với Basic Auth, không theo redirect. Worker chỉ gửi địa chỉ VN, ghi chú, ID hàng và lượng, dòng giao hàng, COD, `lavuon-review`, `set_paid=false` và metadata `lavuon_reference`, `lavuon_estimate_vnd`. Woo tính tiền hàng. Khi bỏ trống email, bỏ trường `billing.email` vì Woo 11.3.0 từ chối chuỗi rỗng. Hook trong WordPress giữ mã tham chiếu trước khi Woo tạo đơn.
-6. Worker chỉ trả biên nhận sau HTTP 201 khớp tham chiếu, số đơn, trạng thái chờ, COD chưa trả và các dòng hàng. `sellerReview: true` kèm `orderNumber` và `reference` xác nhận đã nhận yêu cầu. Các trường `subtotal`, `shippingFee`, `total` là ước tính để tương thích tab cũ. Trang hiển thị tiền hàng tạm tính mà khách đã thấy. Nếu mất phản hồi, mã trùng hoặc biên nhận không khớp, giữ giỏ và mã để đối soát, không tự gửi lại.
-7. Khi chuyển phiên bản, trình duyệt hỗ trợ liệt kê IndexedDB sẽ đọc cờ giao dịch cũ nếu có. Chỉ hiện yêu cầu đối soát, không ghi lại đơn, không xóa dữ liệu cũ. Sau khi cửa hàng xử lý hết và đóng cửa sổ quay lui, bỏ hàm đọc chuyển tiếp trong OrderForm và cờ `lavuon-cod-reviewed`. Tab cũ thiếu reference và displayed bị chặn trước khi gửi Woo.
+Tra theo mã trong D1, không đưa dữ liệu khách vào log:
 
-## Chặn trùng trong WordPress
+```sql
+SELECT reference,state,reason,attempts,woo_id,datetime(accepted_at,'unixepoch')
+FROM order_requests WHERE state <> 'completed' ORDER BY accepted_at LIMIT 50;
+SELECT reference,recipient,state,reason,attempts,message_id
+FROM order_notifications WHERE state <> 'sent' LIMIT 50;
+```
 
-Cập nhật [lavuon-order-guard.php](../wordpress/lavuon-order-guard.php) trong plugin “Là Vườn – Woo REST order guard” lên 1.1.0 trước khi phát hành Worker và trang. Chỉ cài một bản. Plugin đăng ký `wc-lavuon-review` cùng hook giữ mã. Nếu chưa cài, Woo từ chối status lạ trước khi tạo đơn. Không tự đổi sang `on-hold` để gửi lại.
+Kiểm tra `review` và các yêu cầu tồn lâu. So khớp mã, dòng hàng, COD và thông tin đơn Woo kể cả thùng rác. Trường hợp không xác định kết quả gửi Zalo, kiểm tra tin theo người nhận, thời điểm và tracking ID (UUID bỏ gạch nối + c + số lần gửi). Không gửi lại nếu chưa đối soát. Khi phải quay lui, tạm dừng tiếp nhận, kiểm kê và xử lý hết đơn đã nhận, bảo toàn D1, Queue và plugin v2. Giữ cơ chế phục hồi cho đơn tồn cho đến khi hoàn tất rồi mới khôi phục đồng bộ bản cũ. Không tự xóa dữ liệu hay tạo lại đơn.
 
-Hook chạy sau kiểm tra quyền, áp dụng cho POST tạo đơn có `lavuon_reference`. INSERT IGNORE dựa vào chỉ mục duy nhất của `option_name` trong bảng options hiện có. Mỗi mã đã nhận tạo một dòng `lavuon_ref_<uuid>` không autoload, chỉ lưu thời gian. Giữ cả khi lỗi, timeout hay hủy. Không xóa để thử lại. Dòng này có thể tồn tại mà không có đơn. Kiểm tra dung lượng khi số đơn tăng. Khi sao lưu hoặc khôi phục phải giữ các dòng này cùng dữ liệu đơn.
+## Ghi nhận khi chuyển production (lịch sử 17/12/2026)
 
-Đơn `lavuon-review` bỏ qua khóa kiểm kho `GET_LOCK` của luồng `on-hold` cũ. Hai yêu cầu khác mã vẫn có thể đại diện cho cùng một lần mua. Khi quay lui, khôi phục Worker và assets cũ cùng `WOO_VN_ZONE_ID`. Giữ plugin mới để quản lý các đơn chờ và bảo vệ đơn `on-hold` cũ.
-
-## Ghi nhận khi chuyển production
 
 - Woo REST xác nhận 7 lựa chọn đang bán. Woo bật quản lý kho toàn site nhưng sản phẩm và biến thể đang tắt theo dõi số lượng. Chỉ bật theo từng mặt hàng khi có số tồn thực. Tới lúc đó trạng thái còn hàng không xác nhận được số gói còn.
-- Worker chờ tối đa 22 giây cho một POST Woo. Trình duyệt chờ tối đa 55 giây cho yêu cầu đặt đơn. Không tự thử lại POST khi mất phản hồi.
+- Worker chờ tối đa 22 giây cho một POST Woo. Trong phiên bản cũ, trình duyệt chờ tối đa 55 giây cho yêu cầu đặt đơn. Không tự thử lại POST khi mất phản hồi.
 - Đơn kiểm thử #480 đã hủy, chưa thu tiền. Woo ghi nhận lỗi gửi thư New order và Cancelled order giống #477 của hệ cũ. Kiểm tra WooCommerce → Orders cho tới khi xác minh được kênh gửi thư. Không gửi thử thêm đơn thật nếu chưa được duyệt.
 
 ## Điều kiện vận hành
@@ -45,9 +50,3 @@ Hook chạy sau kiểm tra quyền, áp dụng cho POST tạo đơn có `lavuon_
 - The [bundled catalogue](../public/data/vietnam-addresses.json) is a compact snapshot of [Địa Chỉ Việt](https://diachiviet.com/du-lieu-mo/) under CC BY 4.0. It contains the source build date and only the names and administrative codes needed by checkout. The attribution link appears beside the address controls.
 - Wrangler provisions the `ADDRESS_CATALOG` KV binding on deploy. The Worker checks the upstream `meta.json` at 21:17 UTC daily, which is 04:17 in Vietnam. It fetches the province and ward tables only for a newer `built` date. The Worker checks the version, counts and province–ward relationships, then stores the entire validated catalogue as one entry.
 - An upstream timeout, outage or invalid response leaves KV untouched. A KV miss, older snapshot or read error falls back to the bundled catalogue. If the browser cannot load the catalogue, customers can retry or contact the store. A new catalogue applies to new form loads after cache expiry. It never rewrites addresses already stored in WooCommerce.
-
-## Kiểm thử
-
-Chạy `pnpm test:commerce`, `pnpm test:products`, `pnpm test:cms`, `pnpm test:pages`, `pnpm test:cms-export`, `node --test tests/experience-feedback.test.mjs` và `node system-review/tools/worker.mjs`. Với Playwright và Chrome, đặt AUDIT_PLAYWRIGHT và AUDIT_CHROME nếu cần rồi chạy `node system-review/tools/checkout.mjs`. Các ca này dùng fixture. Sau khi build bằng CMS_BUILD_SOURCE=snapshot, chạy `pnpm check:static` và `pnpm exec wrangler deploy --dry-run`.
-
-`node scripts/check-orders-api.mjs` mặc định chỉ đọc cấu hình và kiểm tra method trên loopback. Chỉ khi chủ động đặt CREATE_LOCAL_COD_ORDER=yes trên Woo thử nghiệm dùng một lần, script mới gửi một đơn theo fixture. Không chạy lại nếu kết quả chưa rõ. Để kiểm tra gửi đồng thời cùng mã, chỉ trên bản Woo dùng một lần, bật thêm `CHECK_LOCAL_COD_GUARD=yes`. Script gửi song song hai POST, cần một 201 và một 503 `order_uncertain`. Xác minh Woo chỉ lưu một đơn. Kiểm tra tồn trước/sau, hủy, email quản trị và khách, phí thật và giá trị đơn trên Woo thử nghiệm. Không tạo đơn production để kiểm thử khi chưa được duyệt riêng.

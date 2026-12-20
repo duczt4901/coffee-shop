@@ -243,12 +243,13 @@ test("selected checkout is limited to cart items and removes the ordered quantit
     assert.equal(JSON.stringify(store.useCart().items), JSON.stringify([{ ...primary, quantity: 2 }, { ...third, quantity: 1 }]));
 });
 
-test("checkout blocks ambiguous retries until reconciliation and removes only confirmed lines", async () => {
+test("checkout retries the same payload and UUID with a fresh token and only clears accepted lines", async () => {
     const items = [{ ...primary, quantity: 3 }];
     const requests = [];
     const confirmed = [];
     const storage = new Map();
     let allowFirstResponse;
+    const started = Promise.withResolvers();
     let challenges = 0;
     const view = mount("src/components/commerce/OrderForm.tsx", "useOrder", {
         "@/lib/checkout-turnstile": { runCheckoutTurnstile: async () => `token-${++challenges}` },
@@ -258,15 +259,16 @@ test("checkout blocks ambiguous retries until reconciliation and removes only co
         DOMException,
         navigator: { locks: { request: (_name, _options, fn) => fn(true) } },
         localStorage: { getItem: key => storage.get(key), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) },
-        crypto: { randomUUID: () => `checkout-key-${requests.length}` },
+        crypto: { randomUUID: () => `checkout-key-${requests.length}`, subtle: crypto.subtle }, TextEncoder,
         FormData: class { get(key) { return { name: "  Người mua  ", phone: "+84 900 000 000", city: "Thành phố Hà Nội", ward: "Phường Ba Đình" }[key] ?? ""; } },
         fetch: async (_path, options) => {
             requests.push(JSON.parse(options.body));
             if (requests.length === 1) {
+                started.resolve();
                 await new Promise(resolve => { allowFirstResponse = resolve; });
                 return Response.json({ error: "Thử lại" }, { status: 503 });
             }
-            return Response.json({ orderNumber: "CF-TEST", subtotal: product.priceVnd * 3, shippingFee: null, total: null }, { status:201 });
+            return Response.json({ accepted: true, reference: requests[0].reference }, { status:202 });
         },
     });
     const event = { currentTarget: {}, preventDefault() {} };
@@ -278,14 +280,12 @@ test("checkout blocks ambiguous retries until reconciliation and removes only co
     assert.equal(challenges, 0);
     const firstSubmit = order.submit(event);
     await order.submit(event);
-    await new Promise(resolve => setImmediate(resolve));
+    await started.promise;
     assert.equal(requests.length, 1);
     allowFirstResponse();
     await firstSubmit;
     assert.equal(render().unresolved, requests[0].reference);
-    await render().submit(event);
     assert.equal(requests.length, 1);
-    await render().acknowledge();
     assert.equal(confirmed.length, 0);
     await render().submit(event);
     assert.deepEqual(requests[0].items, items);
@@ -293,11 +293,11 @@ test("checkout blocks ambiguous retries until reconciliation and removes only co
     assert.equal(requests[0].customer.phone, "0900000000");
     assert.deepEqual(requests[0].displayed, [{price:product.priceVnd, size:product.sizeLabel}]);
     assert.equal(requests[0].shippingFee, null);
-    assert.notEqual(requests[0].reference, requests[1].reference);
+    assert.equal(requests[0].reference, requests[1].reference);
     assert.equal(challenges, 2);
     assert.notEqual(requests[0].turnstileToken, requests[1].turnstileToken);
     assert.deepEqual(JSON.parse(JSON.stringify(confirmed)), [items]);
-    assert.equal(render().receipt.orderNumber, "CF-TEST");
+    assert.equal(render().receipt.reference, requests[0].reference);
 });
 
 test("full cart and mutation errors never announce an added item", () => {

@@ -1,15 +1,10 @@
-import type { ReportStep } from "../src/lib/order-progress";
-
 export interface CheckoutProtectionEnv {
     ORDER_RATE_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
     CHECKOUT_CONFIG_RATE_LIMITER?: CheckoutProtectionEnv["ORDER_RATE_LIMITER"];
 }
 
 export type CheckoutTrace = {
-    report?: ReportStep;
-    stage: "rate_limit" | "validation" | "challenge" | "policy" | "woocommerce" | "catalog" | "receipt";
-    wooWaitMs?: number;
-    wooStatus?: number;
+    stage: "rate_limit" | "validation" | "challenge" | "policy" | "persistence";
     reason?: string;
     orderRef?: string;
     orderAttempts?: number;
@@ -40,7 +35,6 @@ export async function protectCheckout(request: Request, env: CheckoutProtectionE
             requestId,
             ...(kind === "order" ? { orderAttempts: trace.orderAttempts ?? 0 } : {}),
             ...(trace.orderRef ? { orderRef: trace.orderRef } : {}),
-            ...(trace.wooWaitMs !== undefined ? { wooWaitMs: trace.wooWaitMs, wooStatus: trace.wooStatus } : {}),
             stage: trace.stage,
             outcome: trace.reason ?? outcome,
             status: response.status,

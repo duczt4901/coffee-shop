@@ -1,13 +1,14 @@
 import { orderSchema } from "../src/lib/orders";
 import { protectCheckout, uncertainOrder, type CheckoutProtectionEnv, type CheckoutTrace } from "./checkout-protection";
-import { submitWooCommerceOrder, wooCommerceOrderConfig, type WooCommerceOrderEnv } from "./woocommerce-order";
+import { checkoutPolicy } from "./woocommerce-order";
 import { ADDRESS_CATALOG_PATH } from "../src/lib/vietnam-addresses";
 import { currentAddressCatalog, refreshAddressCatalog, type AddressCatalogStore } from "./address-catalog";
 import { checkoutChallengeConfig, verifyCheckoutChallenge, type CheckoutChallengeEnv } from "./checkout-challenge";
+import { acceptOrder, consumeOrder, recoverOrders, type OrderEnv, type WorkContext } from "./order-processing";
 
 const ADDRESS_CATALOG_CRON = "17 21 * * *";
 
-export interface Env extends WooCommerceOrderEnv, CheckoutProtectionEnv, CheckoutChallengeEnv {
+export interface Env extends OrderEnv, CheckoutProtectionEnv, CheckoutChallengeEnv {
     ASSETS: { fetch(request: Request): Promise<Response> };
     ADDRESS_CATALOG?: AddressCatalogStore;
 }
@@ -22,14 +23,14 @@ const fields = new Map([
 ]);
 
 export async function handleCheckoutConfig(request: Request, env: Env, trace: CheckoutTrace = { stage: "policy" }) {
-    const config = wooCommerceOrderConfig(env, new URL(request.url).hostname);
+    const config = checkoutPolicy(env, new URL(request.url).hostname);
     const challenge = checkoutChallengeConfig(env, new URL(request.url).hostname);
-    if (!config || !challenge) {
+    if (!env.ORDERS_DB || !config || !challenge) {
         trace.reason = "checkout_unavailable";
         return unavailable();
     }
     trace.reason = "storefront";
-    return json({ ...config.policy, turnstileSiteKey: challenge.siteKey });
+    return json({ ...config, turnstileSiteKey: challenge.siteKey });
 }
 
 async function readBody(request: Request) {
@@ -55,7 +56,7 @@ async function readBody(request: Request) {
     }
 }
 
-export async function handleOrder(request: Request, env: Env, send: typeof fetch = fetch, trace: CheckoutTrace = { stage: "validation" }) {
+export async function handleOrder(request: Request, env: Env, send: typeof fetch = fetch, trace: CheckoutTrace = { stage: "validation" }, ctx?: WorkContext) {
     const origin = request.headers.get("Origin");
     const url = new URL(request.url);
     const local = ["localhost", "127.0.0.1"].includes(url.hostname);
@@ -91,13 +92,13 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
         return json({ code: "invalid_order", field: fields.has(field) ? field : undefined, error: `Vui lòng kiểm tra lại ${fields.get(field) ?? "thông tin đơn hàng"}.` }, 400);
     }
 
-    const config = wooCommerceOrderConfig(env, new URL(request.url).hostname);
+    const config = checkoutPolicy(env, new URL(request.url).hostname);
     const challenge = checkoutChallengeConfig(env, url.hostname);
-    if (!config || !challenge) {
+    if (!env.ORDERS_DB || !config || !challenge) {
         trace.reason = "checkout_unavailable";
         return unavailable();
     }
-    if (!config.policy.enabled) {
+    if (!config.enabled) {
         trace.reason = "checkout_paused";
         return json({ code: "checkout_paused", error: "Cửa hàng đang tạm dừng nhận đơn COD." }, 503);
     }
@@ -114,56 +115,36 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
         trace.reason = "challenge_unavailable";
         return json({ code: "challenge_unavailable", error: "Dịch vụ xác minh đang gián đoạn. Vui lòng thử lại." }, 503);
     }
-    trace.report?.("request", "done");
-    trace.stage = "catalog";
-    trace.orderRef = parsed.data.reference;
+    trace.stage = "persistence";
+    const input = parsed.data;
+    input.reference = input.reference.toLowerCase();
+    trace.orderRef = input.reference;
     try {
-        const result = await submitWooCommerceOrder(parsed.data, config, send, trace);
-        if ("code" in result) {
-            trace.reason = result.code;
-            return json(result, result.code === "checkout_unavailable" ? 503 : 409);
+        const accepted = await acceptOrder(env.ORDERS_DB, env, input, url.hostname, ctx);
+        if (!accepted) {
+            trace.reason = "reference_conflict";
+            return json({ code: trace.reason, error: "Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng liên hệ cửa hàng." }, 409);
         }
-        trace.reason = "created";
-        return json(result, 201);
-    } catch (error) {
-        trace.reason = error instanceof Error && error.name === "TimeoutError" ? "woo_timeout"
-            : trace.orderAttempts ? "order_uncertain" : "catalog_failed";
-        return trace.orderAttempts ? uncertainOrder() : unavailable();
+        trace.reason = "accepted";
+        return json({ accepted: true, reference: input.reference }, 202);
+    } catch {
+        // A failed D1 response can still mean a committed write. Retry with this UUID.
+        trace.reason = "persistence_uncertain";
+        return uncertainOrder();
     }
 }
 
-// New checkout clients opt in. The last line carries the original JSON status and body.
-// Keep the same rate limiter, validation and single order submission for both formats.
-function streamOrder(request: Request, env: Env) {
-    const requestId = crypto.randomUUID();
-    const encoder = new TextEncoder();
-    let closed = false;
-    const body = new ReadableStream<Uint8Array>({
-        async start(controller) {
-            function write(event: unknown) {
-                if (!closed) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
-            }
-            const response = await protectCheckout(request, env, trace => {
-                trace.report = (step, state, duration) => write({ step, state, duration });
-                return handleOrder(request, env, fetch, trace);
-            }, "order", requestId);
-            write({ status: response.status, result: await response.json() });
-            if (!closed) controller.close();
-            closed = true;
-        },
-        cancel() { closed = true; },
-    });
-    return new Response(body, { headers: {
-        "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store, no-transform",
-        "X-Content-Type-Options": "nosniff", "X-Request-ID": requestId,
-    } });
-}
-
 const worker = {
+    async queue(batch: { messages: readonly { body: unknown }[] }, env: Env) {
+        for (const message of batch.messages) {
+            if (typeof message.body === "string") await consumeOrder(env, message.body);
+        }
+    },
     async scheduled({ cron }: { cron: string }, env: Env) {
+        if (cron === "* * * * *") await recoverOrders(env);
         if (cron === ADDRESS_CATALOG_CRON && env.ADDRESS_CATALOG) await refreshAddressCatalog(env.ADDRESS_CATALOG);
     },
-    async fetch(request: Request, env: Env) {
+    async fetch(request: Request, env: Env, ctx?: WorkContext) {
         const path = new URL(request.url).pathname.replace(/\/$/, "");
         if (path === ADDRESS_CATALOG_PATH && request.method === "GET") {
             return await currentAddressCatalog(env.ADDRESS_CATALOG) ?? env.ASSETS.fetch(request);
@@ -174,8 +155,7 @@ const worker = {
             : json({ error: "Method not allowed" }, 405);
         if (path === "/api/orders") {
             if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-            if (request.headers.get("Accept") === "application/x-ndjson") return streamOrder(request, env);
-            return protectCheckout(request, env, trace => handleOrder(request, env, fetch, trace));
+            return protectCheckout(request, env, trace => handleOrder(request, env, fetch, trace, ctx));
         }
         if (path.startsWith("/api/")) return json({ error: "Not found" }, 404);
         return env.ASSETS.fetch(request);

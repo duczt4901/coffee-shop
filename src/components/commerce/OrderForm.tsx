@@ -8,21 +8,31 @@ import { LinkMarker } from "@/components/ui/LinkMarker";
 import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem } from "@/lib/commerce";
 import { getShipping, loadCheckoutConfig, type StorefrontCheckoutConfig } from "@/lib/checkout-config";
 import { runCheckoutTurnstile } from "@/lib/checkout-turnstile";
-import { mark, readOrderResponse, type ReportStep, type Timeline } from "@/lib/order-progress";
+import { mark, type ReportStep, type Timeline } from "@/lib/order-progress";
 import { getSmoothScroll } from "@/lib/smooth-scroll";
 import { OrderProgress } from "./OrderProgress";
 import { openCartDrawer } from "./cart-drawer";
 import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
 
-type Receipt = { sellerReview?: boolean; orderNumber: string; subtotal: number; shippingFee: number | null; total: number | null };
+type Receipt = { reference: string; subtotal: number };
 type Outcome =
     | { state: "idle" | "sending" }
     | { state: "failed"; error: string; review?: boolean; unavailable?: boolean }
-    | { state: "unknown"; reference: string }
+    | { state: "unknown"; reference: string; mismatch?: boolean }
     | { state: "success"; receipt: Receipt; warning: string };
 
 const pendingKey = "lavuon-cod-pending";
+const fingerprintKey = "lavuon-cod-fingerprint";
+async function fingerprint(reference: string, payload: string) {
+    const bytes = new TextEncoder().encode(reference + payload);
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function clearPending() {
+    localStorage.removeItem(pendingKey);
+    localStorage.removeItem(fingerprintKey);
+}
 const previousCheckout = "giao dịch trước khi nâng cấp";
 
 // Cutover only. Read old unresolved attempts without creating, replaying or deleting them.
@@ -95,7 +105,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     const sending = outcome.state === "sending";
     const failed = outcome.state === "failed" ? outcome : null;
     const unresolved = outcome.state === "unknown" ? outcome.reference : "";
-    const blocked = !!(failed?.review || failed?.unavailable || unresolved);
+    const blocked = !!(failed?.review || failed?.unavailable || unresolved === previousCheckout);
     const reset = () => {
         setTimeline({});
         setOutcome({ state: "idle" });
@@ -110,7 +120,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 const reference = localStorage.getItem(pendingKey);
                 if (reference && reference !== unresolved) return setOutcome({ state: "unknown", reference });
                 if (unresolved === previousCheckout) localStorage.setItem("lavuon-cod-reviewed", "1");
-                else localStorage.removeItem(pendingKey);
+                else clearPending();
                 reset();
             });
         } catch { /* Keep the warning and block submission if storage is unavailable. */ }
@@ -142,7 +152,16 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
             await navigator.locks.request("lavuon-cod", { ifAvailable: true }, async lock => {
                 if (!lock) return fail("Một tab khác đang xử lý đơn hàng. Vui lòng kiểm tra tab đó.");
                 const pending = await priorOrder();
-                if (pending) return setOutcome({ state: "unknown", reference: pending });
+                if (pending !== (unresolved || null) && (pending || unresolved)) {
+                    return pending ? setOutcome({ state: "unknown", reference: pending }) : fail(changed);
+                }
+                const reference = pending || crypto.randomUUID();
+                const payload = { customer, items: itemsSent, displayed, shippingFee: shipping,
+                    notes: String(form.get("notes") ?? "").trim(), website: String(form.get("website") ?? "") };
+                const signature = await fingerprint(reference, JSON.stringify(payload));
+                if (pending && localStorage.getItem(fingerprintKey) !== signature) {
+                    return setOutcome({ state: "unknown", reference, mismatch: true });
+                }
                 if (!stillCurrent()) return fail(changed);
                 report("form", "done");
                 report("browser", "running");
@@ -154,19 +173,25 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 if (!stillCurrent()) return fail(changed);
                 report("browser", "done");
                 report("request", "running");
-                const reference = crypto.randomUUID();
-                const body = JSON.stringify({ reference, customer, items: itemsSent, displayed, shippingFee: shipping,
-                    notes: String(form.get("notes") ?? "").trim(), website: String(form.get("website") ?? ""), turnstileToken });
-                localStorage.setItem(pendingKey, reference);
+                const body = JSON.stringify({ reference, ...payload, turnstileToken });
+                if (!pending) {
+                    localStorage.setItem(fingerprintKey, signature);
+                    localStorage.setItem(pendingKey, reference);
+                }
                 dispatched = reference;
                 const response = await fetch("/api/orders", {
-                    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" }, body,
-                    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(55000)]),
+                    method: "POST", headers: { "Content-Type": "application/json" }, body,
+                    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
                 });
-                const { status, result } = await readOrderResponse(response, report);
+                const status = response.status;
+                const result = await response.json();
+                if (pending && status !== 202) return setOutcome({ state: "unknown", reference });
+                if (status === 409 && result?.code === "reference_conflict") {
+                    return setOutcome({ state: "unknown", reference, mismatch: true });
+                }
                 if (rejected.get(result?.code) === status) {
-                    if (["product_changed", "shipping_changed", "price_changed"].includes(result.code)) report("create", "failed");
-                    localStorage.removeItem(pendingKey);
+                    if (["product_changed", "shipping_changed", "price_changed"].includes(result.code)) report("request", "failed");
+                    clearPending();
                     dispatched = "";
                     if (!stillCurrent()) return fail(changed);
                     const review = result.code === "price_changed";
@@ -179,27 +204,20 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     return setOutcome({ state: "failed", error: result.error || "Chưa thể gửi đơn. Vui lòng thử lại.",
                         review, unavailable: result.code === "product_changed" });
                 }
-                // A tab can have an older catalogue. A review acknowledges the request, not a final price.
-                const matches = result?.sellerReview === true
-                    ? result.reference === reference && Number.isSafeInteger(result.subtotal) && result.subtotal > 0 &&
-                        (result.shippingFee === null || result.shippingFee === 0) &&
-                        result.total === (result.shippingFee === null ? null : result.subtotal)
-                    : result?.subtotal === subtotal && result.shippingFee === shipping && result.total === (shipping === null ? null : subtotal + shipping);
-                if (status !== 201 || typeof result?.orderNumber !== "string" || !result.orderNumber.trim() || !matches) {
+                report("request", "done");
+                report("receipt", "running");
+                if (status !== 202 || result?.accepted !== true || result.reference !== reference) {
                     return setOutcome({ state: "unknown", reference });
                 }
                 let warning = "Đơn đã được ghi nhận. Vui lòng kiểm tra lại giỏ hàng trước khi mua tiếp.";
                 try {
                     if (stillCurrent() && onOrdered?.(itemsSent) !== false) {
-                        localStorage.removeItem(pendingKey);
+                        clearPending();
                         warning = "";
                     }
                 } catch { /* Preserve the receipt even if cart storage fails. */ }
                 report("receipt", "done");
-                const receipt = result.sellerReview === true
-                    ? { orderNumber: result.orderNumber, sellerReview: true, subtotal, shippingFee: shipping, total: null }
-                    : result;
-                setOutcome({ state: "success", receipt, warning });
+                setOutcome({ state: "success", receipt: { reference, subtotal }, warning });
             });
         } catch {
             if (dispatched) setOutcome({ state: "unknown", reference: dispatched });
@@ -210,7 +228,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     }
 
     return { lines, subtotal, shipping, sending, challengeContainer, submit, config, blocked, unresolved, acknowledge,
-        timeline,
+        timeline, mismatch: outcome.state === "unknown" && outcome.mismatch,
         error: failed?.error ?? "", needsReview: failed?.review, accept: reset, unavailable: failed?.unavailable,
         receipt: outcome.state === "success" ? outcome.receipt : null,
         warning: outcome.state === "success" ? outcome.warning : "",
@@ -228,14 +246,9 @@ export function OrderReceipt({ receipt, children }: { receipt: Receipt; children
     }, []);
     return (
         <div ref={receiptRef} tabIndex={-1} className={styles.receipt} role="status">
-            <p className={styles.receiptId}>Đơn hàng {receipt.orderNumber}</p>
-            <p>{receipt.sellerReview
-                ? "Đã nhận yêu cầu đặt hàng. Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng cùng số tiền cần thanh toán."
-                : "Đơn hàng đã được ghi nhận. Cửa hàng sẽ liên hệ qua số điện thoại của bạn để xác nhận trước khi giao."}</p>
-            <p>
-                <strong>{receipt.sellerReview ? "Tiền hàng tạm tính" : receipt.total === null ? "Tiền hàng" : "Thanh toán khi nhận hàng"}: {formatPrice(receipt.total ?? receipt.subtotal)}</strong>
-                {!receipt.sellerReview && receipt.shippingFee === null && <><br />Phí giao hàng sẽ được xác nhận qua điện thoại.</>}
-            </p>
+            <p className={styles.receiptId}>Mã yêu cầu <bdi>{receipt.reference}</bdi></p>
+            <p>Đã nhận yêu cầu đặt hàng. Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng cùng số tiền cần thanh toán.</p>
+            <p><strong>Tiền hàng tạm tính: {formatPrice(receipt.subtotal)}</strong></p>
             {children}
         </div>
     );
@@ -333,12 +346,14 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                 {order.unresolved && <div role="alert" className={styles.error}>
                     <p>{order.unresolved === previousCheckout
                         ? "Thiết bị còn một giao dịch từ phiên bản cũ. Hãy kiểm tra với cửa hàng trước khi đặt thêm."
-                        : <>Chưa xác nhận được kết quả đặt hàng. Hãy liên hệ cửa hàng với mã <bdi>{order.unresolved}</bdi> trước khi đặt thêm.</>}</p>
+                        : <>Chưa rõ kết quả cho mã <bdi>{order.unresolved}</bdi>. {order.mismatch
+                            ? "Thông tin khác lần gửi trước hoặc mã thuộc phiên bản cũ. Hãy liên hệ cửa hàng trước khi đặt thêm."
+                            : "Bạn có thể gửi lại với thông tin như lần trước hoặc liên hệ cửa hàng để kiểm tra."}</>}</p>
                     <Link href="/lien-he/" className={styles.textLink}>Liên hệ kiểm tra đơn</Link>{" · "}
                     <button type="button" className={styles.textLink} onClick={order.acknowledge}>Tôi đã đối soát với cửa hàng</button>
                 </div>}
                 <Button type="submit" fullWidth disabled={sending || !config?.enabled || order.blocked}>
-                    {sending ? "Đang gửi đơn…" : <>Đặt hàng COD <LinkMarker /></>}
+                    {sending ? "Đang gửi đơn…" : order.unresolved ? "Gửi lại cùng mã" : <>Đặt hàng COD <LinkMarker /></>}
                 </Button>
                 <div ref={challengeContainer} data-reveal-skip className={styles.checkoutChallenge} />
                 <OrderProgress timeline={order.timeline} sending={sending} uncertain={!!order.unresolved} />

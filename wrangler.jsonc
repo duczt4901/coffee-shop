@@ -1,25 +1,82 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "coffee-shop",
-  "main": "worker/index.ts",
-  "compatibility_date": "2026-08-21",
-  "assets": {
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/data/vietnam-addresses.json", "/thanh-toan", "/thanh-toan/*", "/gio-hang", "/gio-hang/*"],
-    "directory": "./out",
-    "not_found_handling": "404-page",
-    "html_handling": "force-trailing-slash"
-  },
-  "kv_namespaces": [
-    { "binding": "ADDRESS_CATALOG" }
-  ],
-  "triggers": { "crons": ["17 21 * * *"] },
-  "ratelimits": [
-    { "name": "ORDER_RATE_LIMITER", "namespace_id": "73011", "simple": { "limit": 20, "period": 60 } },
-    { "name": "CHECKOUT_CONFIG_RATE_LIMITER", "namespace_id": "73012", "simple": { "limit": 30, "period": 60 } }
-  ],
-  "observability": {
-    "enabled": true,
-    "logs": { "enabled": true, "invocation_logs": false }
-  }
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "coffee-shop",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-08-21",
+	"assets": {
+		"binding": "ASSETS",
+		"run_worker_first": [
+			"/api/*",
+			"/data/vietnam-addresses.json",
+			"/thanh-toan",
+			"/thanh-toan/*",
+			"/gio-hang",
+			"/gio-hang/*"
+		],
+		"directory": "./out",
+		"not_found_handling": "404-page",
+		"html_handling": "force-trailing-slash"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "ADDRESS_CATALOG"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "ORDERS_DB",
+			"database_name": "lavuon-orders",
+			"database_id": "e505ca95-fd0b-4ac1-913a-6411f8e0bd9b",
+			"migrations_dir": "migrations/orders",
+			"remote": false
+		}
+	],
+	"queues": {
+		"producers": [
+			{
+				"binding": "ORDER_QUEUE",
+				"queue": "lavuon-orders-queue"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "lavuon-orders-queue",
+				"max_batch_size": 1,
+				"max_batch_timeout": 1,
+				"max_concurrency": 1,
+				"max_retries": 2
+			}
+		]
+	},
+	"triggers": {
+		"crons": [
+			"17 21 * * *",
+			"* * * * *"
+		]
+	},
+	"ratelimits": [
+		{
+			"name": "ORDER_RATE_LIMITER",
+			"namespace_id": "73011",
+			"simple": {
+				"limit": 20,
+				"period": 60
+			}
+		},
+		{
+			"name": "CHECKOUT_CONFIG_RATE_LIMITER",
+			"namespace_id": "73012",
+			"simple": {
+				"limit": 30,
+				"period": 60
+			}
+		}
+	],
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false
+		}
+	}
 }

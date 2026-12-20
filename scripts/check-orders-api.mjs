@@ -22,14 +22,9 @@ if (process.env.CREATE_LOCAL_COD_ORDER === "yes") {
     });
     const responses = process.env.CHECK_LOCAL_COD_GUARD === "yes"
         ? await Promise.all([send(), send()]) : [await send()];
-    if (responses.length === 2) {
-        assert.deepEqual(responses.map(r => r.status).sort(), [201, 503]);
-        assert.equal((await responses.find(r => r.status === 503).json()).code, "order_uncertain");
+    for (const response of responses) {
+        assert.equal(response.status, 202);
+        assert.deepEqual(await response.json(), { accepted: true, reference });
     }
-    const response = responses.find(r => r.status === 201) ?? responses[0];
-    assert.equal(response.status,201,"Check the order reference before another run");
-    const receipt = await response.json();
-    assert.deepEqual(receipt, {orderNumber:receipt.orderNumber,sellerReview:true,reference,subtotal:238000,shippingFee:null,total:null});
-    assert.ok(receipt.orderNumber);
-    console.log("Verify inventory, notification and cancellation for local test order",receipt.orderNumber);
+    console.log("Verify one D1 record and at most one local Woo order for", reference);
 } else console.log("Policy and method checks passed. No order submitted.");

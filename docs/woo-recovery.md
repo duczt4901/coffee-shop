@@ -1,8 +1,8 @@
 # Đối soát checkout và quay lui
 
-Production đã chuyển REST v3 ngày 17/12/2026. Giữ tài nguyên cũ phục vụ quay lui. Xem [hợp đồng checkout](cod-checkout.md).
+Với bản D1, tra cứu theo [quy trình D1](cod-checkout.md#đối-soát) trước khi áp dụng hướng dẫn cũ dưới đây. Production đã chuyển REST v3 ngày 17/12/2026. Giữ tài nguyên cũ phục vụ quay lui. Xem [hợp đồng checkout](cod-checkout.md).
 
-## Khi khách chưa thấy biên nhận
+## Khi khách chưa thấy biên nhận (hệ cũ trước khi dùng D1)
 
 - Giữ giỏ, ghi nhận mã tham chiếu và thời gian. Phân biệt lỗi trước khi gửi và kết quả chưa rõ bằng `orderAttempts` cùng `stage` của sự kiện `checkout_order_request`. Với `order_uncertain`, kể cả khi Woo trả lỗi, không gửi lại POST.
 - Bản mới lưu dấu nhận mã ở `{prefix}options` với tên `lavuon_ref_<uuid>`. Dấu nhận không chứng minh Woo đã tạo đơn. Không xóa dấu này hoặc tự gửi lại. Trong Woo, kiểm tra các đơn quanh thời điểm trên, kể cả đơn chờ, lỗi và trong thùng rác. Đối chiếu metadata `lavuon_reference`, hàng, số lượng, tiền và trạng thái. Cần thử khả năng tìm metadata với HPOS trên staging. Nếu không tìm được bằng ô tìm kiếm, kiểm tra metadata của các đơn ứng viên qua quyền quản trị. Không kết luận đơn chưa tạo chỉ vì danh sách trống.

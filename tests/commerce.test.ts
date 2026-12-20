@@ -3,10 +3,12 @@ import { test } from "node:test";
 import { formatListingPrice, formatPrice, readCart } from "../src/lib/commerce";
 import { getShipping } from "../src/lib/checkout-config";
 import { orderSchema, resolveLines } from "../src/lib/orders";
-import { readOrderResponse } from "../src/lib/order-progress";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { consumeOrder, recoverOrders, type OrdersDatabase } from "../worker/order-processing";
 import worker, { handleCheckoutConfig, handleOrder, type Env } from "../worker/index";
 import { input, env, origin, mockWoo } from "./fixtures/woo-v3";
-import { wooCommerceOrderConfig } from "../worker/woocommerce-order";
+import { wooCommerceOrderConfig, submitWooCommerceOrder } from "../worker/woocommerce-order";
 
 const robusta200g = { slug: "trung-toan-coffee-robusta", variationId: 424 };
 test("enabled checkout reaches its static page and old cart URLs redirect there", async () => {
@@ -25,7 +27,7 @@ test("enabled checkout reaches its static page and old cart URLs redirect there"
         assert.equal(response.headers.get("Location"), "https://lavuon.example/thanh-toan/");
     }
 });
-test("checkout reports unavailable policy until WordPress is connected and still validates order requests", async () => {
+test("checkout reports unavailable policy without bindings and still validates order requests", async () => {
     const env = {
         ASSETS: { async fetch() { throw new Error("The API must not use static assets"); } },
         ORDER_RATE_LIMITER: { async limit() { return { success: true }; } },
@@ -120,76 +122,33 @@ test("order endpoint rejects cross-origin requests, oversized bodies and malform
 });
 
 const configRequest = new Request(origin + "/api/checkout-config");
-const streamingRequest = () => new Request(origin + "/api/orders", {
-    method: "POST", headers: { Origin: origin, "Content-Type": "application/json", Accept: "application/x-ndjson" },
-    body: JSON.stringify(input),
+function fixture() {
+    const sql = new DatabaseSync(":memory:");
+    sql.exec(readFileSync("migrations/orders/0001_requests.sql", "utf8"));
+    const db: OrdersDatabase = {
+        prepare(query) {
+            const statement = sql.prepare(query);
+            let args: (string | number | null)[] = [];
+            return {
+                bind(...values) { args = values; return this; },
+                async first<T>() { return (statement.get(...args) ?? null) as T | null; },
+                async all<T>() { return { results: statement.all(...args) as T[] }; },
+                async run() { return statement.run(...args); },
+            };
+        },
+    };
+    const messages: string[] = [];
+    const config: Env = { ...env, ORDERS_DB: db, ORDER_QUEUE: { async send(ref) { messages.push(ref); } } };
+    const row = () => sql.prepare("SELECT * FROM order_requests WHERE reference=?").get(input.reference)!;
+    return { sql, config, messages, row };
+}
+const request = (body: unknown) => new Request(origin + "/api/orders", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body),
 });
-
-test("live progress precedes Woo completion, uses one POST and discloses no customer details", { timeout: 4000 }, async t => {
-    const m = mockWoo();
-    let release!: () => void, notify!: () => void;
-    const paused = new Promise<void>(resolve => { release = resolve; });
-    const creating = new Promise<void>(resolve => { notify = resolve; });
-    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
-        const result = await m.send(url, init);
-        if (url === env.WOO_ORDER_ENDPOINT) await paused;
-        return result;
-    });
-    const response = await worker.fetch(streamingRequest(), env);
-    assert.match(response.headers.get("Content-Type")!, /ndjson/);
-    assert.ok(response.headers.has("X-Request-ID"));
-    const copy = response.clone();
-    const seen: string[] = [];
-    const receipt = readOrderResponse(response, (step, state) => {
-        seen.push(step + "-" + state);
-        if (step === "create" && state === "running") notify();
-    });
-    await creating;
-    assert.equal(m.posts.length, 1);
-    assert.deepEqual(seen, ["request-done", "create-running"]);
-    assert.deepEqual(m.reads, []);
-    assert(!seen.includes("receipt-running"));
-    release();
-    const { status, result } = await receipt;
-    assert.equal(status, 201);
-    assert.equal(result.orderNumber, "1");
-    assert.deepEqual(seen.slice(-2), ["create-done", "receipt-running"]);
-    assert.equal(m.posts.length, 1);
-    const frames = await copy.text();
-    for (const secret of [input.customer.name, input.customer.phone, input.turnstileToken, env.WOO_CONSUMER_SECRET, "billing"]) {
-        assert(!frames.includes(secret));
-    }
-});
-
-test("a paused checkout blocks stale forms without calling Woo", async () => {
-    const paused = { ...env, CHECKOUT_PAUSED: "true" };
-    const response = await worker.fetch(streamingRequest(), paused);
-    const { status, result } = await readOrderResponse(response, () => assert.fail());
-    assert.equal(status, 503);
-    assert.equal(result.code, "checkout_paused");
-});
-
-test("fragmented or incomplete streams never substitute a progress event for a receipt", async () => {
-    const headers = { "Content-Type": "application/x-ndjson" };
-    const premature = '{"step":"receipt","state":"done"}\n';
-    await assert.rejects(readOrderResponse(new Response(premature, { headers }), () => assert.fail()), /invalid/);
-    const first = '{"step":"create","state":"done"}\n';
-    await assert.rejects(readOrderResponse(new Response(first, { headers }), () => {}), /incomplete/);
-    const bytes = new TextEncoder().encode(first + '{"status":409,"result":{"error":"Giá đã đổi"}}\n');
-    const body = new ReadableStream({ start(controller) {
-        for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
-        controller.close();
-    } });
-    const seen: string[] = [];
-    const reply = await readOrderResponse(new Response(body, { headers }), step => seen.push(step));
-    assert.equal(reply.status, 409);
-    assert.equal(reply.result.error, "Giá đã đổi");
-    assert.deepEqual(seen, ["create"]);
-});
-
-const submit = (send: typeof fetch, body: unknown = input, config: Env = env) => handleOrder(new Request(origin + "/api/orders", {
-    method:"POST", headers:{Origin:origin,"Content-Type":"application/json"}, body:JSON.stringify(body),
-}), config, send);
+const submit = (send: typeof fetch, body: unknown = input, config: Env = fixture().config) =>
+    handleOrder(request(body), config, send);
+const processInput = (send: typeof fetch, body: unknown = input) =>
+    submitWooCommerceOrder(orderSchema.parse(body), wooCommerceOrderConfig(env,"lavuon.cafe")!, send);
 
 test("retired paths fail closed, old requests cannot create orders, config limiter stays independent", async () => {
     assert.equal((await worker.fetch(new Request(origin+"/api/orders/status",{method:"POST"}),env)).status,404);
@@ -201,10 +160,9 @@ test("retired paths fail closed, old requests cannot create orders, config limit
 
 test("guest, COD awaiting seller review, native pricing, private fields stripped both ways", async () => {
     const m=mockWoo();
-    const response=await submit(m.send, {...input, customer:{...input.customer, role:"admin"}, set_paid:true, status:"completed", customer_id:2,
+    const response=await processInput(m.send, {...input, customer:{...input.customer, role:"admin"}, set_paid:true, status:"completed", customer_id:2,
         total:"1", meta_data:[{key:"admin"}],shipping_lines:[],payment_method:"other",items:[{...input.items[0],price:1,product_id:5}]});
-    assert.equal(response.status,201);
-    assert.deepEqual(await response.json(),{orderNumber:"1",sellerReview:true,reference:input.reference,subtotal:238000,shippingFee:null,total:null});
+    assert.deepEqual(response, {state:"completed", id:1});
     const [body]=m.posts;
     assert.equal(body.set_paid,false);
     assert.equal(body.payment_method,"cod");
@@ -222,7 +180,7 @@ test("guest, COD awaiting seller review, native pricing, private fields stripped
     assert.equal(m.posts.length,1);
 });
 
-test("no Woo reads, seller reviews changed prices, stock, tax, currency and shipping",async()=>{
+test("guard before POST, seller reviews changed prices, tax, currency and shipping",async()=>{
     const m=mockWoo();
     m.variants[0].price="250000.00";
     m.variants[0].stock_quantity=0;
@@ -233,9 +191,8 @@ test("no Woo reads, seller reviews changed prices, stock, tax, currency and ship
     m.method.settings.min_amount.value="1";
     const body={...input,items:[424,426].map(variationId=>({...input.items[0],variationId,quantity:1})),
         displayed:[{price:1,size:"200 g"},{price:1,size:"1000 g"}],shippingFee:99000};
-    const receipt=await (await submit(m.send,body)).json();
-    assert.deepEqual(receipt,{orderNumber:"1",sellerReview:true,reference:input.reference,subtotal:508000,shippingFee:0,total:508000});
-    assert.deepEqual(m.reads,[]);
+    assert.deepEqual(await processInput(m.send,body),{state:"completed",id:1});
+    assert.deepEqual(m.reads,["lavuon-requests/"+input.reference]);
     assert.equal(m.posts.length,1);
     assert.equal(m.posts[0].shipping_lines[0].method_id,"other");
     assert.match(m.posts[0].shipping_lines[0].method_title,/Dự kiến miễn phí/);
@@ -259,8 +216,9 @@ test("challenge must pass before sending an order",async t=>{
 
 test("reject unknown slugs, changed sizes and invalid phone before POST",async()=>{
     const m=mockWoo();
-    assert.equal((await submit(m.send,{...input,displayed:[{price:1,size:"500 g"}]})).status,409);
-    assert.equal((await submit(m.send,{...input,items:[{slug:"missing",quantity:1}]})).status,409);
+    for (const body of [{...input,displayed:[{price:1,size:"500 g"}]},{...input,items:[{slug:"missing",quantity:1}]}]) {
+        assert.deepEqual(await processInput(m.send,body),{state:"review", reason:"product_changed"});
+    }
     assert.equal((await (await submit(m.send,{...input,customer:{...input.customer,phone:"123"}})).json()).field,"phone");
     assert.equal(m.posts.length,0);
 });
@@ -268,14 +226,13 @@ test("reject unknown slugs, changed sizes and invalid phone before POST",async()
 test("an unregistered review status fails before creation without a fallback POST", async () => {
     const m = mockWoo();
     let attempts = 0;
-    const response = await submit(async (url, init) => {
+    const response = await processInput(async (url, init) => {
         if (url !== env.WOO_ORDER_ENDPOINT) return m.send(url, init);
         attempts++;
         return Response.json({code:"rest_invalid_param",data:{params:{status:"invalid status"}}},{status:400});
     });
     assert.equal(attempts, 1);
-    assert.equal(response.status, 503);
-    assert.equal((await response.json()).code, "checkout_unavailable");
+    assert.deepEqual(response, {state:"pending", reason:"woo_uncertain"});
 });
 
 test("distinguish legacy stock rejection from an uncertain reference, never retry", async () => {
@@ -287,14 +244,13 @@ test("distinguish legacy stock rejection from an uncertain reference, never retr
         ["lavuon_stock_changed", 500, "order_uncertain"],
     ] as const) {
         let posts = 0;
-        const result = await submit(async (url, init) => {
+        const result = await processInput(async (url, init) => {
             if (init?.method !== "POST" || String(url) !== env.WOO_ORDER_ENDPOINT) return m.send(url, init);
             posts++;
             return Response.json({ code }, { status });
         });
         assert.equal(posts, 1);
-        assert.equal(result.status, expected === "product_changed" ? 409 : 503);
-        assert.equal((await result.json()).code, expected);
+        assert.equal(result.state, expected === "product_changed" ? "review" : "pending");
     }
 });
 
@@ -302,7 +258,7 @@ test("dispatch errors remain uncertain with no retry or upstream data",async()=>
     for(const cause of ["before","lost","malformed","reference","line","paid","status","error","redirect"]){
         const mock=mockWoo();
         let attempts=0;
-        const res=await submit(async(url,init)=>{
+        const run=()=>processInput(async(url,init)=>{
             if(String(url)!==env.WOO_ORDER_ENDPOINT)return mock.send(url,init);
             attempts++;
             if(cause==="before")throw new TypeError("connection reset");
@@ -318,12 +274,16 @@ test("dispatch errors remain uncertain with no retry or upstream data",async()=>
             if(cause==="status")data.status="completed";
             return Response.json(data,{status:201});
         });
-        assert.equal(res.status,503);
+        if (["before","lost","malformed"].includes(cause)) {
+            await assert.rejects(run);
+            assert.equal(attempts, 1);
+            continue;
+        }
+        const res = await run();
+        assert.equal(res.state, ["reference","line","paid","status"].includes(cause) ? "review" : "pending");
         assert.equal(attempts,1);
         assert.equal(mock.posts.length,cause==="before"?0:1);
-        const result=await res.json();
-        assert.equal(result.code,"order_uncertain");
-        assert.doesNotMatch(JSON.stringify(result),/private|billing|phone|secret/);
+        assert.doesNotMatch(JSON.stringify(res),/private|billing|phone|secret/);
     }
 });
 
@@ -335,7 +295,189 @@ test("pinned endpoint, local isolation and public config allowlist",async()=>{
     assert.equal(wooCommerceOrderConfig(env,"untrusted.example"),undefined);
     assert.equal(wooCommerceOrderConfig({...env,WOO_CONSUMER_SECRET:""},"lavuon.cafe"),undefined);
     const m=mockWoo();
-    assert.deepEqual(await (await handleCheckoutConfig(configRequest,env)).json(),{enabled:true,freeShippingThreshold:500000,shippingFee:null,turnstileSiteKey:"fixture"});
-    assert.equal((await (await handleCheckoutConfig(configRequest,{...env,CHECKOUT_PAUSED:"true"})).json()).enabled,false);
+    assert.deepEqual(await (await handleCheckoutConfig(configRequest,fixture().config)).json(),{enabled:true,freeShippingThreshold:500000,shippingFee:null,turnstileSiteKey:"fixture"});
+    assert.equal((await (await handleCheckoutConfig(configRequest,{...fixture().config,CHECKOUT_PAUSED:"true"})).json()).enabled,false);
     assert.equal(m.posts.length,0);
+});
+
+test("202 commits once, strips tokens, rejects conflicts, recovers without a dispatch", async () => {
+    const { config, sql, messages, row } = fixture();
+    const m = mockWoo();
+    const results = await Promise.all(Array.from({ length: 10 }, () => submit(m.send, input, config)));
+    for (const result of results) {
+        assert.equal(result.status, 202);
+        assert.deepEqual(await result.json(), { accepted: true, reference: input.reference });
+    }
+    assert.equal(row().payload, JSON.stringify(orderSchema.parse(input)));
+    assert.equal((await submit(m.send, { ...input, notes: "changed" }, config)).status, 409);
+    assert.equal((await submit(m.send, { ...input, turnstileToken: "fresh" }, config)).status, 202);
+    assert.equal((await submit(m.send, input, { ...config, CHECKOUT_PAUSED: "true" })).status, 503);
+    assert.deepEqual(messages, []);
+    assert.deepEqual(m.posts, []);
+    assert.deepEqual(m.reads, []);
+    sql.exec("UPDATE order_requests SET dispatch_at=0");
+    await recoverOrders(config);
+    await recoverOrders(config);
+    assert.deepEqual(messages, [input.reference]);
+    sql.close();
+    assert.equal((await submit(m.send, input, config)).status, 503);
+});
+
+test("202 never awaits Zalo or Queue, independent delivery recovery and no ambiguous resend", { timeout: 4000 }, async t => {
+    const { config, sql } = fixture();
+    let complete!: () => void;
+    const release = { promise: new Promise<void>(resolve => { complete = resolve; }), resolve: () => complete() };
+    const calls: string[] = [];
+    const tasks: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (task: Promise<unknown>) => tasks.push(task) };
+    const m = mockWoo();
+    const opts = { ...config, ZALO_NOTIFICATIONS:"both", ZALO_BOT_TOKEN:"test", ZALO_CHAT_ID:"test",
+        ZBS_ACCESS_TOKEN:"test", ZBS_TEMPLATE_ID:"test", WOO_ORDER_ENDPOINT: undefined,
+        ORDER_QUEUE:{ async send(ref: string) { calls.push(ref); await release.promise; throw new Error("offline"); } } };
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        if (url.includes("turnstile")) return m.send(url, init);
+        const owner = url.includes("bot-api");
+        calls.push(owner ? "owner" : "customer");
+        const body = JSON.parse(String(init.body));
+        if (!owner) assert.equal(body.phone, "84912345678");
+        await release.promise;
+        if (owner) throw new Error("lost after send");
+        return Response.json({ error: -1 });
+    });
+    const response = await worker.fetch(request(input), opts, ctx);
+    assert.equal(response.status, 202);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.ok(response.headers.has("X-Request-ID"));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls.slice(0,2).sort(), ["customer","owner"]);
+    assert.equal(calls[2], input.reference);
+    release.resolve();
+    await Promise.all(tasks);
+    const status = () => sql.prepare("SELECT state FROM order_notifications ORDER BY recipient").all().map(r => r.state);
+    assert.deepEqual(status(), ["pending","review"]);
+    sql.exec("UPDATE order_notifications SET due_at=0; UPDATE order_requests SET dispatch_at=0");
+    const recovered: string[] = [];
+    await recoverOrders({ ...opts, ORDER_QUEUE: { async send(ref) { recovered.push(ref); } } });
+    assert.deepEqual(recovered, [input.reference]);
+    assert.equal(calls.filter(x => x === "customer").length, 2);
+    assert.equal(calls.filter(x => x === "owner").length, 1);
+    sql.close();
+});
+
+test("outage pauses Woo, cron handles expired leases and lost receipt reconciles without a second POST", async t => {
+    const { config, sql, messages, row } = fixture();
+    const m = mockWoo();
+    await submit(m.send, input, config);
+    let offline = true;
+    let probes = 0;
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        if (init.method === "GET") {
+            probes++;
+            if (offline) throw new Error("offline");
+            if (m.posts.length) return Response.json({ version: 2, reference: input.reference, state: "created", id: 123 });
+            return m.send(url,init);
+        }
+        await m.send(url,init);
+        throw new Error("lost receipt");
+    });
+    const consume = () => consumeOrder(config, input.reference);
+    await Promise.all([consume(), consume()]);
+    assert.equal(probes, 1);
+    assert.equal(row().state, "pending");
+    sql.exec("UPDATE order_requests SET dispatch_at=0, ready_at=0");
+    await recoverOrders(config);
+    await consume();
+    assert.equal(probes, 1);
+    assert.equal(messages.length, 0);
+    offline = false;
+    sql.exec("UPDATE woo_gate SET resume_at=0; UPDATE order_requests SET state='processing', lease='expired'");
+    await recoverOrders(config);
+    await worker.queue({ messages: messages.map(body => ({body})) }, config);
+    assert.equal(m.posts.length, 1);
+    assert.equal(row().state,"pending");
+    sql.exec("UPDATE woo_gate SET resume_at=0; UPDATE order_requests SET dispatch_at=0, ready_at=0");
+    await consume();
+    await consume();
+    assert.equal(row().state,"completed");
+    assert.equal(row().woo_id,123);
+    assert.equal(m.posts.length,1);
+    sql.close();
+});
+
+test("claimed without proof stops for review, never creates again", async t => {
+    const { config, sql, row } = fixture();
+    await submit(mockWoo().send, input, config);
+    let posts = 0;
+    t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+        if (init.method === "POST") posts++;
+        return Response.json({ version:2, reference:input.reference, state:"claimed" });
+    });
+    for (let i=0; i<4; i++) {
+        sql.exec("UPDATE order_requests SET ready_at=0");
+        await consumeOrder(config, input.reference);
+    }
+    assert.equal(row().state, "review");
+    assert.equal(row().attempts, 3);
+    assert.equal(posts, 0);
+    sql.close();
+});
+
+test("100 independent accepted requests, bounded recovery batches", async () => {
+    const { config, sql, messages } = fixture();
+    const m = mockWoo();
+    const responses = await Promise.all(Array.from({length:100}, () => submit(m.send, { ...input, reference:crypto.randomUUID() }, config)));
+    assert.ok(responses.every(r => r.status === 202));
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM order_requests").get()?.n,100);
+    sql.exec("UPDATE order_requests SET dispatch_at=0");
+    await recoverOrders(config);
+    assert.equal(messages.length,10);
+    sql.close();
+});
+
+test("recovery independently retries only the explicitly rejected ZBS delivery", async t => {
+    const { config, sql, messages } = fixture();
+    const opts = { ...config, ZALO_NOTIFICATIONS: "both", ZALO_BOT_TOKEN: "test", ZALO_CHAT_ID: "test",
+        ZBS_ACCESS_TOKEN: "test", ZBS_TEMPLATE_ID: "test" };
+    await submit(mockWoo().send, input, opts); // interrupted before background dispatch
+    let owner = 0, customer = 0;
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        if (url.includes("bot-api")) {
+            owner++;
+            return Response.json({ ok: true, result: { message_id: "owner-1" } });
+        }
+        const payload = JSON.parse(String(init.body));
+        assert.equal(payload.template_data.order_code, input.reference);
+        assert.equal(payload.phone, "84912345678");
+        assert.equal(new Headers(init.headers).get("access_token"), "test");
+        customer++;
+        return Response.json(customer === 1 ? { error: -1 } : { error: 0, data: { msg_id: "customer-2" } });
+    });
+    sql.exec("UPDATE order_requests SET dispatch_at=0");
+    await recoverOrders(opts);
+    sql.exec("UPDATE order_notifications SET due_at=0");
+    await recoverOrders(opts);
+    assert.equal(owner,1);
+    assert.equal(customer,2);
+    assert.deepEqual(messages,[input.reference]);
+    const rows = sql.prepare("SELECT message_id FROM order_notifications WHERE state='sent' ORDER BY recipient").all();
+    assert.deepEqual(rows.map(r => r.message_id), ["customer-2","owner-1"]);
+    sql.close();
+});
+
+test("late consumer cannot overwrite a newer lease, and interrupted notifications go to review", async t => {
+    const { config, sql, row } = fixture();
+    const opts = { ...config, ZALO_NOTIFICATIONS: "both" };
+    await submit(mockWoo().send, input, opts);
+    sql.exec("UPDATE order_notifications SET state='sending', due_at=0");
+    await recoverOrders(opts);
+    assert.equal(sql.prepare("SELECT count(*) AS n FROM order_notifications WHERE state='review'").get()?.n,2);
+    t.mock.method(globalThis, "fetch", async () => {
+        sql.exec("UPDATE order_requests SET lease='newer'");
+        return Response.json({version:2, reference:input.reference, state:"created",id:804});
+    });
+    await consumeOrder(opts, input.reference);
+    assert.equal(row().state,"processing");
+    assert.equal(row().lease,"newer");
+    assert.equal(row().woo_id,null);
+    sql.close();
 });

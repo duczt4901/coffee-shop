@@ -1,6 +1,6 @@
 import { freeShippingThreshold, getShipping } from "../src/lib/checkout-config";
 import { resolveLines, type OrderInput } from "../src/lib/orders";
-import type { CheckoutTrace } from "./checkout-protection";
+
 
 export interface WooCommerceOrderEnv {
     WOO_ORDER_ENDPOINT?: string;
@@ -15,25 +15,44 @@ export function wooCommerceOrderConfig(env: WooCommerceOrderEnv, hostname: strin
     const { WOO_CONSUMER_KEY: key, WOO_CONSUMER_SECRET: secret } = env;
     if (!base || env.WOO_ORDER_ENDPOINT !== base + "/orders" || !key || !secret ||
         !/^ck_[a-f0-9]{40}$/.test(key) || !/^cs_[a-f0-9]{40}$/.test(secret)) return;
-    return { base, policy: checkoutPolicy(env), authorization: "Basic " + btoa(key + ":" + secret) };
+    return { base, policy: checkoutPolicy(env, hostname)!, authorization: "Basic " + btoa(key + ":" + secret) };
 }
 
 type Config = NonNullable<ReturnType<typeof wooCommerceOrderConfig>>;
-function checkoutPolicy(env: WooCommerceOrderEnv) {
+export function checkoutPolicy(env: WooCommerceOrderEnv, hostname: string) {
+    if (!["lavuon.cafe", "localhost", "127.0.0.1"].includes(hostname)) return;
     return { enabled: env.CHECKOUT_PAUSED !== "true", freeShippingThreshold, shippingFee: null };
 }
 
-const invalidProduct = { code: "product_changed", error: "Sản phẩm hoặc số lượng không còn phù hợp. Vui lòng kiểm tra lại giỏ hàng." } as const;
+export type WooResult =
+    | { state: "completed"; id: number }
+    | { state: "pending" | "review"; reason: string };
 
-export async function submitWooCommerceOrder(input: OrderInput, config: Config, send: typeof fetch, trace: CheckoutTrace) {
+const invalidProduct = { state: "review", reason: "product_changed" } as const;
+const uncertain = { state: "pending", reason: "woo_uncertain" } as const;
+
+export async function submitWooCommerceOrder(input: OrderInput, config: Config, send: typeof fetch): Promise<WooResult> {
+    // Probe the authenticated guard even after a lost POST or expired Worker lease.
+    // An empty order search is not permission to retry. Only the guard can authorize a POST.
+    const headers = { Authorization: config.authorization, "Cache-Control": "no-store" };
+    const probe = await send(config.base + "/lavuon-requests/" + input.reference, {
+        method: "GET", headers, redirect: "manual", signal: AbortSignal.timeout(6000),
+    });
+    if (probe.status !== 200) return { state: "pending", reason: "guard_unavailable" };
+    const guard = await probe.json();
+    if (guard?.version !== 2 || guard.reference !== input.reference) return uncertain;
+    if (guard.state === "claimed") return { state: "pending", reason: "woo_claimed" };
+    if (guard.state === "review") return { state: "review", reason: "woo_ambiguous" };
+    if (guard.state === "created" && Number.isSafeInteger(guard.id) && guard.id > 0) {
+        return { state: "completed", id: guard.id };
+    }
+    if (guard.state !== "available") return uncertain;
     let lines;
     try { lines = resolveLines(input.items); } catch { return invalidProduct; }
     if (lines.some((line, i) => line.size !== input.displayed[i].size)) return invalidProduct;
-    // These are estimates from the built catalogue. Never set Woo prices from browser data.
     const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
     if (!Number.isSafeInteger(subtotal)) return invalidProduct;
     const fee = getShipping(subtotal, config.policy);
-
     const { name, phone, email, city, ward, address } = input.customer;
     const destination = { first_name: name, address_1: address, address_2: ward, city, country: "VN", phone };
     const body = JSON.stringify({
@@ -44,39 +63,19 @@ export async function submitWooCommerceOrder(input: OrderInput, config: Config, 
             method_title: fee === null ? "Cửa hàng sẽ gọi xác nhận phí giao hàng. Tổng tiền bên dưới chưa gồm phí giao hàng." : "Dự kiến miễn phí giao hàng", total: "0" }],
         meta_data: [{ key: "lavuon_reference", value: input.reference }, { key: "lavuon_estimate_vnd", value: String(subtotal) }],
     });
-    // From dispatch on, even an error response can follow a successful database write.
-    trace.stage = "woocommerce";
-    trace.orderAttempts = 1;
-    trace.report?.("create", "running");
-    const start = performance.now();
-    try {
-        const response = await send(config.base + "/orders", {
-            method: "POST", redirect: "manual", signal: AbortSignal.timeout(22000),
-            headers: { Authorization: config.authorization, "Content-Type": "application/json" }, body,
-        });
-        trace.wooStatus = response.status;
-        if (response.status === 400) {
-            const error = await response.json();
-            if (error?.code === "rest_invalid_param" && error.data?.params?.status) {
-                // Woo rejected the unregistered review status before calling the order handler.
-                return { code: "checkout_unavailable", error: "Cửa hàng chưa thể nhận đơn lúc này. Vui lòng liên hệ cửa hàng." } as const;
-            }
-        }
-        if (response.status === 409 && (await response.json())?.code === "lavuon_stock_changed") return invalidProduct;
-        if (response.status !== 201) throw new Error("woo_create_failed");
-        trace.report?.("create", "done", performance.now() - start);
-        trace.report?.("receipt", "running");
-        trace.stage = "receipt";
-        const order = await response.json();
-        if (!Number.isSafeInteger(order.id) || order.id <= 0 || typeof order.number !== "string" || !order.number.trim() ||
-            order.status !== "lavuon-review" || order.payment_method !== "cod" || order.date_paid !== null ||
-            !Array.isArray(order.meta_data) || !order.meta_data.some((entry: Record<string, unknown>) =>
-                entry.key === "lavuon_reference" && entry.value === input.reference) ||
-            !Array.isArray(order.line_items) || order.line_items.length !== lines.length ||
-            !lines.every(line => order.line_items.some((item: Record<string, unknown>) =>
-                item.product_id === line.product_id && item.variation_id === (line.variation_id ?? 0) && item.quantity === line.quantity))) throw new Error("receipt_mismatch");
-        return { orderNumber: order.number, sellerReview: true, reference: input.reference, subtotal, shippingFee: fee, total: fee === null ? null : subtotal };
-    } finally {
-        trace.wooWaitMs = Math.round(performance.now() - start);
-    }
+    const response = await send(config.base + "/orders", {
+        method: "POST", redirect: "manual", signal: AbortSignal.timeout(22000),
+        headers: { ...headers, "Content-Type": "application/json", "X-Lavuon-Guard": "2" }, body,
+    });
+    if (response.status === 409 && (await response.json())?.code === "lavuon_stock_changed") return invalidProduct;
+    if (response.status !== 201) return uncertain;
+    const order = await response.json();
+    if (!Number.isSafeInteger(order.id) || order.id <= 0 || typeof order.number !== "string" || !order.number.trim() ||
+        order.status !== "lavuon-review" || order.payment_method !== "cod" || order.date_paid !== null ||
+        !Array.isArray(order.meta_data) || !order.meta_data.some((entry: Record<string, unknown>) =>
+            entry.key === "lavuon_reference" && entry.value === input.reference) ||
+        !Array.isArray(order.line_items) || order.line_items.length !== lines.length ||
+        !lines.every(line => order.line_items.some((item: Record<string, unknown>) =>
+            item.product_id === line.product_id && item.variation_id === (line.variation_id ?? 0) && item.quantity === line.quantity))) return { state: "review", reason: "receipt_mismatch" };
+    return { state: "completed", id: order.id };
 }
