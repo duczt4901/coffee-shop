@@ -58,7 +58,7 @@ export function ShippingAddressFields({ id, active = true }: { id: string; activ
                 onChange={setWardCode}
             />
 
-            <div data-reveal-skip className={`${styles.addressHelp} ${styles.wide}`}>
+            <div data-reveal="block" className={`${styles.addressHelp} ${styles.wide}`}>
                 {catalog === null && (
                     <>
                         <span role="status">Chưa tải được danh mục địa chỉ.</span>

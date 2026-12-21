@@ -53,7 +53,7 @@ export function HomeOpeningSections() {
             <section data-section="coffee-journey" aria-labelledby="home-journey-title">
                 <EditorialReveal as="header" data-section-text-split className={styles.journeyHeader}>
                     <h2 id="home-journey-title" data-reveal="words">{home.home_journey_title}</h2>
-                    <div className={styles.journeySummary}>
+                    <div data-reveal-wrap className={styles.journeySummary}>
                         <p data-reveal="lines">{home.home_journey_intro}</p>
                         <RevealLink href="/cau-chuyen/" className={editorialStyles.cta}>{home.home_journey_cta}</RevealLink>
                     </div>

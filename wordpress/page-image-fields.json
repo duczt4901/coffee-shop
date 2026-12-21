@@ -194,6 +194,18 @@
       "label": "Ảnh ngang dưới footer · Ưu tiên ảnh rộng",
       "default": "/images/coffee/lam-dong-coffee-farm-panorama.webp"
     },
+    "site_image_explore_about": {
+      "label": "Khám phá · Về Là Vườn · Ảnh dọc 3:4",
+      "default": ""
+    },
+    "site_image_explore_story": {
+      "label": "Khám phá · Câu chuyện của hạt cà phê · Ảnh dọc 3:4",
+      "default": ""
+    },
+    "site_image_explore_wholesale": {
+      "label": "Khám phá · Hợp tác bán sỉ · Ảnh dọc 3:4",
+      "default": ""
+    },
     "site_image_share": {
       "label": "Ảnh chia sẻ mặc định · 1200 × 630 px",
       "default": ""

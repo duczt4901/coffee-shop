@@ -7,17 +7,6 @@
     color: var(--background);
 }
 
-.heroCatalogue {
-    border: 1px solid currentColor;
-    background: rgb(0 0 0 / 20%);
-    color: var(--background);
-}
-
-.heroCatalogue:is(:hover, :focus-visible) {
-    background: var(--foreground);
-    color: var(--background);
-}
-
 .sectionStack {
     --home-section-gap: var(--section-space-large);
     --home-gallery-gap: 0.625rem;

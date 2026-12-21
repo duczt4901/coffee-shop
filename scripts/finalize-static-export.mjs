@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
 import { createRequire } from "node:module";
 import { importTypeScript } from "./lib/import-typescript.mjs";
 import { mediaPaths, readStorefrontData } from "./lib/storefront-media.mjs";
@@ -34,4 +34,17 @@ if (!process.env.WORDPRESS_API_BASE_URL?.trim()) {
     assert.equal(dirname(blog), output, "Cleanup must stay inside the static export");
     rmSync(blog, { recursive: true, force: true });
     assert.equal(existsSync(blog), false, "Disabled CMS pages must not be served as soft 404s");
+}
+
+// On Windows Next 16 can emit nested segment folders instead of the dotted
+// filenames requested by Link. Preserve the export and supply the missing files.
+if (process.platform === "win32") {
+    for (const path of readdirSync(output, { recursive: true })) {
+        if (!path.endsWith("__PAGE__.txt")) continue;
+        const parts = path.split(sep);
+        const segment = parts.findIndex(part => part.startsWith("__next."));
+        if (segment < 0 || segment === parts.length - 1) continue;
+        const target = join(output, ...parts.slice(0, segment), parts.slice(segment).join("."));
+        if (!existsSync(target)) copyFileSync(join(output, path), target);
+    }
 }

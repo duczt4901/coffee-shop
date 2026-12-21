@@ -11,14 +11,13 @@ type ImmersivePageProps = {
     children: ReactNode;
     overlay?: boolean;
     textScrim?: boolean;
-    extendBackdrop?: boolean;
     pageName?: string;
     heroLabelledBy?: string;
 };
 
-export function ImmersivePage({ backdrop, heroContent, children, overlay = true, textScrim = false, extendBackdrop = false, pageName, heroLabelledBy }: ImmersivePageProps): React.ReactElement {
+export function ImmersivePage({ backdrop, heroContent, children, overlay = true, textScrim = false, pageName, heroLabelledBy }: ImmersivePageProps): React.ReactElement {
     const mediaRef = useRef<HTMLDivElement>(null);
-    const mediaClasses = [styles.heroMedia, extendBackdrop && styles.extendedMedia, overlay && styles.shadedMedia, textScrim && styles.textScrim].filter(Boolean).join(" ");
+    const mediaClasses = [styles.heroMedia, overlay && styles.shadedMedia, textScrim && styles.textScrim].filter(Boolean).join(" ");
 
     useLayoutEffect(() => {
         const media = mediaRef.current;

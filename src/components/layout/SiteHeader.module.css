@@ -18,7 +18,10 @@
     opacity: 0;
     transition: opacity 300ms;
 }
-.header[data-over-hero="true"] {
+/* Before the first scroll measurement, use the full-bleed backdrop in the HTML. */
+.header[data-over-hero="true"],
+.header:not([data-over-hero]):has(~ main [data-hero-media]) {
+    --header-logo-filter: brightness(0) invert(1);
     background: transparent;
     color: var(--background);
 }
@@ -57,9 +60,7 @@
     display: block;
     width: 100%;
     height: auto;
-}
-.header[data-over-hero="true"] .logo img {
-    filter: brightness(0) invert(1);
+    filter: var(--header-logo-filter, none);
 }
 .toggle,
 .actions > a {

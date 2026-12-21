@@ -459,25 +459,27 @@ test("purchase controls require a ready cart and an available build-time product
             "@/components/ui/Button": { Button },
             "@/components/ui/LinkMarker": { LinkMarker: () => null },
             "./ProductGallery": { ProductGallery: () => React.createElement("div", { "data-product-media": true }) },
-            "./PurchaseDialog": { PurchaseDialog: ({ children }) => children(() => {}), PURCHASE_DIALOG_ID: "purchase-dialog" },
-            "./useCart": { useCart: () => ({ ready, add() {} }) },
+            "next-transition-router": { useTransitionRouter: () => ({}) },
+            "@/components/ui/RollingLabel": load("src/components/ui/RollingLabel.tsx"),
+            "./cart-drawer": { openCartDrawer() {} },
+            "./Quantity": load("src/components/commerce/Quantity.tsx"),
+            "./useCart": { useCart: () => ({ ready, items: [], add() {} }) },
         });
-        const details = React.createElement("section", { "data-product-specs": true }, "Về sản phẩm");
-        const html = renderToStaticMarkup(React.createElement(ProductPurchase, { product: { ...product, available }, details }));
-        const controls = html.match(/<button[^>]*>/g) ?? [];
-        assert.equal(controls.length, available ? 4 : 0);
+        const html = renderToStaticMarkup(React.createElement(ProductPurchase, { product: { ...product, available } }));
+        const controls = html.match(/<button[^>]*data-product-(?:add|buy)[^>]*>/g) ?? [];
+        assert.equal(controls.length, available ? 2 : 0);
         controls.forEach((control) => assert.equal(control.includes('disabled=""'), !ready));
         assert.equal(html.includes("Tạm hết hàng"), !available);
-        assert.match(html, /<div class="min-w-0"><nav aria-label="Đường dẫn"[^>]*>[\s\S]*?<\/nav><h1\b/);
-        assert.match(html, /data-header-hero[\s\S]*data-product-media[\s\S]*<\/h1>[\s\S]*data-product-purchase-hero[\s\S]*Khối lượng<\/legend>[\s\S]*250g<\/span>[\s\S]*data-product-specs[^>]*>Về sản phẩm<\/section><\/div><\/div><\/section><div inert=""[^>]*data-product-purchase-bar/);
+        assert.doesNotMatch(html, /aria-label="Đường dẫn"/);
+        assert.match(html, /data-header-hero[\s\S]*data-product-media[\s\S]*data-product-purchase-hero[\s\S]*<\/h1>[\s\S]*Đậm vị[\s\S]*Khối lượng<\/legend>[\s\S]*250g<\/span>[\s\S]*data-product-purchase-bar/);
         if (available) {
-            assert.match(html, /data-product-price="true"[^>]*><span[^>]*>Giá<\/span><strong>100000đ<\/strong>[\s\S]*data-product-add[\s\S]*>Mua ngay<\/span>/);
-            assert.match(html, /data-product-purchase-bar[\s\S]*Mua ngay · [\s\S]*100000đ/);
+            assert.match(html, /data-product-price="true"[\s\S]*100000đ[\s\S]*Khối lượng[\s\S]*data-product-add[\s\S]*Mua ngay/);
         } else {
-            assert.match(html, /data-product-purchase-hero[\s\S]*Tạm hết hàng[\s\S]*data-product-purchase-bar[\s\S]*Tạm hết hàng/);
+            assert.match(html, /data-product-purchase-bar[\s\S]*Tạm hết hàng/);
             assert.doesNotMatch(html, /data-product-add|Mua ngay|100000đ/);
         }
-        assert.doesNotMatch(html, /Đậm vị|Tạm tính|Số lượng/);
+        assert.equal(html.includes('aria-label="Số lượng"'), available);
+        assert.doesNotMatch(html, /purchase-dialog|aria-haspopup="dialog"/);
         assert.match(html, /Giỏ hàng cần JavaScript để thêm sản phẩm/);
         assert.match(html, /href="\/lien-he\/"/);
     }

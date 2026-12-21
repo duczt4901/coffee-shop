@@ -136,10 +136,10 @@ export const products: Product[] = [
 ];
 
 export const productDescriptions: Record<string, string> = {
-    "trung-toan-coffee-robusta": "<p>Hạt Robusta được chọn từ những mùa thu hoạch chín, cho cấu trúc dày, vị ngọt tự nhiên và một tách cà phê Việt Nam thật rõ nét.</p>",
-    "trung-toan-coffee-arabica": "<p>Khí hậu mát của cao nguyên làm chậm quá trình chín, giúp hạt phát triển hương hoa, vị quả chín và độ chua trong trẻo.</p>",
-    "trung-toan-coffee-robusta-500g": "<p>Một profile cân bằng cho thói quen uống cà phê hằng ngày: hương caramel, thân vị chắc và dư vị êm kéo dài.</p>",
-    "trung-toan-coffee-robusta-1000g": "<p>Hạt được rang để giữ chất đậm quen thuộc, vị cacao và độ ngọt lâu, phù hợp cho gia đình hoặc quầy pha chế nhỏ.</p>"
+    "trung-toan-coffee-robusta": "<p>Hạt Robusta được chọn từ những mùa thu hoạch chín, cho cấu trúc dày, vị ngọt tự nhiên và một tách cà phê Việt Nam thật rõ nét.</p>\n<p><img src=\"/images/products/wp-17-5d5d2b8da473568e.webp\" alt=\"Người thu hoạch đeo giỏ đầy quả cà phê chín đỏ giữa vườn cây\" width=\"1920\" height=\"1280\" loading=\"lazy\" /></p>\n<p>Ở Lâm Đồng, Robusta được trồng ở độ cao 900–1.100 m. Với cách sơ chế Natural, quả cà phê được phơi nguyên trái trước khi tách lấy hạt. Là Vườn rang đậm để khi pha, vị chocolate và hương hạt rang hiện rõ ngay từ ngụm đầu.</p>\n<p><img src=\"/images/products/wp-17-9b4e1c273ca95e3d.webp\" alt=\"Quả cà phê được trải đều trên giàn để phơi nguyên trái\" width=\"1920\" height=\"970\" loading=\"lazy\" /></p>\n<p>Nếu thường uống cà phê đen, bạn có thể thử một ngụm phin nóng trước khi thêm đá để cảm nhận độ dày và vị ngọt còn lại sau khi nuốt. Với máy espresso, đây cũng là lựa chọn cho những ai thích một tách nhỏ, đậm và tròn vị.</p>",
+    "trung-toan-coffee-arabica": "<p>Khí hậu mát của cao nguyên làm chậm quá trình chín, giúp hạt phát triển hương hoa, vị quả chín và độ chua trong trẻo.</p>\n<p>Gói Arabica này kết hợp hai giống Catimor và Typica từ Cầu Đất, Lâm Đồng, ở độ cao 1.400–1.600 m. Hạt được sơ chế ướt và rang vừa. Khi tách cà phê còn nóng, bạn có thể cảm nhận hương hoa trước, rồi đến vị ngọt của trái cây khi cà phê nguội dần.</p>\n<p>Hãy thử pha pour over nếu bạn thích một tách nhẹ, dễ nhận ra từng lớp hương. Cùng những hạt ấy, một ly espresso sẽ cho vị quả chín cô đọng hơn.</p>",
+    "trung-toan-coffee-robusta-500g": "<p>Với Robusta Large Pack, vị caramel đi cùng thân vị chắc và dư vị êm kéo dài. Đây là gói cà phê dành cho những ai pha phin đều đặn mỗi sáng và thích vị đậm vừa phải.</p>\n<p>Hạt Robusta được trồng ở Di Linh, Lâm Đồng, trên độ cao 1.000–1.200 m. Khi sơ chế Honey, một phần lớp nhớt tự nhiên của quả được giữ lại quanh hạt trong lúc phơi. Là Vườn chọn mức rang vừa đậm cho dòng hạt này.</p>\n<p>Bạn có thể bắt đầu bằng một ly phin đen, rồi thử thêm một ít sữa ở lần pha tiếp theo. Giữ nguyên lượng cà phê và nước để dễ nhận ra vị caramel thay đổi thế nào theo cách uống của mình.</p>",
+    "trung-toan-coffee-robusta-1000g": "<p>Hạt được rang để giữ chất đậm quen thuộc, vị cacao và độ ngọt lâu, phù hợp cho gia đình hoặc quầy pha chế nhỏ.</p>\n<p>Robusta Grand Pack đến từ Đắk Nông, nơi hạt được trồng ở độ cao 800–1.000 m. Quả được phơi nguyên trái theo phương pháp Natural. Với mức rang đậm, vị cacao của cà phê vẫn dễ nhận ra khi pha cùng sữa đặc và đá.</p>\n<p>Gói 1 kg phù hợp khi bạn thường pha nhiều phin trong ngày. Nếu dùng dần ở nhà, hãy chia một phần nhỏ vào hũ kín để pha mỗi sáng và đóng kỹ phần còn lại sau khi mở túi.</p>"
 };
 
 export const productSeo: Record<string, PageSeo> = {
@@ -160,7 +160,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:16+00:00",
-        "modifiedTime": "2026-12-04T14:32:58+00:00",
+        "modifiedTime": "2026-12-21T06:05:13+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -195,7 +195,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:18+00:00",
-        "modifiedTime": "2026-12-04T14:29:51+00:00",
+        "modifiedTime": "2026-12-21T05:53:36+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -230,7 +230,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:19+00:00",
-        "modifiedTime": "2026-12-04T14:36:55+00:00",
+        "modifiedTime": "2026-12-21T05:54:08+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -265,7 +265,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:21+00:00",
-        "modifiedTime": "2026-11-17T17:29:31+00:00",
+        "modifiedTime": "2026-12-21T05:54:42+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",

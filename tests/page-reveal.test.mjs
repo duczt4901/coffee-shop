@@ -30,7 +30,7 @@ function mount({ initial = true, home = initial, reduced = false, scrollY = 0, h
     entryTargets.forEach((target, index) => {
         if (entryBounds[index].nested) target.parentElement = entryTargets[0];
         target.closest = selector => selector.includes("data-reveal-skip") ? (entryBounds[index].blocked ? {} : null)
-            : selector === "[data-reveal-step]" && entryBounds[index].step !== undefined ? { dataset: { revealStep: String(entryBounds[index].step) } } : null;
+            : selector === "[data-reveal-wrap]" ? entryBounds[index].wrap ?? null : null;
     });
     const brand = node("brand", { left: 420, top: 300, width: 160, height: 160 });
     const logo = node("heroMark", { left: 480, top: heroTop, width: 40, height: 40 });
@@ -317,7 +317,7 @@ test("ordinary arrivals fade a stationary loading cover and reveal content group
     }
 });
 
-test("arrival owns only visible top-level groups, staggers them and unlocks before their animation ends", async () => {
+test("arrival owns only visible wrappers, starts independent groups and unlocks before their animation ends", async () => {
     const intro = mount({ initial: false, entryBounds: [
         { top: 100, bottom: 180, width: 500, height: 80 },
         { top: 220, bottom: 320, width: 500, height: 100 },
@@ -327,7 +327,7 @@ test("arrival owns only visible top-level groups, staggers them and unlocks befo
     const cleanup = intro.start(); await flush(); intro.paint();
     const entries = intro.animations.filter(animation => animation.target.startsWith("entry-"));
     assert.equal(entries.length, 2);
-    assert.deepEqual(entries.map(animation => animation.timing.delay), [200, 300]);
+    assert.deepEqual(entries.map(animation => animation.timing.delay), [200, 200]);
     assert(entries.every(animation => animation.timing.duration === 1600));
     assert(intro.events.__lavuonReveal.ownsEntry(intro.entryTargets[0]));
     assert(!intro.events.__lavuonReveal.ownsEntry(intro.entryTargets[2]));
@@ -339,16 +339,49 @@ test("arrival owns only visible top-level groups, staggers them and unlocks befo
     assert(entries.every(animation => animation.cancelled), "navigation cancels unfinished content motion");
 });
 
-test("arrival respects explicit row steps and restarts independent groups", async () => {
+test("arrival uses a 150 ms stagger within each visible wrapper even below the fold", async () => {
     const bounds = { top: 100, bottom: 180, width: 500, height: 80 };
+    const wrap = { getBoundingClientRect: () => bounds };
     const intro = mount({ initial: false, entryBounds: [
-        ...[0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 0].map(step => ({ ...bounds, step })),
+        { ...bounds, wrap }, { ...bounds, top: 1100, bottom: 1180, wrap },
+        { ...bounds, wrap }, { ...bounds, wrap: { getBoundingClientRect: () => bounds } },
     ] });
     const cleanup = intro.start(); await flush(); intro.paint();
     const entries = intro.animations.filter(animation => animation.target.startsWith("entry-"));
-    assert.deepEqual(entries.map(animation => animation.timing.delay), [200, 200, 380, 380, 560, 560, 740, 740, 920, 920, 200]);
-    assert(intro.entryTargets.every(target => !target.dataset.revealStep), "sequence metadata stays on its SSR owner");
+    assert.deepEqual(entries.map(animation => animation.timing.delay), [200, 350, 500, 200]);
+    assert(intro.entryTargets.every(target => intro.events.__lavuonReveal.ownsEntry(target)));
     cleanup();
+});
+
+test("display:contents wrappers trigger from the combined bounds of their layout boxes", () => {
+    const intro = mount({ initial: false });
+    intro.install();
+    const wrap = {
+        hasAttribute: name => name === "data-editorial-reveal",
+        getBoundingClientRect: () => ({ height: 0 }),
+        children: [
+            { getBoundingClientRect: () => ({ top: 680, bottom: 730, height: 50 }) },
+            { getBoundingClientRect: () => ({ top: 0, bottom: 0, height: 0 }) },
+            { getBoundingClientRect: () => ({ top: 900, bottom: 1210, height: 310 }) },
+        ],
+    };
+    const bounds = intro.events.__lavuonReveal.wrapBounds(wrap);
+    assert.deepEqual([bounds.top, bounds.bottom, bounds.height], [680, 1210, 530]);
+});
+
+test("grouped images get a scheduled turn while skipped images stay untouched", () => {
+    const intro = mount({ initial: false });
+    intro.install();
+    const runtime = intro.events.__lavuonReveal;
+    const events = [];
+    const image = { tagName: "IMG", loading: "lazy", closest: () => null, dispatchEvent: event => events.push(event.type) };
+    const skipped = { ...image, closest: () => ({}) };
+    runtime.scheduleImages({ querySelectorAll: () => [image, skipped] }, 3200);
+    assert.equal(runtime.imageStarts.get(image), 3200);
+    assert.equal(image.loading, "eager");
+    assert(!runtime.imageStarts.has(skipped));
+    assert.equal(skipped.loading, "lazy");
+    assert.deepEqual(events, ["lavuon:image-turn"]);
 });
 
 test("static text and rules share entry motion without changing SSR attributes or delaying long lists", async () => {

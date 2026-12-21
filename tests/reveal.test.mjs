@@ -6,9 +6,10 @@ import ts from "typescript";
 const compiled = ts.transpileModule(readFileSync(new URL("../src/lib/reveal.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
 });
-const { REVEAL, isRevealVisible, getTextRevealDelay } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputText).toString("base64")}`);
+const { REVEAL, isRevealVisible } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputText).toString("base64")}`);
 
-test("text and image timing share the image reveal preset", () => {
+test("text and images use a 150 ms stagger with the original duration and easing", () => {
+    assert.equal(REVEAL.elementStagger, 150);
     assert.equal(REVEAL.duration, 1600);
     assert.equal(REVEAL.easing, "cubic-bezier(0.22, 1, 0.36, 1)");
 });
@@ -26,17 +27,4 @@ test("visible content at the page end reveals even when its normal trigger is un
     assert.equal(isRevealVisible({ top: 950, height: 30 }, 1000, true), true);
     assert.equal(isRevealVisible({ top: 1001, height: 30 }, 1000, true), false);
     assert.equal(isRevealVisible({ top: -31, height: 30 }, 1000, true), false);
-});
-
-test("supporting text waits briefly, while headings, decoration and focus stay immediate", () => {
-    const body = { closest: () => null, querySelector: () => null };
-    const heading = { closest: () => ({}) };
-    const mediaBlock = { closest: () => null, querySelector: () => ({}) };
-    assert.equal(getTextRevealDelay(body, "lines"), 120);
-    assert.equal(getTextRevealDelay(body, "words"), 120);
-    assert.equal(getTextRevealDelay(heading, "words"), 0);
-    assert.equal(getTextRevealDelay(body, "border"), 0);
-    assert.equal(getTextRevealDelay(body, "marker"), 0);
-    assert.equal(getTextRevealDelay(body, "words", true), 0);
-    assert.equal(getTextRevealDelay(mediaBlock, "block"), 0);
 });

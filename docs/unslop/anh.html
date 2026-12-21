@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Là Vườn Coffee · Ảnh đối chiếu giao diện</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0 auto;padding:clamp(16px,4vw,64px);max-width:1520px;background:#f4f1ea;color:#251f18;font:16px/1.55 system-ui,sans-serif}
+a {color:inherit;text-underline-offset:4px}
+header {max-width:760px;margin-bottom:40px}
+h1,h2 {font:400 clamp(32px,4vw,56px)/1.1 Georgia,serif;margin:16px 0}
+h2 {font-size:34px;margin-top:48px}
+p,small {color:#625649}
+details {border-top:1px solid #c9c1b5}
+summary {cursor:pointer;padding:18px 0;font-size:18px}
+summary small {display:inline-block;margin-left:16px;overflow-wrap:anywhere}
+summary:hover,summary:focus-visible {color:#784325}
+.pair {display:grid;grid-template-columns:minmax(0,3fr) minmax(200px,1fr);gap:20px;padding:8px 0 32px}
+.shots {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:24px}
+.shots a,.pair a {display:block;text-decoration:none}
+.shots img {height:280px;object-fit:contain;object-position:top left;background:#e8e2d7}
+img {display:block;max-width:100%;width:100%;height:auto;margin-top:10px}
+.pair a {max-height:82vh;overflow:auto}
+a:hover {text-decoration:underline}
+:focus-visible {outline:2px solid #251f18;outline-offset:3px}
+@media(max-width:660px){.pair{grid-template-columns:1fr}summary small{display:block;margin-left:0}.pair a{max-height:65vh}.shots{grid-template-columns:1fr 1fr;gap:12px}.shots img{height:210px}}
+</style>
+<header>
+<a href="README.md">Là Vườn Coffee · Báo cáo Unslop</a>
+<h1>Ảnh đối chiếu giao diện</h1>
+<p>13 trang trên Chrome · Bản xuất local dùng dữ liệu ngày 13/12/2026</p>
+<p>Mở từng trang để so sánh hai kích thước. Cuộn riêng từng ảnh hoặc chọn ảnh để xem ở độ phân giải gốc. Ảnh toàn trang dùng chế độ giảm chuyển động. Các khối bám màn hình có thể hiển thị khác khi ghép toàn trang.</p>
+<a href="#states">Xem 30 ảnh theo thao tác ↓</a>
+</header>
+<main>
+<details id="home">
+<summary>Trang chủ <small>/</small></summary>
+<div class="pair">
+<a href="images/home-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/home-d.jpg" alt="Trang chủ trên máy tính"></a>
+<a href="images/home-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/home-m.jpg" alt="Trang chủ trên điện thoại"></a>
+</div>
+</details>
+<details id="shop">
+<summary>Sản phẩm <small>/san-pham/</small></summary>
+<div class="pair">
+<a href="images/shop-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/shop-d.jpg" alt="Sản phẩm trên máy tính"></a>
+<a href="images/shop-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/shop-m.jpg" alt="Sản phẩm trên điện thoại"></a>
+</div>
+</details>
+<details id="robusta">
+<summary>Robusta <small>/san-pham/trung-toan-coffee-robusta/</small></summary>
+<div class="pair">
+<a href="images/robusta-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/robusta-d.jpg" alt="Robusta trên máy tính"></a>
+<a href="images/robusta-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/robusta-m.jpg" alt="Robusta trên điện thoại"></a>
+</div>
+</details>
+<details id="arabica">
+<summary>Arabica <small>/san-pham/trung-toan-coffee-arabica/</small></summary>
+<div class="pair">
+<a href="images/arabica-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/arabica-d.jpg" alt="Arabica trên máy tính"></a>
+<a href="images/arabica-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/arabica-m.jpg" alt="Arabica trên điện thoại"></a>
+</div>
+</details>
+<details id="r500">
+<summary>Robusta Large Pack <small>/san-pham/trung-toan-coffee-robusta-500g/</small></summary>
+<div class="pair">
+<a href="images/r500-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/r500-d.jpg" alt="Robusta Large Pack trên máy tính"></a>
+<a href="images/r500-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/r500-m.jpg" alt="Robusta Large Pack trên điện thoại"></a>
+</div>
+</details>
+<details id="r1000">
+<summary>Robusta Grand Pack <small>/san-pham/trung-toan-coffee-robusta-1000g/</small></summary>
+<div class="pair">
+<a href="images/r1000-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/r1000-d.jpg" alt="Robusta Grand Pack trên máy tính"></a>
+<a href="images/r1000-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/r1000-m.jpg" alt="Robusta Grand Pack trên điện thoại"></a>
+</div>
+</details>
+<details id="supply">
+<summary>Hợp tác bán sỉ <small>/cung-cap/</small></summary>
+<div class="pair">
+<a href="images/supply-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/supply-d.jpg" alt="Hợp tác bán sỉ trên máy tính"></a>
+<a href="images/supply-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/supply-m.jpg" alt="Hợp tác bán sỉ trên điện thoại"></a>
+</div>
+</details>
+<details id="contact">
+<summary>Liên hệ <small>/lien-he/</small></summary>
+<div class="pair">
+<a href="images/contact-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/contact-d.jpg" alt="Liên hệ trên máy tính"></a>
+<a href="images/contact-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/contact-m.jpg" alt="Liên hệ trên điện thoại"></a>
+</div>
+</details>
+<details id="about">
+<summary>Về chúng tôi <small>/ve-chung-toi/</small></summary>
+<div class="pair">
+<a href="images/about-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/about-d.jpg" alt="Về chúng tôi trên máy tính"></a>
+<a href="images/about-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/about-m.jpg" alt="Về chúng tôi trên điện thoại"></a>
+</div>
+</details>
+<details id="story">
+<summary>Câu chuyện <small>/cau-chuyen/</small></summary>
+<div class="pair">
+<a href="images/story-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/story-d.jpg" alt="Câu chuyện trên máy tính"></a>
+<a href="images/story-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/story-m.jpg" alt="Câu chuyện trên điện thoại"></a>
+</div>
+</details>
+<details id="faq">
+<summary>Câu hỏi thường gặp <small>/faq/</small></summary>
+<div class="pair">
+<a href="images/faq-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/faq-d.jpg" alt="Câu hỏi thường gặp trên máy tính"></a>
+<a href="images/faq-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/faq-m.jpg" alt="Câu hỏi thường gặp trên điện thoại"></a>
+</div>
+</details>
+<details id="checkout">
+<summary>Thanh toán khi giỏ trống <small>/thanh-toan/</small></summary>
+<div class="pair">
+<a href="images/checkout-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/checkout-d.jpg" alt="Thanh toán khi giỏ trống trên máy tính"></a>
+<a href="images/checkout-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/checkout-m.jpg" alt="Thanh toán khi giỏ trống trên điện thoại"></a>
+</div>
+</details>
+<details id="error">
+<summary>Không tìm thấy trang <small>/404/</small></summary>
+<div class="pair">
+<a href="images/error-d.jpg">Desktop · 1440 × 900<img loading="lazy" src="images/error-d.jpg" alt="Không tìm thấy trang trên máy tính"></a>
+<a href="images/error-m.jpg">Mobile · 390 × 844<img loading="lazy" src="images/error-m.jpg" alt="Không tìm thấy trang trên điện thoại"></a>
+</div>
+</details>
+<h2 id="states">Các trạng thái khi thao tác</h2>
+<p>Ảnh chụp theo vùng nhìn. Dữ liệu biểu mẫu thử chỉ được dùng trong trình duyệt cục bộ.</p>
+<div class="shots">
+<a href="images/hero-d.jpg">Video mở đầu trang chủ<img loading="lazy" alt="Video mở đầu trang chủ" src="images/hero-d.jpg"></a>
+<a href="images/process-d.jpg">Tiêu đề Quy trình<img loading="lazy" alt="Tiêu đề Quy trình" src="images/process-d.jpg"></a>
+<a href="images/quotehome-d.jpg">Trích dẫn và cảnh túi<img loading="lazy" alt="Trích dẫn và cảnh túi" src="images/quotehome-d.jpg"></a>
+<a href="images/storyend-d.jpg">Cuối Câu chuyện<img loading="lazy" alt="Cuối Câu chuyện" src="images/storyend-d.jpg"></a>
+<a href="images/compactshop-m.jpg">Danh mục 320 px<img loading="lazy" alt="Danh mục 320 px" src="images/compactshop-m.jpg"></a>
+<a href="images/menu-m.jpg">Menu di động<img loading="lazy" alt="Menu di động" src="images/menu-m.jpg"></a>
+<a href="images/regular-d.jpg">Thông tin mua hàng<img loading="lazy" alt="Thông tin mua hàng" src="images/regular-d.jpg"></a>
+<a href="images/regular-m.jpg">Màn hình đầu<img loading="lazy" alt="Màn hình đầu" src="images/regular-m.jpg"></a>
+<a href="images/mid-m.jpg">Sau khi cuộn 100 px<img loading="lazy" alt="Sau khi cuộn 100 px" src="images/mid-m.jpg"></a>
+<a href="images/scroll-m.jpg">Sau khi cuộn 348 px<img loading="lazy" alt="Đọc trọn nội dung bán sỉ" src="images/scroll-m.jpg"></a>
+<a href="images/tablet-t.jpg">Tablet 768 px<img loading="lazy" alt="Tablet 768 px" src="images/tablet-t.jpg"></a>
+<a href="images/soldout-m.jpg">Tạm hết hàng<img loading="lazy" alt="Tạm hết hàng" src="images/soldout-m.jpg"></a>
+<a href="images/info-m.jpg">Thông tin hạt<img loading="lazy" alt="Thông tin hạt" src="images/info-m.jpg"></a>
+<a href="images/related-m.jpg">Kệ cuối trang<img loading="lazy" alt="Kệ cuối trang" src="images/related-m.jpg"></a>
+<a href="images/qty-m.jpg">Hai gói 500 g<img loading="lazy" alt="Hai gói 500 g" src="images/qty-m.jpg"></a>
+<a href="images/increased-m.jpg">Số lượng khi cuộn<img loading="lazy" alt="Số lượng khi cuộn" src="images/increased-m.jpg"></a>
+<a href="images/added-m.jpg">Đã thêm vào giỏ<img loading="lazy" alt="Đã thêm vào giỏ" src="images/added-m.jpg"></a>
+<a href="images/cart-m.jpg">Giỏ hàng<img loading="lazy" alt="Giỏ hàng" src="images/cart-m.jpg"></a>
+<a href="images/now-m.jpg">Mua ngay<img loading="lazy" alt="Mua ngay" src="images/now-m.jpg"></a>
+<a href="images/checkoutFull-m.jpg">Thanh toán hai gói<img loading="lazy" alt="Thanh toán hai gói" src="images/checkoutFull-m.jpg"></a>
+<a href="images/quote-m.jpg">Báo giá Robusta<img loading="lazy" alt="Báo giá Robusta" src="images/quote-m.jpg"></a>
+<a href="images/quoteGrand-m.jpg">Báo giá Grand Pack<img loading="lazy" alt="Báo giá Grand Pack" src="images/quoteGrand-m.jpg"></a>
+<a href="images/sample-m.jpg">Đề nghị thử hạt<img loading="lazy" alt="Đề nghị thử hạt" src="images/sample-m.jpg"></a>
+<a href="images/draft-m.jpg">Bản nháp cục bộ<img loading="lazy" alt="Bản nháp cục bộ" src="images/draft-m.jpg"></a>
+<a href="images/wholesale-m.jpg">Tab Arabica<img loading="lazy" alt="Tab Arabica" src="images/wholesale-m.jpg"></a>
+<a href="images/faq-open-m.jpg">Câu trả lời phí giao hàng<img loading="lazy" alt="Câu trả lời phí giao hàng" src="images/faq-open-m.jpg"></a>
+<a href="images/topics-m.jpg">Chọn chủ đề<img loading="lazy" alt="Chọn chủ đề" src="images/topics-m.jpg"></a>
+<a href="images/focus5-m.jpg">Focus báo giá<img loading="lazy" alt="Focus báo giá" src="images/focus5-m.jpg"></a>
+<a href="images/focus-d.jpg">Focus thẻ sản phẩm<img loading="lazy" alt="Focus thẻ sản phẩm" src="images/focus-d.jpg"></a>
+<a href="images/hover-d.jpg">Rê chuột vào nút thêm<img loading="lazy" alt="Rê chuột vào nút thêm" src="images/hover-d.jpg"></a>
+</div>
+</main>
+</html>

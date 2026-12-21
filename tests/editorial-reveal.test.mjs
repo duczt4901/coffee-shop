@@ -11,30 +11,30 @@ const source = ts.transpileModule(readFileSync("src/components/ui/editorial-reve
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
 }).outputText;
 
-function mount({ fail = false, offscreen = false, supported = true, footer = false, footerTop = 900, targetTop = offscreen ? 900 : 100, atPageEnd = false, pageHeading = false, covered = false, entryOwned = false, steps, modes } = {}) {
-    let effect, ref, focus, sync;
+function mount({ fail = false, offscreen = false, supported = true, footer = false, footerTop = 900, targetTop = offscreen ? 900 : 100, atPageEnd = false, pageHeading = false, covered = false, entryOwned = false, modes = ["words", "lines"], wordCount = 1 } = {}) {
+    let focus, sync;
     const animations = [];
     let reverts = 0;
     class FakeNode {}
     const summary = new FakeNode();
     summary.contains = node => node === summary;
     const scope = {
+        getBoundingClientRect: () => ({ top: targetTop, height: 40 }),
         animate: supported ? () => {} : undefined,
         closest: () => footer ? { getBoundingClientRect: () => ({ top: footerTop, bottom: footerTop + 1000 }) } : null,
         querySelectorAll: () => targets,
         addEventListener: (_name, callback) => { focus = callback; },
         removeEventListener: () => { focus = undefined; },
     };
-    const targets = (steps ?? [undefined, undefined]).map((step, index) => {
-        const heading = index === 0 && !modes;
+    const targets = modes.map(mode => {
+        const heading = mode === "words";
         return {
-            dataset: { reveal: modes?.[index] ?? (heading ? "words" : "lines") },
+            dataset: { reveal: mode },
             pending: false,
             setAttribute() { this.pending = true; },
             removeAttribute() { this.pending = false; },
             closest(selector) {
-                if (selector === "[data-editorial-reveal]") return scope;
-                if (selector === "[data-reveal-step]") return step === undefined ? null : { dataset: { revealStep: String(step) } };
+                if (selector === "[data-reveal-wrap]" || selector === "[data-editorial-reveal]") return scope;
                 if (selector === "h1") return heading && pageHeading ? {} : null;
                 if (selector.includes("summary")) return summary;
                 return heading ? {} : null;
@@ -59,18 +59,17 @@ function mount({ fail = false, offscreen = false, supported = true, footer = fal
         window: events, document: { documentElement: root, querySelector: () => null },
         require(name) {
             if (name === "react/jsx-runtime") return jsxRuntime;
-            if (name === "react") return { useRef() { ref = { current: scope }; return ref; }, useLayoutEffect(callback) { effect = callback; } };
             if (name === "next/navigation") return { usePathname: () => "/" };
             if (name.endsWith("/reveal")) return preset;
             if (name.endsWith("scroll-viewport")) return { getScrollViewportHeight: () => 800 };
-            if (name.endsWith("split-words")) return { splitWords: target => ({ words: [target], revert() { reverts++; } }) };
+            if (name.endsWith("split-words")) return { splitWords: target => ({ words: Array(wordCount).fill(target), revert() { reverts++; } }) };
             if (name.endsWith("native-motion")) return { observeMotion: (_query, setup) => setup(), observeScroll: update => { sync = update; update(); return () => {}; } };
             if (name === "lenis/react" || name.endsWith(".css") || ["next/link", "./Button", "./LinkMarker"].includes(name)) return {};
             throw Error(name);
         },
     });
     const cleanup = exports.setupEditorialReveal(scope);
-    return { targets, animations, cleanup, reverts: () => reverts, focusSummary: () => focus({ target: summary }), ref,
+    return { targets, animations, cleanup, reverts: () => reverts, focusSummary: () => focus({ target: summary }),
         endReveal() { root.dataset.revealActive = "false"; events.dispatchEvent(new Event("lavuon:reveal-done")); },
         scrollFooter(top) { footerTop = top; sync(); } };
 }
@@ -82,12 +81,12 @@ test("partial reveal failure cancels completed setup and restores every target",
     assert.equal(reveal.reverts(), 1);
 });
 
-test("keyboard focus reveals pending native summary content without body delay", () => {
+test("keyboard focus reveals pending native summary content immediately", () => {
     const reveal = mount({ offscreen: true });
     assert(reveal.targets.every(target => target.pending));
     reveal.focusSummary();
     assert(reveal.targets.every(target => !target.pending));
-    assert(reveal.animations.every(animation => animation.options.delay === 0));
+    assert.equal(reveal.animations.length, 0);
     reveal.cleanup();
 });
 
@@ -149,27 +148,15 @@ test("arrival-owned content has no editorial masks or second animation, even wit
     }
 });
 
-test("explicit steps synchronize each table row and keep all five rows staggered", () => {
-    const steps = Array.from({ length: 5 }, (_, index) => [index, index, index]).flat();
-    const modes = steps.map((_, index) => index % 3 === 2 ? "border" : "lines");
-    const reveal = mount({ steps, modes });
-    assert.equal(reveal.animations.length, 15);
-    for (let row = 0; row < 5; row++) {
-        const delays = reveal.animations.slice(row * 3, row * 3 + 3).map(animation => animation.options.delay);
-        assert.deepEqual(delays, [row * 180 + 120, row * 180 + 120, row * 180]);
-    }
-    reveal.cleanup();
-});
-
-test("separate groups restart their own sequence instead of waiting for previous content", () => {
-    const reveal = mount({ steps: [0, 1, 2, 0, 1] });
-    assert.deepEqual(reveal.animations.map(animation => animation.options.delay), [0, 300, 480, 120, 300]);
-    reveal.cleanup();
-});
-
-test("keyboard focus skips an explicit sequence delay", () => {
-    const reveal = mount({ offscreen: true, steps: [4, 5] });
-    reveal.focusSummary();
-    assert(reveal.animations.every(animation => animation.options.delay === 0));
+test("a wrapper starts all descendants once with a 150 ms stagger, independent of word count", () => {
+    const modes = ["words", "border", "lines", "block", "marker", "lines", "block"];
+    const reveal = mount({ covered: true, modes, wordCount: 3 });
+    for (const target of reveal.targets) target.getBoundingClientRect = () => { throw Error("Do not poll child visibility"); };
+    reveal.endReveal();
+    const delays = reveal.animations.map(animation => animation.options.delay);
+    assert.deepEqual(delays, [0, 40, 80, 150, 300, 450, 600, 750, 900]);
+    assert(reveal.targets.every(target => !target.pending));
+    reveal.endReveal();
+    assert.equal(reveal.animations.length, delays.length);
     reveal.cleanup();
 });

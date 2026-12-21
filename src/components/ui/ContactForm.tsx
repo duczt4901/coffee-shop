@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { wholesaleSelection } from "@/lib/wholesale";
 import { ZALO_URL } from "@/data/contact";
 import { siteContent as content, wholesaleContent } from "@/data/page-content";
 import { Button } from "./Button";
@@ -21,7 +22,7 @@ function contactEndpoint(value?: string) {
     }
 }
 
-function ContactFields({ quoteCoffee }: { quoteCoffee?: string }) {
+function ContactFields({ quote = "" }: { quote?: string }) {
     const endpoint = contactEndpoint(process.env.NEXT_PUBLIC_CONTACT_ENDPOINT?.trim());
     const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
     const disabled = !endpoint && !hydrated;
@@ -29,7 +30,6 @@ function ContactFields({ quoteCoffee }: { quoteCoffee?: string }) {
     const [notice, setNotice] = useState("");
     const messageRef = useRef<HTMLTextAreaElement>(null);
     const hintId = useId();
-    const quote = quoteCoffee ? `${wholesaleContent.wholesale_contact_cta} · ${quoteCoffee}` : "";
 
     useEffect(() => {
         if (draft) messageRef.current?.focus();
@@ -92,9 +92,11 @@ function ContactFields({ quoteCoffee }: { quoteCoffee?: string }) {
 }
 
 function ContactFromQuote() {
-    const coffee = useSearchParams().get("hat");
-    const quoteCoffee = coffee === "robusta" ? "Robusta" : coffee === "arabica" ? "Arabica" : undefined;
-    return <ContactFields key={quoteCoffee} quoteCoffee={quoteCoffee} />;
+    const params = useSearchParams();
+    const quoteCoffee = wholesaleSelection(params);
+    const request = params.get("mau-thu") === "1" ? wholesaleContent.wholesale_benefit_3_title : wholesaleContent.wholesale_contact_cta;
+    const quote = quoteCoffee ? `${request} · ${quoteCoffee}` : params.get("bao-gia") === "1" ? request : "";
+    return <ContactFields key={quote} quote={quote} />;
 }
 
 export function ContactForm() {

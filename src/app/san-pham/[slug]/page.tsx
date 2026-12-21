@@ -1,17 +1,21 @@
 import { productsImages as images } from "@/data/page-images";
-import { faqContent, homeContent, productsContent as content, siteContent, siteSeo, storyContent } from "@/data/page-content";
+import { faqContent, homeContent, productsContent as content, siteContent, siteSeo } from "@/data/page-content";
+import { FaqItem } from "@/app/faq/FaqContent";
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
-import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
+import manifest from "../../../../wordpress/page-fields.json";
+import { ExploreSection } from "@/components/sections/ExploreSection";
+import { FaqSection } from "@/components/sections/FaqSection";
+import { ProductGallery } from "@/components/commerce/ProductGallery";
 import { SkeletonHtml } from "@/components/ui/SkeletonHtml";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FaqItem } from "@/app/faq/FaqContent";
 
+import { freeShippingThreshold } from "@/lib/checkout-config";
+import { formatPrice } from "@/lib/commerce";
 import { createMetadata } from "@/lib/metadata";
 import { getProduct, productDescriptions, products, productSeo } from "@/data/products";
 import { BreadcrumbSchema } from "@/components/seo/json-ld";
-import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
+import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { ProductPurchase } from "@/components/commerce/ProductPurchase";
 import { FeaturedProducts } from "@/components/sections/home-page/FeaturedProductsSection";
 import styles from "./page.module.css";
@@ -22,16 +26,8 @@ type ProductPageProps = {
 
 export const dynamicParams = false;
 
-function storyTextColor(accent: string) {
-    const [red, green, blue] = [1, 3, 5].map(offset => {
-        const channel = Number.parseInt(accent.slice(offset, offset + 2), 16) / 255;
-        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-    });
-    const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    const contrastWithBlack = (luminance + 0.05) / 0.05;
-    const contrastWithWhite = 1.05 / (luminance + 0.05);
-    return contrastWithBlack >= contrastWithWhite ? "#000" : "var(--white)";
-}
+const labels: Record<string, string> = content;
+const defaults = manifest.products.fields;
 
 export function generateStaticParams() {
     return products.map(({ slug }) => ({ slug }));
@@ -74,107 +70,76 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ["Khối lượng", product.variations?.map(option => option.sizeLabel).join(", ") ?? product.sizeLabel],
     ];
 
-    const purchasePolicies = (
-        <ul data-product-policies data-reveal-skip className={styles.purchasePolicies} role="list">
-            <li>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M2.5 16V6.5h13V16m0-6h3.7l2.3 3v3h-2m-4 0h-6m-4 0h-3" />
-                    <circle cx="7.5" cy="16" r="2" />
-                    <circle cx="17.5" cy="16" r="2" />
-                </svg>
-                <div>
-                    <p>{faqContent.faq_title_4}</p>
-                    <p>{homeContent.home_benefit_2_description}</p>
-                </div>
-            </li>
-            <li>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="m12 3.5 7.5 4.25v8.5L12 20.5l-7.5-4.25v-8.5L12 3.5Zm-7.5 4.25L12 12m0 8.5V12m0 0 7.5-4.25M8.25 5.6l7.5 4.25" />
-                </svg>
-                <div>
-                    <p>{homeContent.home_benefit_3_title}</p>
+    const description = productDescriptions[product.slug];
+    const promotion = (labels.products_promotion_note ?? defaults.products_promotion_note.default)
+        .replaceAll("{free_shipping}", formatPrice(freeShippingThreshold));
+    const returnsAnswer = (
+        <p>
+            {faqContent.faq_question_answer_30}
+            <br />
+            <Link href="/lien-he/" className="mt-2 inline-block underline underline-offset-4">{siteContent.site_nav_contact}</Link>
+        </p>
+    );
+    const orderDetails = (
+        <>
+            <FaqItem id="product-delivery" name="product-purchase" question={faqContent.faq_title_4} answer={
+                <>
+                    <p>{faqContent.faq_question_answer_26}</p>
                     <p>{homeContent.home_benefit_3_description}</p>
-                </div>
-            </li>
-        </ul>
+                </>
+            } />
+            <FaqItem id="product-returns" name="product-purchase" question={content.products_returns_title} answer={returnsAnswer} />
+        </>
     );
-
-    const productDetails = (
-        <div className={styles.information}>
-            <dl data-product-specs className={styles.specifications}>
-                {details.map(([label, value]) => (
-                    <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value}</dd>
-                    </div>
-                ))}
-            </dl>
-            <section data-product-information className={styles.detailSection} aria-labelledby="product-information-title">
-                <h2 id="product-information-title" className={styles.heading}>Thông tin</h2>
-                <div data-product-description>
-                    <SkeletonHtml html={productDescriptions[product.slug]} className={styles.description} />
-                </div>
-                <div data-product-accordion className={styles.accordion}>
-                    <FaqItem id="product-storage" question={faqContent.faq_title_3} answer={faqContent.faq_question_answer_18} />
-                    <FaqItem id="product-delivery" question={faqContent.faq_title_4} answer={
-                        <>
-                            <p>{faqContent.faq_question_answer_26}</p>
-                            <p>{homeContent.home_benefit_3_description}</p>
-                        </>
-                    } />
-                    <FaqItem id="product-returns" question={content.products_returns_title} answer={
-                        <p>
-                            {faqContent.faq_question_answer_30}
-                            <br />
-                            <Link href="/lien-he/" className="mt-2 inline-block underline underline-offset-4">{siteContent.site_nav_contact}</Link>
-                        </p>
-                    } />
-                </div>
-            </section>
-        </div>
-    );
+    const questions = [
+        { id: "storage", question: faqContent.faq_question_answer_17, answer: faqContent.faq_question_answer_18 },
+        { id: "delivery", question: faqContent.faq_question_answer_25, answer: faqContent.faq_question_answer_26 },
+        { id: "returns", question: content.products_returns_title, answer: returnsAnswer },
+    ];
 
     return (
-        <article className="bg-background text-foreground">
+        <article data-page="product" className={styles.product}>
             <BreadcrumbSchema path={productPath} items={breadcrumb} seo={productSeo[slug]} />
-            <ProductPurchase key={product.slug} product={product} details={productDetails} policies={purchasePolicies} galleryTitle={content.products_gallery_title} breadcrumb={breadcrumb} separator={siteSeo.separator} />
-
-            <section className="px-page pb-section" aria-labelledby="product-related-title">
-                <h2 id="product-related-title" className={`${styles.heading} ${styles.relatedHeading}`}>{content.products_h2_2} {content.products_h2_3}</h2>
-                <FeaturedProducts limit={4} align="start" />
-            </section>
-
-            <section
-                className={`${styles.story} overflow-hidden px-page py-20 md:py-32`}
-                style={{ backgroundColor: product.accent, "--story-foreground": storyTextColor(product.accent) } as CSSProperties}
-                aria-labelledby="product-story-title"
-            >
-                <div>
-                    <EditorialReveal>
-                        <div className="ml-auto max-w-2xl">
-                            <h2 data-reveal="words" id="product-story-title" className="text-[clamp(4rem,8vw,8rem)] font-semibold leading-none tracking-[-0.055em]">
-                                {content.products_origin_title}
-                            </h2>
-                            <p data-reveal="lines" className="body-copy mt-10">
-                                {storyContent.story_p_1}
-                            </p>
-                            <RevealLink href="/cau-chuyen/" variant="border" className={`${styles.storyLink} mt-8 text-sm font-semibold uppercase`}>
-                                {content.products_story_cta}
-                            </RevealLink>
-                        </div>
-                    </EditorialReveal>
-
-                    <div className="mt-20 grid gap-6 md:grid-cols-2">
-                        <figure>
-                            <Image src={images.products_image_sun_dried_coffee_cherries} alt="Cà phê được phơi sau thu hoạch" width={1600} height={900} className="aspect-[4/3] w-full object-cover" />
-                            {content.products_drying_caption && <figcaption className="mt-2 text-xs">{content.products_drying_caption}</figcaption>}
-                        </figure>
-                        <figure className="md:mt-24">
-                            <Image src={images.products_image_coffee_cherry_harvest} alt="Thu hái cà phê chín" width={1600} height={900} className="aspect-[4/3] w-full object-cover" />
-                            {content.products_harvest_caption && <figcaption className="mt-2 text-xs">{content.products_harvest_caption}</figcaption>}
-                        </figure>
+            <ProductPurchase key={product.slug} product={product} promotion={promotion} orderDetails={orderDetails}>
+                <EditorialReveal as="section" data-section="product-specifications" className={styles.specifications} aria-labelledby="product-specs-title">
+                    <h2 id="product-specs-title" data-reveal="words">
+                        {labels.products_specs_heading || defaults.products_specs_heading.default}
+                    </h2>
+                    <dl data-product-specs>
+                        {details.map(([label, value], index) => (
+                            <div key={label} data-reveal="block" data-reveal-step={index}>
+                                <dt className={styles.label}>{label}</dt>
+                                <dd>{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </EditorialReveal>
+                <EditorialReveal as="section" data-section="product-description" data-product-information className={styles.information} aria-labelledby="product-information-title">
+                    <h2 id="product-information-title" data-reveal="words">
+                        {labels.products_description_heading || defaults.products_description_heading.default}
+                    </h2>
+                    <div data-product-description>
+                        <SkeletonHtml html={description} className={styles.description} />
                     </div>
-                </div>
+                </EditorialReveal>
+                <ProductGallery
+                    product={product}
+                    title={content.products_gallery_title}
+                    fallback={/<img\b/i.test(description) ? undefined : images.products_image_sun_dried_coffee_cherries}
+                />
+            </ProductPurchase>
+
+            <ExploreSection />
+            <FaqSection
+                id="product-faq"
+                title={faqContent.faq_h1_1}
+                questions={questions}
+                className={styles.faq}
+                headingClassName={styles.heading}
+            />
+            <section data-section="related-products" className="pb-section" aria-labelledby="product-related-title">
+                <h2 id="product-related-title" className={styles.heading}>{content.products_h2_2} {content.products_h2_3}</h2>
+                <FeaturedProducts excludeSlug={product.slug} limit={4} />
             </section>
         </article>
     );

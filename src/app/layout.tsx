@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -9,13 +11,15 @@ import "@/styles/globals.css";
 import TransitionProvider from "@/providers/TransitionProvider";
 import { cormorantUpright, lexend } from "@/styles/font";
 import { PageScrollbar } from "@/components/layout/PageScrollbar";
-import SmoothScroll from "@/providers/SmoothScroll";
-import "lenis/dist/lenis.css";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { CartDrawer } from "@/components/commerce/CartDrawer";
 import { ToastProvider } from "@/components/ui/Toast";
 import { siteSeo } from "@/data/page-content";
-import { CONTACT_ADDRESS, CONTACT_EMAIL, ZALO_PHONE } from "@/data/contact";
+import { SEO_ADDRESS, SEO_EMAIL, ZALO_PHONE } from "@/data/contact";
+
+// This is local, generated code only. Ship it in the initial document so the
+// reveal never waits for a separate JavaScript download.
+const pageReveal = readFileSync(join(process.cwd(), "public/scripts/page-reveal.js"), "utf8");
 
 export const metadata: Metadata = {
     metadataBase: new URL(database.site.url),
@@ -36,9 +40,6 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
     return (
         <html lang={database.site.language} suppressHydrationWarning>
-            <head>
-                <link rel="preload" as="script" href="/scripts/page-reveal.js" fetchPriority="high" />
-            </head>
             <body className={`${lexend.className} ${lexend.variable} ${cormorantUpright.variable}`}>
                 <JsonLd
                     data={{
@@ -61,28 +62,27 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
                         ...(siteSeo.logo ? { logo: new URL(siteSeo.logo, database.site.url).href } : {}),
                         ...(siteSeo.sameAs?.length ? { sameAs: siteSeo.sameAs } : {}),
                         ...(ZALO_PHONE ? { telephone: ZALO_PHONE } : {}),
-                        ...(CONTACT_EMAIL ? { email: CONTACT_EMAIL } : {}),
-                        ...(CONTACT_ADDRESS.length ? { address: { "@type": "PostalAddress", streetAddress: CONTACT_ADDRESS.join(", ") } } : {}),
+                        ...(SEO_EMAIL ? { email: SEO_EMAIL } : {}),
+                        ...(SEO_ADDRESS.length ? { address: { "@type": "PostalAddress", streetAddress: SEO_ADDRESS.join(", ") } } : {}),
                     }} />
                 )}
 
                 {/* Stable CSS viewport shared by the existing scroll effects. */}
                 <div data-scroll-viewport aria-hidden="true" className="pointer-events-none invisible fixed top-0 left-0 w-0" />
-                <noscript><style>{'[data-site-header][data-over-hero="true"]{position:relative}'}</style></noscript>
+                <noscript><style>{'[data-site-header]:has(~ main [data-hero-media]){position:relative}'}</style></noscript>
                 <ToastProvider>
-                    <SmoothScroll>
-                        <TransitionProvider>
-                            <div data-site-content suppressHydrationWarning>
-                                <SiteHeader />
-                                <main id="main-content"><EditorialReveal>{children}</EditorialReveal></main>
-                                <SiteFooter />
-                                <PageScrollbar />
-                            </div>
-                            <CartDrawer />
-                        </TransitionProvider>
-                    </SmoothScroll>
+                    <TransitionProvider>
+                        <div data-site-content suppressHydrationWarning>
+                            <SiteHeader />
+                            <main id="main-content"><EditorialReveal root>{children}</EditorialReveal></main>
+                            <SiteFooter />
+                            <PageScrollbar />
+                        </div>
+                        <CartDrawer />
+                    </TransitionProvider>
                 </ToastProvider>
-                <script src="/scripts/page-reveal.js" defer fetchPriority="high" />
+                <div data-reveal-layer inert aria-hidden="true" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
+                <script dangerouslySetInnerHTML={{ __html: pageReveal }} />
             </body>
         </html>
     );

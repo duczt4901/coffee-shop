@@ -1,63 +1,51 @@
-"use client";
-
-import { useState } from "react";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
-import { pageImageAlt, productsImages } from "@/data/page-images";
 import type { Product } from "@/data/products";
 import styles from "./Commerce.module.css";
 
-const processPhotos = [
-    { src: productsImages.products_image_coffee_cherry_harvest, alt: "Thu hái cà phê chín" },
-    { src: productsImages.products_image_sun_dried_coffee_cherries, alt: "Cà phê được phơi sau thu hoạch" },
-];
+const sizes = "(min-width: 75rem) 53vw, (min-width: 56rem) 46vw, 100vw";
 
-export function ProductGallery({ product, title }: { product: Product; title: string }) {
-    const [selection, setSelection] = useState<number | null>(null);
-    const selectedIndex = selection ?? 0;
-    const primary = { src: product.image, alt: product.imageAlt || product.name };
-    const photos = [primary, ...(product.gallery?.length ? product.gallery : processPhotos)];
-    const selected = photos[selectedIndex] ?? primary;
-    const alt = pageImageAlt[selected.src] || selected.alt || `Ảnh ${selectedIndex + 1} của ${product.name}`;
+export function ProductMainImage({ product }: { product: Product }) {
+    return (
+        <div data-product-media data-reveal-wrap data-reveal="block" data-image-reveal-skip className={styles.purchaseMedia}>
+            <Image
+                src={product.image}
+                alt={product.imageAlt || product.name}
+                width={1200}
+                height={1200}
+                loading="eager"
+                revealOnLoad={false}
+                fetchPriority="high"
+                sizes={sizes}
+                className={styles.purchasePackshot}
+            />
+        </div>
+    );
+}
+
+export function ProductGallery({ product, title, fallback }: {
+    product: Product;
+    title: string;
+    fallback?: string;
+}) {
+    const photos = product.gallery?.length
+        ? product.gallery
+        : fallback ? [{ src: fallback, alt: "Cà phê được phơi sau thu hoạch" }] : [];
+    if (!photos.length) return null;
 
     return (
-        <div className={styles.purchaseGallery} data-reveal-skip data-image-reveal-skip>
-            {photos.length > 1 && (
-                <ul aria-label={title} className={styles.purchaseThumbnails} role="list">
-                    {photos.map(({ src, alt }, index) => (
-                        <li key={src}>
-                            <button
-                                type="button"
-                                className={styles.purchaseThumbnail}
-                                aria-label={`Xem ảnh ${index + 1} · ${pageImageAlt[src] || alt || product.name}`}
-                                aria-pressed={index === selectedIndex}
-                                aria-controls="product-gallery-image"
-                                onClick={() => {
-                                    if (index !== selectedIndex) setSelection(index);
-                                }}
-                            >
-                                <Image src={src} alt="" width={72} height={72} sizes="72px" fetchPriority="low" placeholder="empty" revealOnLoad={false} className={styles.purchaseThumbnailImage} />
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <div id="product-gallery-image" data-product-media className={styles.purchaseMedia} style={{ backgroundColor: `color-mix(in srgb, ${product.accent} 5%, var(--background))` }}>
-                <Image
-                    key={selected.src}
-                    src={selected.src}
-                    alt={alt}
-                    width={1200}
-                    height={1200}
-                    loading="eager"
-                    placeholder={selection === null ? undefined : "empty"}
-                    revealOnLoad={selection !== null}
-                    fetchPriority={selected === primary ? "high" : undefined}
-                    sizes={selected === primary
-                        ? "(min-width: 48rem) 32vw, 76vw"
-                        : "(min-width: 48rem) 42vw, calc(100vw - 2rem)"}
-                    className={selected === primary ? styles.purchasePackshot : styles.purchaseGalleryPhoto}
-                />
-            </div>
-        </div>
+        <ul role="list" aria-label={title} data-product-gallery className={styles.purchaseGallery}>
+            {photos.map(photo => (
+                <li key={photo.src}>
+                    <Image
+                        src={photo.src}
+                        alt={photo.alt || product.name}
+                        width={1200}
+                        height={photo.src === fallback ? 720 : 1200}
+                        loading="lazy"
+                        sizes={sizes}
+                    />
+                </li>
+            ))}
+        </ul>
     );
 }

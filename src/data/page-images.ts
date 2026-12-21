@@ -62,6 +62,9 @@ export const faqImages = {
 export const siteImages = {
     "site_image_logo": "",
     "site_image_footer": "/images/pages/wp-449-2bf3cfcabfc97b7f.webp",
+    "site_image_explore_about": "",
+    "site_image_explore_story": "",
+    "site_image_explore_wholesale": "",
     "site_image_share": ""
 };
 

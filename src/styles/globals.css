@@ -26,8 +26,6 @@
     --site-header-height: 3.75rem;
     --visible-header-height: var(--site-header-height);
     --header-slide: 800ms cubic-bezier(0.22, 1, 0.36, 1);
-    --product-purchase-bar-min-height: calc(4.25rem + env(safe-area-inset-bottom, 0px));
-    --product-purchase-bar-height: var(--product-purchase-bar-min-height);
     --stable-viewport-height: 100vh;
     --hero-viewport-height: max(0px, calc(var(--stable-viewport-height) - var(--site-header-height)));
     --content-viewport-height: max(0px, calc(var(--stable-viewport-height) - var(--visible-header-height)));
@@ -106,16 +104,31 @@ html:has([data-site-header][data-scroll-hidden="true"]):not(:has([data-site-head
     }
 }
 
-html:has([data-product-purchase-bar]:not([inert])) {
-    scroll-padding-block-end: var(--product-purchase-bar-height);
-}
-
-[data-site-content]:has([data-product-purchase-bar]:not([inert])) {
-    padding-block-end: var(--product-purchase-bar-height);
-}
-
 [data-scroll-viewport] {
     height: var(--stable-viewport-height);
+}
+
+[data-reveal-layer] {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+[data-reveal-layer] > div > span {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: max-content;
+    white-space: pre;
+    padding: 0.3em 0.25em;
+    overflow: clip;
+}
+
+[data-reveal-layer] > div > span > span {
+    display: inline-block;
+    vertical-align: top;
 }
 
 @property --image-reveal-progress {

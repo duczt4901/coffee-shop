@@ -28,4 +28,12 @@
 
 .productGrid {
     @apply product-grid self-stretch;
+    justify-content: center;
+    grid-template-columns: repeat(auto-fit, calc((100% - var(--grid-gap)) / 2));
+}
+
+@media (min-width: 56rem) {
+    .productGrid {
+        grid-template-columns: repeat(auto-fit, calc((100% - 3 * var(--grid-gap)) / 4));
+    }
 }

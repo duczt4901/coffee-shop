@@ -1,4 +1,4 @@
-import { freeShippingThreshold, getShipping } from "../src/lib/checkout-config";
+import { getShipping, shippingPolicy } from "../src/lib/checkout-config";
 import { resolveLines, type OrderInput } from "../src/lib/orders";
 
 
@@ -21,7 +21,7 @@ export function wooCommerceOrderConfig(env: WooCommerceOrderEnv, hostname: strin
 type Config = NonNullable<ReturnType<typeof wooCommerceOrderConfig>>;
 export function checkoutPolicy(env: WooCommerceOrderEnv, hostname: string) {
     if (!["lavuon.cafe", "localhost", "127.0.0.1"].includes(hostname)) return;
-    return { enabled: env.CHECKOUT_PAUSED !== "true", freeShippingThreshold, shippingFee: null };
+    return { enabled: env.CHECKOUT_PAUSED !== "true", ...shippingPolicy };
 }
 
 export type WooResult =

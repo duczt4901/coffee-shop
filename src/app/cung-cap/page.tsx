@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { FaqItem } from "@/app/faq/FaqContent";
+import { FaqSection } from "@/components/sections/FaqSection";
 import { EditorialHero } from "@/app/ve-chung-toi/EditorialHero";
 import editorialStyles from "@/app/ve-chung-toi/page.module.css";
 import { BrandMark } from "@/components/layout/BrandIntro";
@@ -10,6 +10,7 @@ import { ZALO_URL } from "@/data/contact";
 import { faqContent, wholesaleContent as content } from "@/data/page-content";
 import { productsImages, storyImages, wholesaleImages as images } from "@/data/page-images";
 import { createMetadata } from "@/lib/metadata";
+import { wholesaleHref } from "@/lib/wholesale";
 import { WholesaleCatalogue } from "./WholesaleCatalogue";
 import styles from "./page.module.css";
 
@@ -56,37 +57,35 @@ export default function WholesalePage() {
                 actions={
                     <div className={styles.actions}>
                         <RevealLink href="#bang-gia-si">{catalogueCta}</RevealLink>
-                        <RevealLink href="#nhan-bao-gia" className={styles.heroSecondary}>{content.wholesale_quote_cta}</RevealLink>
+                        <RevealLink href={wholesaleHref()} className={styles.heroSecondary}>{content.wholesale_quote_cta}</RevealLink>
                     </div>
                 }
             >
                 <WholesaleCatalogue />
 
                 <section className={styles.benefits} aria-labelledby="wholesale-benefits-title">
-                    <EditorialReveal>
-                        <header className={styles.benefitsHeading} data-reveal-skip>
-                            <h2 id="wholesale-benefits-title">{content.wholesale_benefits_title}</h2>
-                        </header>
-                        <ul className={styles.benefitRows} role="list">
-                            {benefits.map(({ title, description, image, alt }, index) => (
-                                <li key={index} className={styles.benefitRow} data-reveal-step={index}>
-                                    <div data-reveal="block" className={styles.benefitImage}>
-                                        <SkeletonImage
-                                            src={image}
-                                            alt={alt}
-                                            fill
-                                            sizes="(min-width: 80rem) 34rem, (min-width: 48rem) 50vw, 100vw"
-                                            loading="lazy"
-                                            className={styles.benefitPhoto}
-                                        />
-                                    </div>
-                                    <div className={styles.benefitCopy} data-reveal-skip>
-                                        <h3>{title}</h3>
-                                        <p>{description}</p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
+                    <header className={styles.benefitsHeading} data-reveal-skip>
+                        <h2 id="wholesale-benefits-title">{content.wholesale_benefits_title}</h2>
+                    </header>
+                    <EditorialReveal root as="ul" className={styles.benefitRows} role="list">
+                        {benefits.map(({ title, description, image, alt }, index) => (
+                            <li key={index} className={styles.benefitRow} data-reveal-wrap>
+                                <div data-reveal="block" className={styles.benefitImage}>
+                                    <SkeletonImage
+                                        src={image}
+                                        alt={alt}
+                                        fill
+                                        sizes="(min-width: 80rem) 34rem, (min-width: 48rem) 50vw, 100vw"
+                                        loading="lazy"
+                                        className={styles.benefitPhoto}
+                                    />
+                                </div>
+                                <div className={styles.benefitCopy} data-reveal-skip>
+                                    <h3>{title}</h3>
+                                    <p>{description}</p>
+                                </div>
+                            </li>
+                        ))}
                     </EditorialReveal>
                 </section>
 
@@ -124,29 +123,24 @@ export default function WholesalePage() {
                 </section>
 
                 <section className={styles.standards} aria-labelledby="wholesale-standards-title">
-                    <EditorialReveal>
-                        <div className={styles.standardsLayout}>
-                            <header className={styles.standardsCopy}>
-                                <h2 id="wholesale-standards-title" data-reveal="words">{content.wholesale_standards_title}</h2>
-                                <p data-reveal="lines">{content.wholesale_standards_intro}</p>
-                            </header>
-                            <ul className={styles.standardsList} role="list">
-                                {standards.map(label => <li key={label} data-reveal="block">{label}</li>)}
-                            </ul>
-                        </div>
-                    </EditorialReveal>
+                    <div className={styles.standardsLayout}>
+                        <EditorialReveal as="header" className={styles.standardsCopy}>
+                            <h2 id="wholesale-standards-title" data-reveal="words">{content.wholesale_standards_title}</h2>
+                            <p data-reveal="lines">{content.wholesale_standards_intro}</p>
+                        </EditorialReveal>
+                        <EditorialReveal as="ul" className={styles.standardsList} role="list">
+                            {standards.map(label => <li key={label} data-reveal="block">{label}</li>)}
+                        </EditorialReveal>
+                    </div>
                 </section>
 
-                {questions.length > 0 && <section className={styles.faq} aria-labelledby="wholesale-faq-title">
-                    <EditorialReveal>
-                        <header className={styles.sectionHeading}>
-                            <h2 id="wholesale-faq-title" data-reveal="words">{content.wholesale_faq_title}</h2>
-                        </header>
-                    </EditorialReveal>
-                    {questions.map(({ id, question, answer }) => (
-                        <FaqItem key={id} id={`wholesale-faq-${id}`} question={question} answer={answer} />
-                    ))}
-                </section>}
+                <FaqSection
+                    id="wholesale-faq"
+                    title={content.wholesale_faq_title}
+                    questions={questions}
+                    className={styles.faq}
+                    headingClassName={styles.sectionHeading}
+                />
 
                 <section id="nhan-bao-gia" className={styles.contact} aria-labelledby="wholesale-contact-title">
                     <EditorialReveal>
@@ -154,7 +148,7 @@ export default function WholesalePage() {
                             <h2 id="wholesale-contact-title" data-reveal="words">{content.wholesale_contact_title}</h2>
                             <p data-reveal="lines">{content.wholesale_contact_intro}</p>
                             <div className={styles.actions}>
-                                <RevealLink href="/lien-he/#footer-consultation-title">{content.wholesale_contact_cta}</RevealLink>
+                                <RevealLink href={wholesaleHref()}>{content.wholesale_contact_cta}</RevealLink>
                                 <RevealLink href={ZALO_URL} className={styles.contactSecondary}>{content.wholesale_contact_zalo}</RevealLink>
                             </div>
                         </div>

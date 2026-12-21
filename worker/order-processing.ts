@@ -14,6 +14,8 @@ export interface OrderEnv extends WooCommerceOrderEnv {
     ORDER_QUEUE?: { send(reference: string): Promise<unknown> };
     ZALO_NOTIFICATIONS?: string;
     ZALO_BOT_TOKEN?: string;
+    ZALO_BOT_URL?: string;
+    ZALO_WEBHOOK_SECRET?: string;
     ZALO_CHAT_ID?: string;
     ZBS_ACCESS_TOKEN?: string;
     ZBS_TEMPLATE_ID?: string;
@@ -23,25 +25,41 @@ const backoff = (attempt: number) => Math.min(1800, 60 * 2 ** Math.min(attempt -
 type Ref = { reference: string };
 type Notice = Ref & { recipient: "owner" | "customer"; attempts: number; phone: string; name: string };
 
-export async function acceptOrder(db: OrdersDatabase, env: OrderEnv, input: OrderInput, hostname: string, ctx?: WorkContext) {
+type AcceptedOrder = { code?: string; acceptedAt: number };
+export async function acceptOrder(db: OrdersDatabase, env: OrderEnv, input: OrderInput, hostname: string,
+    ctx?: WorkContext, buyerBot = false): Promise<AcceptedOrder | null> {
     const payload = JSON.stringify(input); // Zod strips unknown fields including the single-use token.
     const notify = env.ZALO_NOTIFICATIONS === "both" && hostname === "lavuon.cafe";
     const time = now();
-    const inserted = await db.prepare(`INSERT INTO order_requests
-        (reference, payload, storefront, accepted_at, dispatch_at, notify)
-        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(reference) DO NOTHING RETURNING reference`)
-        .bind(input.reference, payload, hostname, time, time + 90, Number(notify)).first<Ref>();
+    const params = [input.reference, payload, hostname, time, time + 90, Number(notify)];
+    const code = buyerBot ? "LV-" + Array.from(crypto.getRandomValues(new Uint8Array(10)),
+        byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase() : undefined;
+    let inserted: Ref | null;
+    try {
+        inserted = await db.prepare(`INSERT INTO order_requests
+            (reference, payload, storefront, accepted_at, dispatch_at, notify${code ? ", buyer_code" : ""})
+            VALUES (?, ?, ?, ?, ?, ?${code ? ", ?" : ""}) ON CONFLICT(reference) DO NOTHING RETURNING reference`)
+            .bind(...params, ...(code ? [code] : [])).first<Ref>();
+    } catch (error) {
+        // A premature feature switch must not block checkout on the old D1 schema.
+        if (code && error instanceof Error && /no column named buyer_code/i.test(error.message)) {
+            console.error("buyer_receipt_migration_missing");
+            return acceptOrder(db, env, input, hostname, ctx);
+        }
+        throw error;
+    }
     if (!inserted) {
-        const existing = await db.prepare("SELECT payload FROM order_requests WHERE reference = ?")
-            .bind(input.reference).first<{ payload: string }>();
+        const existing = await db.prepare(`SELECT payload, accepted_at${code ? ", buyer_code" : ""}
+            FROM order_requests WHERE reference = ?`)
+            .bind(input.reference).first<{ payload: string; accepted_at: number; buyer_code?: string }>();
         if (!existing) throw new Error("acceptance_unknown");
-        return existing.payload === payload;
+        return existing.payload === payload ? { code: existing.buyer_code, acceptedAt: existing.accepted_at } : null;
     }
     // Nothing after the commit can turn an accepted request into a rejection.
     try {
         ctx?.waitUntil(dispatch(env, db, inserted.reference, notify).catch(() => console.error("order_dispatch_interrupted")));
     } catch { console.error("order_dispatch_unscheduled"); }
-    return true;
+    return { code, acceptedAt: time };
 }
 
 async function deliver(env: OrderEnv, db: OrdersDatabase, notice: Notice) {

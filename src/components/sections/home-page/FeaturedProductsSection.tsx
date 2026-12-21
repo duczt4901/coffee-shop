@@ -26,17 +26,25 @@ export function FeaturedProductsSection() {
     );
 }
 
-export function FeaturedProducts({ limit = products.length, align = "center", className = "" }: { limit?: number; align?: "center" | "start"; className?: string }) {
+export function FeaturedProducts({ limit = products.length, align = "center", className = "", excludeSlug }: {
+    limit?: number;
+    align?: "center" | "start";
+    className?: string;
+    excludeSlug?: string;
+}) {
+    const entries = (excludeSlug
+        ? products.filter(product => product.slug !== excludeSlug)
+        : products).slice(0, limit);
     const shelfClasses = [styles.productShelf, align === "start" && styles.alignStart, className].filter(Boolean).join(" ");
     return (
         <div className={shelfClasses}>
-            <EditorialReveal as="ul" role="list" className={styles.productGrid}>
-                {products.slice(0, limit).map((product, index) => (
-                    <li key={product.slug} data-reveal-step={index}>
+            {entries.length > 0 && <EditorialReveal root as="ul" role="list" className={styles.productGrid}>
+                {entries.map(product => (
+                    <li key={product.slug} data-reveal-wrap>
                         <ProductCard product={product} heading="h3" />
                     </li>
                 ))}
-            </EditorialReveal>
+            </EditorialReveal>}
 
             <RevealLink href="/san-pham/">
                 {content.featured_reveallink_1} <em>{content.featured_em_3}</em>

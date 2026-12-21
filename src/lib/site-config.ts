@@ -2,7 +2,7 @@ import rawDatabase from "@/data/db.json";
 import { siteContent as content } from "@/data/page-content";
 import type { Database } from "@/schemas/database.schema";
 
-const mainLinks: Record<string, Database["header"]["headerItems"][number]> = {
+export const mainLinks: Record<string, Database["header"]["headerItems"][number]> = {
     about: { href: "/ve-chung-toi/", ariaLabel: content.site_nav_about },
     story: { href: "/cau-chuyen/", ariaLabel: content.site_nav_story },
     products: { href: "/san-pham/", ariaLabel: content.site_nav_products },

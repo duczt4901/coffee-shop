@@ -33,6 +33,7 @@ const groups = names.map(name => group(name, "", pageFields[name].path ?? "Thôn
             instructions: [field.instructions, copyInstructions].filter(Boolean).join(" "),
             required: Number(Boolean(field.required)),
             default_value: field.default,
+            ...(type === "number" ? { min: 1, step: 1, append: "₫" } : {}),
             ...(field.choices ? { choices: Object.fromEntries(Object.entries(field.choices).map(([key, label]) => [key, label])), multiple: 1, ui: 1, allow_null: 1, return_format: "value" } : {}),
             ...(type === "text" || type === "textarea" ? { maxlength: 10000 } : {}),
             ...(type === "textarea" ? { rows: 3, new_lines: "" } : {}),

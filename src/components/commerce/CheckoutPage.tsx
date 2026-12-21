@@ -42,7 +42,7 @@ function Checkout({ requested }: { requested: string[] }) {
 
     return (
         <CheckoutLayout title={order.receipt ? "Cảm ơn bạn." : undefined}>
-            <EditorialReveal key={String(cart.ready)}>
+            <EditorialReveal root key={String(cart.ready)}>
                 {order.receipt ? (
                     <OrderReceipt receipt={order.receipt}>
                         {order.warning && <p role="alert">{order.warning}</p>}
@@ -52,7 +52,7 @@ function Checkout({ requested }: { requested: string[] }) {
                 ) : !cart.ready ? <p role="status">Đang tải giỏ hàng…</p> : (
                     <>
                         {requested.length === 0 && (
-                            <section id="checkout-cart" className={styles.checkoutCart} data-empty={noItems || undefined} aria-labelledby="checkout-cart-title">
+                            <section id="checkout-cart" data-reveal-wrap className={styles.checkoutCart} data-empty={noItems || undefined} aria-labelledby="checkout-cart-title">
                                 <h2 id="checkout-cart-title" className={styles.sectionTitle}>Giỏ hàng <span className={styles.cartCount}>({cart.count})</span></h2>
                                 <CartItems disabled={order.sending} />
                             </section>
@@ -60,7 +60,7 @@ function Checkout({ requested }: { requested: string[] }) {
                         {/* Keep the field values and selected address mounted while this checkout is open. */}
                         <OrderForm order={order} informationId="checkout-information" hidden={noItems} />
                         {noItems && requested.length > 0 && (
-                            <div className={styles.empty}>
+                            <div data-reveal-wrap className={styles.empty}>
                                 <p>Sản phẩm đã chọn không còn trong giỏ hàng.</p>
                                 <Button href="/thanh-toan/" data-transition-ignore onNavigate={openCartDrawer} aria-haspopup="dialog" aria-controls="cart-drawer">Mở giỏ hàng</Button>
                             </div>

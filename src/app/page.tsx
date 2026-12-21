@@ -8,7 +8,7 @@ import { BenefitsSection } from "@/components/sections/home-page/BenefitsSection
 import { ProcessGallerySection } from "@/components/sections/home-page/ProcessGallerySection";
 import { HomeImmersivePage, FeaturedProducts } from "@/components/sections/home-page";
 import { BrandIntro } from "@/components/layout/BrandIntro";
-import { Button } from "@/components/ui/Button";
+import { RollingButton } from "@/components/ui/Button";
 import { HomeOpeningSections } from "./HomeOpeningSections";
 import styles from "./HomePage.module.css";
 
@@ -24,7 +24,7 @@ export default function HomePage(): ReactElement {
             heroContent={
                 <div className={styles.heroBrand}>
                     <BrandIntro heading headingId={titleId} slogan={homeContent.hero_slogan} />
-                    <Button href="/san-pham/" className={styles.heroCatalogue}>{aboutContent.about_cta_2}</Button>
+                    <RollingButton href="/san-pham/">{aboutContent.about_cta_2}</RollingButton>
                 </div>
             }
         >

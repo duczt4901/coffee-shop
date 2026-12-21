@@ -136,7 +136,8 @@ function render_settings() {
 		'Liên hệ công khai' => '/^site_(?:phone|zalo_url|email|address_)/',
 		'Điều hướng' => '/^site_(?:nav_|drawer_)/',
 		'Footer và biểu mẫu tư vấn' => '/^site_(?:footer_|contact_)/',
-		'Ảnh giao diện' => '/^site_image_/',
+		'Khám phá Là Vườn' => '/^site_(?:image_)?explore_/',
+		'Ảnh giao diện' => '/^site_image_(?!explore_)/',
 	];
 	?>
 	<div class="wrap">

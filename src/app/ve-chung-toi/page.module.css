@@ -111,7 +111,13 @@
     place-items: center;
     color: color-mix(in srgb, var(--foreground) 18%, transparent);
 }
-.ornamentRule .ruleLine { inset-block-start: 50%; }
+.ornamentRule .ruleLine, .staticRule { inset-block-start: 50%; }
+.staticRule {
+    position: absolute;
+    inset-inline: 0;
+    height: 1px;
+    background: currentColor;
+}
 .ornamentRule .ornament {
     position: relative;
     z-index: 1;

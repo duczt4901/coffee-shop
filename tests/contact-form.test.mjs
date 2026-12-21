@@ -48,6 +48,8 @@ test("unconfigured contact form cannot silently send personal data to the curren
 
 test("quote links keep a recognized coffee category in the local consultation", () => {
     assert.match(render(undefined, "hat=arabica"), /data-contact-quote="true"[^>]*>Nhận báo giá sỉ · Arabica<\/p>/);
+    assert.match(render(undefined, "hat=robusta&mau-thu=1"), /data-contact-quote="true"[^>]*>Thử hạt ngay tại quán · Robusta<\/p>/);
+    assert.doesNotMatch(render(undefined, "hat=unknown&mau-thu=1"), /data-contact-quote/);
     assert.doesNotMatch(render(undefined, "hat=unknown"), /data-contact-quote/);
 });
 

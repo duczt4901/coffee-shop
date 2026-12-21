@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { lockScroll } from "@/lib/scroll-lock";
 import { siteConfig as database } from "@/lib/site-config";
-import { siteContent } from "@/data/page-content";
 import { siteImages } from "@/data/page-images";
 import { observeScroll } from "@/lib/native-motion";
 import { getScrollViewportHeight } from "@/lib/scroll-viewport";
@@ -18,24 +17,25 @@ import styles from "./SiteHeader.module.css";
 // The previous header and stylesheet are commented/archived in assets/archive/layout/.
 export function SiteHeader() {
     const pathname = usePathname();
-    const home = pathname === "/";
     const headerRef = useRef<HTMLElement>(null);
     const toggleRef = useRef<HTMLElement>(null);
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
-    const [position, setPosition] = useState({ overHero: home, blurred: false, hidden: false });
-    const links = [...database.header.headerItems, { href: "/faq/", ariaLabel: siteContent.site_nav_faq }];
+    const [position, setPosition] = useState<{ overHero?: boolean; blurred: boolean; hidden: boolean }>({
+        blurred: false,
+        hidden: false,
+    });
     const close = () => {
         if (!enhanced && detailsRef.current) detailsRef.current.open = false;
         setOpen(false);
     };
-    const menu = <SiteMenu ref={panelRef} enhanced={enhanced} open={open} pathname={pathname} links={links} onClose={close} />;
+    const menu = <SiteMenu ref={panelRef} enhanced={enhanced} open={open} pathname={pathname} links={database.header.headerItems} onClose={close} />;
 
     useLayoutEffect(() => {
         const header = headerRef.current;
         if (!header) return;
         const root = document.documentElement;
-        const hero = home ? document.querySelector("[data-hero]") : null;
-        const blurAfter = hero ? 5 * parseFloat(getComputedStyle(root).fontSize) : 0;
+        const media = document.querySelector("main [data-hero-media]");
+        const blurAfter = media ? 5 * parseFloat(getComputedStyle(root).fontSize) : 0;
         const scrollPosition = () => Math.max(0, Math.min(window.scrollY, root.scrollHeight - window.innerHeight));
         let lastY = scrollPosition();
         let hidden = false;
@@ -49,7 +49,8 @@ export function SiteHeader() {
                 hidden = y >= hideAt && delta > 0;
                 lastY = y;
             }
-            const overHero = hero !== null && hero.getBoundingClientRect().bottom > headerHeight;
+            const bounds = media?.getBoundingClientRect();
+            const overHero = !!bounds && bounds.top <= 1 && bounds.bottom > headerHeight;
             const blurred = overHero && y > blurAfter;
             setPosition((previous) => (
                 previous.overHero === overHero && previous.blurred === blurred && previous.hidden === hidden
@@ -57,7 +58,7 @@ export function SiteHeader() {
                     : { overHero, blurred, hidden }
             ));
         });
-    }, [home, pathname]);
+    }, [pathname]);
 
     useEffect(() => {
         if (!nativeOpen) return;
@@ -138,8 +139,8 @@ export function SiteHeader() {
         <header
             ref={headerRef}
             data-site-header
-            data-over-hero={home && position.overHero}
-            data-blurred={home && position.blurred}
+            data-over-hero={position.overHero}
+            data-blurred={position.blurred}
             data-scroll-hidden={position.hidden}
             data-menu-open={open}
             data-menu-enhanced={enhanced}

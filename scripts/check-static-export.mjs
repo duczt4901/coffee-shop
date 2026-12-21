@@ -36,7 +36,11 @@ for (const path of Object.keys(pageSeo)) {
     assert.ok(robots.includes("noindex") && robots.includes("nofollow"), `Missing noindex: ${path}`);
 }
 for (const product of products) {
-    assert.ok(existsSync(join(root, "san-pham", product.slug, "index.html")), `Missing static product page: ${product.slug}`);
+    const productDir = join(root, "san-pham", product.slug);
+    if (existsSync(join(productDir, "__next._tree.txt"))) {
+        assert.ok(existsSync(join(productDir, "__next.san-pham.$d$slug.__PAGE__.txt")), `Missing product prefetch data for ${product.slug}`);
+    }
+    assert.ok(existsSync(join(productDir, "index.html")), `Missing static product page: ${product.slug}`);
     assert.ok(product.image.startsWith("/images/products/wp-") && existsSync(join(root, product.image)), `Missing mirrored product image: ${product.slug}`);
 }
 

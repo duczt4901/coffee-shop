@@ -5,6 +5,7 @@ import { ADDRESS_CATALOG_PATH } from "../src/lib/vietnam-addresses";
 import { currentAddressCatalog, refreshAddressCatalog, type AddressCatalogStore } from "./address-catalog";
 import { checkoutChallengeConfig, verifyCheckoutChallenge, type CheckoutChallengeEnv } from "./checkout-challenge";
 import { acceptOrder, consumeOrder, recoverOrders, type OrderEnv, type WorkContext } from "./order-processing";
+import { buyerBotUrl, receiptLifetime, receiveBuyerMessage } from "./zalo-receipt";
 
 const ADDRESS_CATALOG_CRON = "17 21 * * *";
 
@@ -120,13 +121,16 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
     input.reference = input.reference.toLowerCase();
     trace.orderRef = input.reference;
     try {
-        const accepted = await acceptOrder(env.ORDERS_DB, env, input, url.hostname, ctx);
+        const bot = buyerBotUrl(env, url.hostname);
+        const accepted = await acceptOrder(env.ORDERS_DB, env, input, url.hostname, ctx, !!bot);
         if (!accepted) {
             trace.reason = "reference_conflict";
             return json({ code: trace.reason, error: "Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng liên hệ cửa hàng." }, 409);
         }
         trace.reason = "accepted";
-        return json({ accepted: true, reference: input.reference }, 202);
+        const expiresAt = (accepted.acceptedAt + receiptLifetime) * 1000;
+        const zalo = bot && accepted.code && expiresAt > Date.now() ? { url: bot, code: accepted.code, expiresAt } : undefined;
+        return json({ accepted: true, reference: input.reference, zalo }, 202);
     } catch {
         // A failed D1 response can still mean a committed write. Retry with this UUID.
         trace.reason = "persistence_uncertain";
@@ -146,6 +150,7 @@ const worker = {
     },
     async fetch(request: Request, env: Env, ctx?: WorkContext) {
         const path = new URL(request.url).pathname.replace(/\/$/, "");
+        if (path === "/api/zalo/receipt") return receiveBuyerMessage(request, env, ctx, readBody);
         if (path === ADDRESS_CATALOG_PATH && request.method === "GET") {
             return await currentAddressCatalog(env.ADDRESS_CATALOG) ?? env.ASSETS.fetch(request);
         }

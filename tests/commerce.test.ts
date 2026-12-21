@@ -125,6 +125,7 @@ const configRequest = new Request(origin + "/api/checkout-config");
 function fixture() {
     const sql = new DatabaseSync(":memory:");
     sql.exec(readFileSync("migrations/orders/0001_requests.sql", "utf8"));
+    sql.exec(readFileSync("migrations/orders/0002_buyer_receipt.sql", "utf8"));
     const db: OrdersDatabase = {
         prepare(query) {
             const statement = sql.prepare(query);
@@ -321,6 +322,108 @@ test("202 commits once, strips tokens, rejects conflicts, recovers without a dis
     assert.deepEqual(messages, [input.reference]);
     sql.close();
     assert.equal((await submit(m.send, input, config)).status, 503);
+});
+
+const buyerBot = {
+    ZALO_NOTIFICATIONS: "buyer_bot", ZALO_BOT_URL: "https://zalo.me/example-bot",
+    ZALO_BOT_TOKEN: "123:test", ZALO_WEBHOOK_SECRET: "test-webhook-key-for-local-use-only",
+};
+function botUpdate(code: string, chat = "buyer", secret = buyerBot.ZALO_WEBHOOK_SECRET, type = "PRIVATE") {
+    return new Request(origin + "/api/zalo/receipt", {
+        method: "POST", headers: { "X-Bot-Api-Secret-Token": secret, "Content-Type": "application/json" },
+        body: JSON.stringify({ event_name: "message.text.received", message: {
+            message_id: "msg", text: code, chat: { id: chat, chat_type: type }, from: { id: chat, is_bot: false },
+        } }),
+    });
+}
+
+test("buyer bot replies once to the private conversation that redeems a fresh receipt", async t => {
+    const { config, sql, messages } = fixture();
+    const opts = { ...config, ...buyerBot };
+    const tasks: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (task: Promise<unknown>) => tasks.push(task) };
+    const sent: { url: string; body: { chat_id: string; text: string } }[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        assert.equal(init.redirect, "manual");
+        sent.push({ url, body: JSON.parse(String(init.body)) });
+        return Response.json({ ok: true, result: { message_id: "receipt-message" } });
+    });
+    const accept = () => handleOrder(request(input), opts, mockWoo().send, undefined, ctx);
+    const result = await accept();
+    assert.equal(result.status, 202);
+    const { zalo } = await result.json();
+    assert.equal(zalo.url, buyerBot.ZALO_BOT_URL);
+    assert.match(zalo.code, /^LV-[A-F0-9]{20}$/);
+    assert.equal((await (await accept()).json()).zalo.code, zalo.code);
+    await Promise.all(tasks);
+    assert.deepEqual(messages, [input.reference]);
+    assert.equal(sent.length, 0);
+    assert.equal((await worker.fetch(botUpdate(zalo.code, "other", "wrong"), opts, ctx)).status, 403);
+    await worker.fetch(botUpdate(zalo.code, "other", undefined, "GROUP"), opts, ctx);
+    await worker.fetch(botUpdate(input.reference), opts, ctx);
+    await Promise.all(tasks);
+    assert.equal(sent.length, 0);
+    await Promise.all(["buyer", "other"].map(chat => worker.fetch(botUpdate(zalo.code, chat), opts, ctx)));
+    await Promise.all(tasks);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].url, "https://bot-api.zaloplatforms.com/bot123:test/sendMessage");
+    assert.equal(sent[0].body.chat_id, "buyer");
+    assert.ok(sent[0].body.text.includes(input.reference));
+    assert.match(sent[0].body.text, /238\.000/);
+    for (const value of [zalo.code, input.customer.name, "0912345678", input.customer.address, input.notes]) {
+        assert.ok(!sent[0].body.text.includes(value));
+    }
+    assert.equal((await (await accept()).json()).zalo, undefined);
+    assert.deepEqual(sql.prepare("SELECT recipient,state FROM order_notifications").all().map(r => ({...r})),
+        [{ recipient: "customer", state: "sent" }]);
+});
+
+test("missing buyer migration cannot stop an otherwise valid checkout", async () => {
+    const { config, sql, row } = fixture();
+    sql.exec("DROP TRIGGER claim_buyer_receipt; DROP INDEX orders_buyer_code; ALTER TABLE order_requests DROP COLUMN buyer_code");
+    const response = await submit(mockWoo().send, input, { ...config, ...buyerBot });
+    assert.equal(response.status, 202);
+    assert.deepEqual(await response.json(), { accepted: true, reference: input.reference });
+    assert.equal(row().state, "pending");
+});
+
+test("buyer receipts stay off with incomplete configuration and expire independently of Woo", async t => {
+    const { config, sql } = fixture();
+    const opts = { ...config, ...buyerBot };
+    const m = mockWoo();
+    const send = t.mock.method(globalThis, "fetch", async () => { throw new Error("unexpected delivery"); });
+    for (const partial of [{ ZALO_BOT_TOKEN: "" }, { ZALO_WEBHOOK_SECRET: "" }, { ZALO_BOT_URL: "https://example.org" }]) {
+        const response = await submit(m.send, { ...input, reference: crypto.randomUUID() }, { ...opts, ...partial });
+        assert.equal(response.status, 202);
+        assert.equal((await response.json()).zalo, undefined);
+    }
+    const { zalo } = await (await submit(m.send, input, opts)).json();
+    sql.exec("UPDATE order_requests SET accepted_at=unixepoch()-901");
+    assert.equal((await worker.fetch(botUpdate(zalo.code), opts)).status, 200);
+    assert.equal((await (await submit(m.send, input, opts)).json()).zalo, undefined);
+    assert.equal(send.mock.callCount(), 0);
+    assert.equal(sql.prepare("SELECT COUNT(*) n FROM order_notifications").get()?.n, 0);
+});
+
+test("a bot timeout or quota failure never retries into the owner or ZBS channel", async t => {
+    const { config, sql, row } = fixture();
+    const opts = { ...config, ...buyerBot };
+    const send = t.mock.method(globalThis, "fetch", async () => {
+        if (send.mock.callCount() === 0) throw new Error("timeout");
+        return Response.json({ ok: false, error_code: 429 });
+    });
+    const codes = [input.reference, crypto.randomUUID()];
+    for (const reference of codes) {
+        const { zalo } = await (await submit(mockWoo().send, { ...input, reference }, opts)).json();
+        await worker.fetch(botUpdate(zalo.code), opts);
+        await worker.fetch(botUpdate(zalo.code), opts);
+    }
+    sql.exec("UPDATE order_notifications SET due_at=0");
+    await recoverOrders(opts);
+    assert.equal(send.mock.callCount(), 2);
+    assert.equal(row().state, "pending");
+    assert.deepEqual(sql.prepare("SELECT reason FROM order_notifications WHERE state='review' ORDER BY reason").all()
+        .map(r => r.reason), ["buyer_bot_quota", "buyer_bot_uncertain"]);
 });
 
 test("202 never awaits Zalo or Queue, independent delivery recovery and no ambiguous resend", { timeout: 4000 }, async t => {

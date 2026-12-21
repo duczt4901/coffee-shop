@@ -59,7 +59,8 @@ const baseImports = {
     "@/components/ui/LinkMarker": { LinkMarker: () => null },
     "@/components/ui/Dropdown": { Dropdown: () => null },
     "./Quantity": { Quantity },
-    "./PurchaseDialog": { PurchaseDialog: ({ children }) => children(() => {}), PURCHASE_DIALOG_ID: "purchase-dialog" },
+    "@/components/ui/RollingLabel": load("src/components/ui/RollingLabel.tsx"),
+    "next-transition-router": { useTransitionRouter: () => ({ push() {} }) },
     "./cart-drawer": { openCartDrawer() {} },
     "./ShippingAddressFields": { ShippingAddressFields() { return null; } },
     "./ProductGallery": { ProductGallery() { return null; } },
@@ -133,28 +134,48 @@ test("storage write failure keeps an accurate working memory cart and result", (
     assert.equal(store.useCart().add(product.slug, 1, primary).count, 3);
 });
 
-test("both product action rows open the shared dialog before changing the cart", () => {
-    const store = cartStore();
-    const view = mount("src/components/commerce/ProductPurchase.tsx", "ProductPurchase", { "./useCart": store });
-    const modes = [];
-    const render = () => view.render({ product }).props.children(mode => modes.push(mode));
-    const row = (tree, location) => nodes(tree).find(node => node.props[`data-product-purchase-${location}`]);
-    assert.equal(view.render({ product }).props.product, product);
-    const tree = render();
-    assert.doesNotMatch(renderToStaticMarkup(row(tree, "hero")), /Số lượng|Tạm tính/);
-    nodes(row(tree, "hero")).find(node => node.props["data-product-add"]).props.onClick();
-    assert.equal(nodes(row(tree, "bar")).some(node => node.type === Quantity), false);
-    nodes(row(tree, "bar")).find(node => node.props["data-product-add"]).props.onClick();
-    nodes(row(tree, "bar")).find(node => node.type === Button && !node.props["data-product-add"]).props.onClick();
-    assert.deepEqual(modes, ["cart", "cart", "checkout"]);
-    assert.equal(store.useCart().count, 0);
-    assert.doesNotMatch(renderToStaticMarkup(tree), /Đã thêm|Xem giỏ hàng/);
+test("the product gallery only offers navigation for real album images and supports drag, arrows and steps", () => {
+    const gallery = mount("src/components/commerce/ProductGallery.tsx", "ProductGallery");
+    const render = item => nodes(gallery.render({ product: item, title: "Ảnh sản phẩm" }));
+    const primaryOnly = { ...product, gallery: [] };
+    assert.equal(render(primaryOnly).filter(node => node.type === "button").length, 0);
+    const album = { ...product, gallery: [{ src: "/detail.webp", alt: "Mặt sau" }] };
+    const selected = () => render(album).find(node => node.props["aria-current"])?.props["aria-label"];
+    const media = render(album).find(node => node.props["data-product-media"]);
+    const start = { isPrimary: true, button: 0, clientX: 180, currentTarget: { setPointerCapture() {} } };
+    media.props.onPointerDown(start);
+    media.props.onPointerUp({ ...start, clientX: 100 });
+    assert.equal(selected(), "Xem ảnh 2 · Mặt sau");
+    const click = name => render(album).find(node => node.props["aria-label"] === name).props.onClick();
+    click("Ảnh sau");
+    assert.match(selected(), /^Xem ảnh 1/);
+    click("Xem ảnh 2 · Mặt sau");
+    click("Ảnh trước");
+    media.props.onPointerDown(start);
+    media.props.onPointerCancel();
+    media.props.onPointerUp({ ...start, clientX: 90 });
+    assert.match(selected(), /^Xem ảnh 1/);
 });
 
-test("selecting a weight updates the same page and passes that variation to the dialog", () => {
+test("subtotal precedes weights while quantity and add share the action row", () => {
+    const store = cartStore();
+    const view = mount("src/components/commerce/ProductPurchase.tsx", "ProductPurchase", { "./useCart": store });
+    const tree = view.render({ product });
+    const bar = nodes(tree).find(node => node.props["data-product-purchase-bar"]);
+    const add = nodes(bar).find(node => node.props["data-product-add"]);
+    const quantity = nodes(bar).find(node => node.type === Quantity);
+    assert.match(renderToStaticMarkup(tree), /data-product-price[\s\S]*Khối lượng[\s\S]*data-product-purchase-bar/);
+    assert.ok(nodes(bar).some(node => Array.isArray(node.props.children) && node.props.children[0] === quantity && node.props.children[1] === add));
+    assert.doesNotMatch(renderToStaticMarkup(tree), /<dialog|aria-haspopup|<svg/);
+    add.props.onClick();
+    assert.equal(store.useCart().count, 1);
+    assert.match(renderToStaticMarkup(view.render({ product })), /Đã thêm 1 gói vào giỏ/);
+});
+
+test("selecting a weight updates the subtotal and adds that variation directly", () => {
     const store = cartStore([], false, variationCommerce);
     const view = mount("src/components/commerce/ProductPurchase.tsx", "ProductPurchase", { "./useCart": store, "@/lib/commerce": variationCommerce });
-    const tree = () => view.render({ product: variableProduct }).props.children(() => {});
+    const tree = () => view.render({ product: variableProduct });
     const hero = () => nodes(tree()).find(node => node.props["data-product-purchase-hero"]);
     assert.equal(nodes(hero()).filter(node => node.props.type === "radio").length, 2);
     assert.match(renderToStaticMarkup(hero()), /data-product-price="true"[\s\S]*119\.000 ₫[\s\S]*Mua ngay/);
@@ -162,9 +183,11 @@ test("selecting a weight updates the same page and passes that variation to the 
     nodes(hero()).find(node => node.props.type === "radio" && String(node.props.value) === "102").props.onChange();
     assert.match(renderToStaticMarkup(hero()), /data-product-price="true"[\s\S]*210\.000 ₫[\s\S]*Mua ngay/);
     const bar = nodes(tree()).find(node => node.props["data-product-purchase-bar"]);
-    assert.match(renderToStaticMarkup(bar), /450 g[\s\S]*Mua ngay · [\s\S]*210\.000 ₫/);
-    assert.equal(view.render({ product: variableProduct }).props.initialVariationId, 102);
+    assert.doesNotMatch(renderToStaticMarkup(bar), /data-product-price/);
+    assert.match(renderToStaticMarkup(bar), /Thêm vào giỏ hàng[\s\S]*Mua ngay/);
     assert.equal(store.useCart().count, 0);
+    nodes(bar).find(node => node.props["data-product-add"]).props.onClick();
+    assert.equal(store.useCart().items[0].variationId, 102);
 });
 
 test("updating, removing and ordering one weight leaves other weights of the same product in the cart", () => {
@@ -182,48 +205,40 @@ test("updating, removing and ordering one weight leaves other weights of the sam
     assert.deepEqual(JSON.parse(JSON.stringify(store.useCart().items)), [{ slug: product.slug, variationId: 102, quantity: 1 }]);
 });
 
-function purchaseDialog({ store, mode, item = variableProduct, initialVariationId = 102 }) {
-    const destinations = [], toasts = [];
-    const view = mount("src/components/commerce/PurchaseDialog.tsx", "PurchaseDialog", {
+function purchasePage(store, item = variableProduct) {
+    const destinations = [];
+    const view = mount("src/components/commerce/ProductPurchase.tsx", "ProductPurchase", {
         "next-transition-router": { useTransitionRouter: () => ({ push(href) { destinations.push({ href, count: store.useCart().count }); } }) },
-        "@/components/ui/Toast": { useToast: () => toast => toasts.push(toast) },
         "./useCart": store,
         "@/lib/commerce": variationCommerce,
     });
-    const dialog = { open: false, showModal() { this.open = true; }, close() { this.open = false; } };
-    const render = () => {
-        const tree = nodes(view.render({ product: item, disabled: false, initialVariationId, children: open => React.createElement("button", { onClick: () => open(mode) }) }));
-        tree.find(node => node.type === "dialog").props.ref.current = dialog;
-        view.flush();
-        return tree;
-    };
-    render()[0].props.children[0].props.onClick();
-    return { dialog, render, toasts, destinations };
+    const render = () => nodes(view.render({ product: item }));
+    const second = render().find(node => node.props.type === "radio" && node.props.value === 102);
+    if (second && !second.props.disabled) second.props.onChange();
+    return { render, destinations };
 }
 
 test("buy now sends the exact quantity and refuses a stale quantity without partially adding", () => {
     const first = { slug: product.slug, variationId: 101, quantity: 1 };
     const variant = { slug: product.slug, variationId: 102 };
     const store = cartStore([first, { ...variant, quantity: 97 }], false, variationCommerce);
-    const { dialog, render, destinations, toasts } = purchaseDialog({ store, mode: "checkout" });
+    const { render, destinations } = purchasePage(store);
     let tree = render();
     assert.equal(tree.find(node => node.props.type === "radio" && String(node.props.value) === "102").props.checked, true);
     assert.equal(tree.find(node => node.type === Quantity).props.max, 2);
     tree.find(node => node.type === Quantity).props.onChange(2);
     tree = render();
-    assert.match(renderToStaticMarkup(tree.find(node => node.type === "dialog")), /Tạm tính[\s\S]*420\.000 ₫/);
-    const submit = tree.find(node => node.props.onSubmit).props.onSubmit;
+    assert.match(renderToStaticMarkup(tree[0]), /Tạm tính[\s\S]*420\.000 ₫/);
+    const submit = tree.find(node => node.props["data-product-buy"]).props.onClick;
     store.replace([first, { ...variant, quantity: 98 }]);
-    submit({ preventDefault() {} });
-    assert.equal(dialog.open, true);
+    submit();
     assert.equal(destinations.length, 0);
     assert.equal(store.useCart().count, 99);
     store.replace([first, { ...variant, quantity: 97 }]);
-    submit({ preventDefault() {} });
-    submit({ preventDefault() {} });
-    assert.equal(dialog.open, false);
+    submit();
+    submit();
     assert.deepEqual(destinations, [{ href: variationCommerce.getCheckoutHref([{ ...variant, quantity: 2 }]), count: 100 }]);
-    assert.equal(toasts.length, 0);
+    assert.equal(render().find(node => node.props["data-product-buy"]).props.disabled, true);
 });
 
 test("selected checkout is limited to cart items and removes the ordered quantities from the latest cart", () => {
@@ -381,47 +396,41 @@ test("full cart and mutation errors never announce an added item", () => {
     for (const failure of [false, true]) {
         const base = cartStore([{ slug: product.slug, variationId: 102, quantity: failure ? 1 : 99 }], false, variationCommerce);
         const store = failure ? { useCart: () => ({ ...base.useCart(), add() { throw new Error("Failed"); } }) } : base;
-        const { dialog, render, toasts } = purchaseDialog({ store, mode: "cart" });
-        render().find(node => node.props.onSubmit).props.onSubmit({ preventDefault() {} });
+        const { render } = purchasePage(store);
+        render().find(node => node.props["data-product-add"]).props.onClick();
         const html = renderToStaticMarkup(render()[0]);
         assert.match(html, failure ? /Chưa thêm được/ : /đã có 99 gói/);
-        assert(dialog.open);
-        assert.equal(toasts.length, 0);
+        assert.doesNotMatch(html, /Đã thêm/);
         assert.equal(base.useCart().count, failure ? 1 : 99);
     }
 });
 
-test("add confirms the chosen quantity with a success or temporary-cart toast", () => {
+test("add confirms the actual quantity inline, even with session-only storage", () => {
     for (const blocked of [false, true]) {
         const store = cartStore([], blocked, variationCommerce);
-        const { dialog, render, toasts, destinations } = purchaseDialog({ store, mode: "cart" });
+        const { render, destinations } = purchasePage(store);
         render().find(node => node.type === Quantity).props.onChange(3);
-        const submit = render().find(node => node.props.onSubmit).props.onSubmit;
-        submit({ preventDefault() {} });
-        submit({ preventDefault() {} });
+        const add = render().find(node => node.props["data-product-add"]).props.onClick;
+        add();
+        add();
         assert.equal(store.useCart().count, 3);
-        assert.equal(dialog.open, false);
         assert.equal(destinations.length, 0);
-        assert.equal(toasts.length, 1);
-        assert.equal(toasts[0].tone, blocked ? "warning" : "success");
-        assert.match(toasts[0].message, /Đã thêm 3 gói/);
-        assert.equal(toasts[0].action.label, "Xem giỏ hàng");
+        const page = render();
+        assert.equal(page.find(node => node.type === Quantity).props.value, 1);
+        const html = renderToStaticMarkup(page.find(node => node.props.role === "status"));
+        assert.match(html, /Đã thêm 3 gói[\s\S]*Xem giỏ hàng/);
+        assert.equal(html.includes("Giỏ chỉ được lưu trong phiên này."), blocked);
     }
 });
 
-test("a sold-out 500 g variation is disabled on the product page and in the modal", () => {
+test("a sold-out 500 g variation is disabled on the product page", () => {
     const item = { ...variableProduct, variations: [variableProduct.variations[0], { ...variableProduct.variations[1], sizeLabel: "500 g", available: false }] };
-    const store = cartStore([], false, variationCommerce);
-    const view = mount("src/components/commerce/ProductPurchase.tsx", "ProductPurchase", { "./useCart": store });
-    const page = view.render({ product: item }).props.children(() => {});
-    const { render } = purchaseDialog({ store, item, mode: "cart" });
-    for (const tree of [nodes(page), render()]) {
-        const radio = id => tree.find(node => node.props.type === "radio" && String(node.props.value) === id);
-        assert.equal(radio("101").props.disabled, false);
-        assert.equal(radio("101").props.checked, true);
-        assert.equal(radio("102").props.disabled, true);
-        assert.match(renderToStaticMarkup(tree[0]), /500 g[\s\S]*Tạm hết hàng/);
-    }
+    const tree = purchasePage(cartStore([], false, variationCommerce), item).render();
+    const radio = id => tree.find(node => node.props.type === "radio" && node.props.value === id);
+    assert.equal(radio(101).props.disabled, false);
+    assert.equal(radio(101).props.checked, true);
+    assert.equal(radio(102).props.disabled, true);
+    assert.match(renderToStaticMarkup(tree[0]), /500 g[\s\S]*Tạm hết hàng/);
 });
 
 test("cart removal returns focus to the next row, then the empty-cart action", () => {

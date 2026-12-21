@@ -9,6 +9,7 @@ export function publicContactEmail(value: string) {
 }
 
 const sampleAddress = /^(Lorem Ipsum — Dolor Sit Amet|123 Lorem Ipsum|Consectetur Adipiscing Elit)$/i;
-export const CONTACT_ADDRESS = [siteContent.site_address_1, siteContent.site_address_2, siteContent.site_address_3]
-    .filter(line => line && !sampleAddress.test(line));
-export const CONTACT_EMAIL = publicContactEmail(siteContent.site_email);
+export const CONTACT_ADDRESS = [siteContent.site_address_1, siteContent.site_address_2, siteContent.site_address_3].filter(Boolean);
+export const CONTACT_EMAIL = siteContent.site_email;
+export const SEO_ADDRESS = CONTACT_ADDRESS.filter(line => !sampleAddress.test(line));
+export const SEO_EMAIL = publicContactEmail(CONTACT_EMAIL);

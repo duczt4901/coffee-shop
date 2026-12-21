@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import styles from "./Toast.module.css";
 
 type ToastMessage = {
@@ -23,11 +23,19 @@ export function useToast() {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
     const [toast, setToast] = useState<(ToastMessage & { origin: HTMLElement | null; sequence: number }) | null>(null);
+    const [paused, setPaused] = useState(false);
     const notify = useCallback((next: ToastMessage) => {
         const active = document.activeElement;
         const origin = active instanceof HTMLElement ? active : null;
+        setPaused(false);
         setToast(current => ({ ...next, origin, sequence: (current?.sequence ?? 0) + 1 }));
     }, []);
+
+    useEffect(() => {
+        if (!toast || toast.action || paused) return;
+        const timer = window.setTimeout(() => setToast(null), toast.tone === "success" ? 4000 : 8000);
+        return () => window.clearTimeout(timer);
+    }, [toast, paused]);
 
     const dismiss = (action?: () => void) => {
         if (toast?.origin?.isConnected) toast.origin.focus({ preventScroll: true });
@@ -44,7 +52,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 </p>
                 <p className="sr-only" role="alert" aria-atomic="true">{toast?.tone === "error" && <span key={toast.sequence}>{toast.message}</span>}</p>
                 {toast && (
-                    <div key={toast.sequence} className={styles.toast} data-tone={toast.tone}>
+                    <div key={toast.sequence} className={styles.toast} data-tone={toast.tone}
+                        onMouseEnter={() => setPaused(true)}
+                        onMouseLeave={event => setPaused(event.currentTarget.matches(":focus-within"))}
+                        onFocus={() => setPaused(true)}
+                        onBlur={event => setPaused(event.currentTarget.matches(":hover"))}>
                         <svg className={styles.icon} width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d={iconPaths[toast.tone]} />
                         </svg>

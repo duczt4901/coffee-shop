@@ -1,15 +1,20 @@
-// Estimated shipping from the storefront. The seller confirms the final fee.
-export const freeShippingThreshold = 500000;
+import { homeContent } from "../data/page-content";
 
-export type CheckoutConfig = {
-    enabled: boolean;
+// Older storefront snapshots predate the numeric Benefits field.
+export const freeShippingThreshold = "home_free_shipping_threshold" in homeContent
+    && typeof homeContent.home_free_shipping_threshold === "number"
+    ? homeContent.home_free_shipping_threshold : 500_000;
+
+type ShippingPolicy = {
     freeShippingThreshold: number | null;
     shippingFee: number | null;
 };
 
+export const shippingPolicy: ShippingPolicy = { freeShippingThreshold, shippingFee: null };
+export type CheckoutConfig = ShippingPolicy & { enabled: boolean };
 export type StorefrontCheckoutConfig = CheckoutConfig & { turnstileSiteKey: string };
 
-export function getShipping(subtotal: number, config: CheckoutConfig): number | null {
+export function getShipping(subtotal: number, config: ShippingPolicy): number | null {
     return config.freeShippingThreshold !== null && subtotal >= config.freeShippingThreshold ? 0 : config.shippingFee;
 }
 

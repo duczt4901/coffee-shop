@@ -162,6 +162,90 @@
     "allowMissing": true,
     "required": true
   },
+  "site_explore_title": {
+    "label": "Khám phá · Tiêu đề",
+    "default": "Khám phá Là Vườn",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_description": {
+    "label": "Khám phá · Lời dẫn",
+    "default": "Tìm hiểu về Là Vườn, hành trình của hạt cà phê và cách chúng tôi đồng hành cùng các quán.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_about_eyebrow": {
+    "label": "Về Là Vườn · Nhãn",
+    "default": "Thương hiệu",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_about_title": {
+    "label": "Về Là Vườn · Tiêu đề",
+    "default": "Về Là Vườn",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_about_description": {
+    "label": "Về Là Vườn · Mô tả",
+    "default": "Gặp những người chăm vườn, chọn hạt và rang cà phê tại Là Vườn.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_about_cta": {
+    "label": "Về Là Vườn · Nút",
+    "default": "Tìm hiểu thêm",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_story_eyebrow": {
+    "label": "Câu chuyện của hạt cà phê · Nhãn",
+    "default": "Hành trình",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_story_title": {
+    "label": "Câu chuyện của hạt cà phê · Tiêu đề",
+    "default": "Câu chuyện của hạt cà phê",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_story_description": {
+    "label": "Câu chuyện của hạt cà phê · Mô tả",
+    "default": "Theo chân hạt cà phê từ khi còn trên cành đến lúc được pha thành tách.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_story_cta": {
+    "label": "Câu chuyện của hạt cà phê · Nút",
+    "default": "Khám phá",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_wholesale_eyebrow": {
+    "label": "Hợp tác bán sỉ · Nhãn",
+    "default": "Đồng hành",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_wholesale_title": {
+    "label": "Hợp tác bán sỉ · Tiêu đề",
+    "default": "Hợp tác bán sỉ",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_wholesale_description": {
+    "label": "Hợp tác bán sỉ · Mô tả",
+    "default": "Cùng Là Vườn chọn dòng cà phê phù hợp với cách pha và thực đơn của quán.",
+    "allowMissing": true,
+    "required": true
+  },
+  "site_explore_wholesale_cta": {
+    "label": "Hợp tác bán sỉ · Nút",
+    "default": "Tìm hiểu thêm",
+    "allowMissing": true,
+    "required": true
+  },
   "site_contact_title": {
     "label": "Khối Liên hệ · Tiêu đề",
     "default": "Cùng Vườn chọn hạt phù hợp.",
@@ -247,6 +331,21 @@
   },
   "site_image_footer": {
     "label": "Ảnh ngang dưới footer · Ưu tiên ảnh rộng",
+    "default": 0,
+    "type": "image"
+  },
+  "site_image_explore_about": {
+    "label": "Khám phá · Về Là Vườn · Ảnh dọc 3:4",
+    "default": 0,
+    "type": "image"
+  },
+  "site_image_explore_story": {
+    "label": "Khám phá · Câu chuyện của hạt cà phê · Ảnh dọc 3:4",
+    "default": 0,
+    "type": "image"
+  },
+  "site_image_explore_wholesale": {
+    "label": "Khám phá · Hợp tác bán sỉ · Ảnh dọc 3:4",
     "default": 0,
     "type": "image"
   }

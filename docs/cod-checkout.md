@@ -12,6 +12,8 @@
 
 ## Các bước ngoài repo khi đã sẵn sàng
 
+Để chỉ gửi xác nhận cho người mua qua Bot Basic, làm theo [kết nối Bot cho người mua](zalo-buyer.md). Giữ kênh chủ cửa hàng và ZBS tắt. Tùy chọn `both` ở bước 4 dành cho cấu hình khác.
+
 1. Sao lưu Worker, assets, WordPress, plugin và database. Kiểm kê tác vụ cũ theo [hướng dẫn quay lui](woo-recovery.md). Dùng môi trường tách biệt và khóa riêng. Chưa cấp quyền deploy chỉ vì build đã qua.
 2. D1 `lavuon-orders` và Queue `lavuon-orders-queue` đã được tạo. Đối chiếu `pnpm exec wrangler d1 list` với `database_id` của binding `ORDERS_DB` trong `wrangler.jsonc`. Giữ `remote: false` để dev dùng D1 cục bộ. Kiểm tra `pnpm exec wrangler d1 migrations list ORDERS_DB --remote`, sau đó chạy `pnpm exec wrangler d1 migrations apply ORDERS_DB --remote` nếu đúng đích và đúng migration. Kiểm tra lại danh sách sau khi áp dụng.
 3. Cài đúng một bản [plugin 2.0.0](../wordpress/lavuon-order-guard.php) trong `wp-content/plugins/lavuon-order-guard/lavuon-order-guard.php` hoặc cập nhật đúng vị trí cũ nếu đã dùng mu-plugin. Xác minh PHP, Woo HPOS, REST key đọc/ghi, quyền đọc và sửa đơn, không cache API. Xác nhận GET trả version 2, chặn truy cập ẩn danh, thử hai POST đồng thời cùng UUID và đối soát sau khi ngắt phản hồi. Worker chỉ chấp nhận cặp hostname và endpoint đã ghim ở dưới. Dùng localhost cho thử nghiệm, không trỏ preview vào Woo thật.

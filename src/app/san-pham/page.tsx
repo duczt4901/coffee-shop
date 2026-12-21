@@ -27,15 +27,13 @@ export default function ProductsPage() {
             </EditorialReveal>
 
             <section id="bo-suu-tap" className={styles.collection} aria-label="Bộ sưu tập cà phê">
-                <ul className={styles.productGrid}>
+                <EditorialReveal root as="ul" className={styles.productGrid}>
                     {products.map((product, index) => (
-                        <li key={product.slug} data-reveal-step={index + 1}>
-                            <EditorialReveal>
-                                <ProductCard product={product} heading="h2" loading="eager" fetchPriority={index === 0 ? "high" : undefined} />
-                            </EditorialReveal>
+                        <li key={product.slug} data-reveal-wrap>
+                            <ProductCard product={product} heading="h2" loading="eager" fetchPriority={index === 0 ? "high" : undefined} />
                         </li>
                     ))}
-                </ul>
+                </EditorialReveal>
             </section>
 
             <section className={styles.feature} aria-labelledby="coffee-ritual-title">

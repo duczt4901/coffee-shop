@@ -1,15 +1,17 @@
 import { observeMotion, observeScroll } from "@/lib/native-motion";
 import { getScrollViewportHeight } from "@/lib/scroll-viewport";
+import { splitLines } from "@/lib/split-lines";
 import { splitWords } from "@/lib/split-words";
-import { getTextRevealDelay, isRevealVisible, REVEAL } from "@/lib/reveal";
+import { isRevealVisible, REVEAL } from "@/lib/reveal";
 import styles from "./EditorialReveal.module.css";
 
 const CONTENT_FRAMES = [
     { opacity: 0, transform: "translateY(16px)" },
     { opacity: 1, transform: "translateY(0)" },
 ];
+const TEXT_FRAMES = [{ transform: "translateY(160%)" }, { transform: "translateY(0)" }];
 const REVEALS = {
-    words: [{ transform: "translateY(160%)" }, { transform: "translateY(0)" }],
+    words: TEXT_FRAMES,
     lines: CONTENT_FRAMES,
     block: CONTENT_FRAMES,
     border: [
@@ -27,19 +29,28 @@ export function setupEditorialReveal(scope: HTMLElement) {
 
     return observeMotion("(prefers-reduced-motion: no-preference)", () => {
         const footerBoundary = scope.closest<HTMLElement>("[data-footer-reveal]");
-        const animations: Animation[] = [];
-        const splits: ReturnType<typeof splitWords>[] = [];
-        const modeFor = (target: HTMLElement) => (window.__lavuonReveal?.revealMode?.(target) ?? target.dataset.reveal) as keyof typeof REVEALS;
-        const targets = (window.__lavuonReveal?.prepareContent?.(scope) ?? Array.from(scope.querySelectorAll<HTMLElement>("[data-reveal]"))).filter((target) => target.closest("[data-editorial-reveal]") === scope && modeFor(target) in REVEALS);
-        const pending = new Set(targets);
+        const animations = new Map<HTMLElement, Animation[]>();
+        const splits = new Map<HTMLElement, () => void>();
+        const runtime = window.__lavuonReveal;
+        const modeFor = (target: HTMLElement) => (runtime?.revealMode?.(target) ?? target.dataset.reveal) as keyof typeof REVEALS;
+        const candidates = runtime?.prepareContent?.(scope) ?? Array.from(scope.querySelectorAll<HTMLElement>("[data-reveal]"));
+        const targets = candidates.filter(target => {
+            // A native wrapper starts its own stagger, but shares the surrounding
+            // EditorialReveal controller, including any inline rules and links.
+            const group = target.closest("[data-reveal-wrap]") ?? target;
+            return (group === scope || group.closest("[data-editorial-reveal]") === scope) && modeFor(target) in REVEALS;
+        });
+        const pending = runtime?.contentGroups?.(targets) ?? new Map([[scope, targets]]);
         let stop = () => {};
         const cleanup = () => {
             stop();
             window.removeEventListener("lavuon:reveal-done", sync);
-            window.removeEventListener("lavuon:entry-ready", sync);
+            window.removeEventListener("lavuon:entry-ready", onEntry);
             scope.removeEventListener("focusin", revealFocused);
-            animations.forEach((animation) => animation.cancel());
-            splits.forEach((split) => split.revert());
+            animations.forEach(parts => parts.forEach(animation => animation.cancel()));
+            animations.clear();
+            splits.forEach(revert => revert());
+            splits.clear();
             targets.forEach((target) => target.removeAttribute("data-reveal-pending"));
             pending.clear();
         };
@@ -48,73 +59,106 @@ export function setupEditorialReveal(scope: HTMLElement) {
             console.error("Text reveal failed; keeping its content visible.", error);
         };
 
-        const reveal = (target: HTMLElement, focused = false, sequenceDelay = 0) => {
-            if (!pending.delete(target)) return;
+        const reveal = (target: HTMLElement, delay: number, entry = false) => {
             const mode = modeFor(target);
-            const step = target.closest<HTMLElement>("[data-reveal-step]")?.dataset.revealStep;
-            const delay = focused ? 0 : step === undefined ? sequenceDelay : Number(step) * REVEAL.textStagger;
-            let parts = [target];
-            // Keep offscreen text intact; allocate word masks and animations only when needed.
+            if (!entry) runtime?.scheduleImages?.(target, delay);
+            if (target.tagName === "IMG") return;
+            let parts = [{ element: target, index: 0 }];
+            // Measure at the group's start, after layout, for both arrival and scroll.
             if (mode === "words") {
                 const split = splitWords(target, styles.word, styles.mask);
-                splits.push(split);
-                parts = split.words;
+                splits.set(target, split.revert);
+                parts = split.words.map((element, index) => ({ element, index }));
+            } else if (target.tagName === "P" || target.dataset.reveal === "lines") {
+                const split = splitLines(target, styles.word, styles.mask);
+                if (split.parts.length) {
+                    splits.set(target, split.revert);
+                    parts = split.parts;
+                }
             }
             target.removeAttribute("data-reveal-pending");
-            parts.forEach((part, wordIndex) => {
-                const animation = part.animate(REVEALS[mode], {
+            const frames = splits.has(target) ? TEXT_FRAMES : REVEALS[mode];
+            const stagger = mode === "words" ? REVEAL.wordStagger : REVEAL.lineStagger;
+            const running: Animation[] = [];
+            animations.set(target, running);
+            parts.forEach(({ element, index }, i) => {
+                const animation = element.animate(frames, {
                     duration: REVEAL.duration,
-                    delay: delay + getTextRevealDelay(target, mode, focused) + wordIndex * REVEAL.wordStagger,
+                    delay: delay + index * stagger,
                     easing: REVEAL.easing,
                     fill: "both",
                 });
                 animation.onfinish = () => {
                     animation.cancel();
-                    if (mode === "words") part.parentElement?.classList.add(styles.finished);
+                    const linkLabel = mode === "words" && target.tagName === "SPAN";
+                    if (linkLabel) element.parentElement?.classList.add(styles.finished);
+                    if (i === parts.length - 1) {
+                        animations.delete(target);
+                        if (!linkLabel) {
+                            splits.get(target)?.();
+                            splits.delete(target);
+                        }
+                    }
                 };
-                animations.push(animation);
+                running.push(animation);
             });
         };
-        const sync = () => {
-            pending.forEach(target => {
-                if (!window.__lavuonReveal?.ownsEntry?.(target)) return;
-                pending.delete(target);
-                target.removeAttribute("data-reveal-pending");
-            });
+        const takeEntry = () => {
+            for (const [wrap, elements] of pending) {
+                const remaining = elements.filter(target => {
+                    if (!runtime?.ownsEntry?.(target)) return true;
+                    const delay = runtime.takeTextDelay?.(target);
+                    if (delay !== undefined) reveal(target, delay, true);
+                    else target.removeAttribute("data-reveal-pending");
+                    return false;
+                });
+                if (!remaining.length) pending.delete(wrap);
+                else if (remaining.length !== elements.length) pending.set(wrap, remaining);
+            }
             if (!pending.size) stop();
+        };
+        const onEntry = () => {
+            try { takeEntry(); } catch (error) { fail(error); }
+        };
+        const sync = () => {
             if (document.documentElement.dataset.revealActive === "true") return;
             const viewport = getScrollViewportHeight();
             const atPageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
             const clip = footerBoundary?.getBoundingClientRect();
-            let textIndex = 0;
-            const visible = Array.from(pending).filter((target) => {
-                const bounds = target.getBoundingClientRect();
-                // The translated footer can enter the viewport while still hidden by its wrapper.
+            for (const [wrap, elements] of pending) {
+                const bounds = runtime?.wrapBounds?.(wrap) ?? (wrap.firstElementChild ?? wrap).getBoundingClientRect();
                 const top = Math.max(bounds.top, clip?.top ?? bounds.top);
-                const bottom = Math.min(bounds.top + bounds.height, clip?.bottom ?? bounds.top + bounds.height);
-                return isRevealVisible({ top, height: Math.max(0, bottom - top) }, viewport, atPageEnd);
-            });
-            visible.forEach(target => {
-                const decoration = modeFor(target) === "border" || modeFor(target) === "marker";
-                reveal(target, false, decoration ? 0 : Math.min(textIndex++, 5) * REVEAL.textStagger);
-            });
+                const bottom = Math.min(bounds.top + bounds.height, clip?.bottom ?? Infinity);
+                if (!isRevealVisible({ top, height: Math.max(0, bottom - top) }, viewport, atPageEnd)) continue;
+
+                pending.delete(wrap);
+                elements.forEach((target, index) => reveal(target, index * REVEAL.elementStagger));
+            }
             if (!pending.size) stop();
         };
         const revealFocused = (event: FocusEvent) => {
-            try {
-                pending.forEach((target) => {
-                    if (event.target instanceof Node && (target.contains(event.target) || target.closest("a, button, summary")?.contains(event.target))) reveal(target, true);
-                });
-                if (!pending.size) stop();
-            } catch (error) {
-                fail(error);
+            const focused = event.target;
+            if (!(focused instanceof Node)) return;
+            const containsFocus = (target: HTMLElement) => target.contains(focused) || target.closest("a, button, summary")?.contains(focused);
+            // Keyboard users must not have to wait for their turn in the sequence.
+            for (const [wrap, elements] of pending) {
+                if (!elements.some(containsFocus)) continue;
+                elements.forEach(target => target.removeAttribute("data-reveal-pending"));
+                pending.delete(wrap);
             }
+            for (const [target, running] of animations) {
+                if (containsFocus(target)) running.forEach(animation => animation.finish());
+            }
+            if (!pending.size) stop();
         };
         try {
-            targets.forEach((target) => target.setAttribute("data-reveal-pending", ""));
+            for (const target of targets) {
+                if (target.tagName !== "IMG") target.setAttribute("data-reveal-pending", "");
+            }
             window.addEventListener("lavuon:reveal-done", sync);
-            window.addEventListener("lavuon:entry-ready", sync);
-            stop = observeScroll(sync, fail);
+            window.addEventListener("lavuon:entry-ready", onEntry);
+            takeEntry();
+            if (pending.size) stop = observeScroll(sync, fail);
             if (!pending.size) stop();
             scope.addEventListener("focusin", revealFocused);
         } catch (error) {

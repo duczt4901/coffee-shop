@@ -10,14 +10,11 @@
 .heroMedia {
     position: absolute;
     inset: 0;
+    inset-block-start: calc(-1 * var(--site-header-height));
     z-index: 0;
     overflow: clip;
     background: oklch(14.5% 0 0);
     pointer-events: none;
-}
-
-.extendedMedia {
-    inset-block-start: calc(-1 * var(--site-header-height));
 }
 
 .shadedMedia::after {

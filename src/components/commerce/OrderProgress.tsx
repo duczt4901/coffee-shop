@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { getSmoothScroll } from "@/lib/smooth-scroll";
 import { steps, type Step, type Timeline } from "@/lib/order-progress";
 import styles from "./Commerce.module.css";
 
@@ -30,10 +29,7 @@ export function OrderProgress({ timeline, sending = false, uncertain = false }: 
             const bottom = list.current?.getBoundingClientRect().bottom ?? 0;
             if (bottom <= innerHeight) return;
             const top = scrollY + bottom - innerHeight + 16;
-            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            const lenis = getSmoothScroll();
-            if (lenis) lenis.scrollTo(top, { immediate: reduced });
-            else window.scrollTo({ top, behavior: reduced ? "instant" : "smooth" });
+            window.scrollTo({ top, behavior: "instant" });
         });
         return () => { clearInterval(timer); cancelAnimationFrame(frame); };
     }, [sending]);

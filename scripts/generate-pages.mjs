@@ -41,6 +41,12 @@ export function configuredPageIds(env = process.env, baseUrl = env.WOOCOMMERCE_A
 
 function fieldValue(value, field, label) {
     if (value === undefined && field.allowMissing) value = field.default;
+    if (field.type === "number") {
+        if (field.allowMissing && (value === null || value === "")) return field.default;
+        const amount = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+        assert(Number.isSafeInteger(amount) && amount > 0, `Invalid amount ${label}`);
+        return amount;
+    }
     if (field.choices) {
         const choices = value ?? [];
         assert(Array.isArray(choices) && choices.every(choice => typeof choice === "string" && Object.hasOwn(field.choices, choice)), `Invalid selection ${label}`);

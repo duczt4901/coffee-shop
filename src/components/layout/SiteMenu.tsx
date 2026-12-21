@@ -2,7 +2,7 @@
 
 import type { CSSProperties, Ref } from "react";
 import Link from "next/link";
-import { PHONE_HREF, ZALO_PHONE, ZALO_URL } from "@/data/contact";
+import { ZALO_URL } from "@/data/contact";
 import { siteContent as content } from "@/data/page-content";
 import { openCartDrawer } from "@/components/commerce/cart-drawer";
 import styles from "./SiteMenu.module.css";
@@ -24,6 +24,7 @@ type SiteMenuProps = {
 };
 
 export function SiteMenu({ ref, enhanced, open, pathname, links, onClose }: SiteMenuProps) {
+    const showProducts = !links.some(({ href }) => href === "/san-pham/");
     return (
         <div ref={ref} id="site-navigation" className={styles.panel} data-enhanced={enhanced} aria-hidden={enhanced ? !open : undefined} role={enhanced && open ? "dialog" : undefined} aria-modal={enhanced && open ? true : undefined} aria-label={`${content.site_footer_navigation} ${content.site_name}`}>
             <button type="button" className={styles.backdrop} aria-label="Đóng menu" tabIndex={-1} onClick={onClose} />
@@ -53,10 +54,11 @@ export function SiteMenu({ ref, enhanced, open, pathname, links, onClose }: Site
                     </nav>
                 </div>
                 <div className={styles.menuSecondary}>
-                    <nav aria-label="Khám phá Là Vườn">
-                        <p className={styles.menuLabel}>{content.site_footer_explore}</p>
-                        {!links.some(({ href }) => href === "/san-pham/") &&
-                            <Link href="/san-pham/" onClick={onClose}>{content.site_drawer_products}</Link>}
+                    <nav aria-label={content.site_footer_explore}>
+                        {showProducts && <>
+                            <p className={styles.menuLabel}>{content.site_footer_explore}</p>
+                            <Link href="/san-pham/" onClick={onClose}>{content.site_drawer_products}</Link>
+                        </>}
                         <Link
                             href="/thanh-toan/"
                             data-transition-ignore
@@ -65,11 +67,10 @@ export function SiteMenu({ ref, enhanced, open, pathname, links, onClose }: Site
                             aria-haspopup="dialog"
                             aria-controls="cart-drawer"
                         >{content.site_drawer_cart}</Link>
+                        <Link href="/faq/" onClick={onClose} aria-current={pathname === "/faq/" ? "page" : undefined}>{content.site_nav_faq}</Link>
                     </nav>
                     <nav aria-label="Liên hệ Là Vườn">
-                        <p className={styles.menuLabel}>{content.site_nav_contact}</p>
-                        <a href={PHONE_HREF} onClick={onClose}>{ZALO_PHONE}</a>
-                        <Link href="/lien-he/" onClick={onClose}>{content.site_drawer_contact}</Link>
+                        <Link href="/lien-he/" onClick={onClose} aria-current={pathname === "/lien-he/" ? "page" : undefined}>{content.site_nav_contact}</Link>
                     </nav>
                 </div>
                 <div className={styles.menuContact}>

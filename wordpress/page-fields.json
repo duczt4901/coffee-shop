@@ -163,21 +163,29 @@
         "allowMissing": true,
         "type": "textarea"
       },
+      "home_free_shipping_threshold": {
+        "label": "Quyền lợi · Miễn phí giao hàng trên",
+        "type": "number",
+        "default": 500000,
+        "required": true,
+        "allowMissing": true,
+        "instructions": "Nhập số tiền bằng đồng, ví dụ 500000. Đơn có tiền hàng bằng hoặc cao hơn mức này được miễn phí giao hàng."
+      },
       "home_benefit_2_title": {
         "label": "Quyền lợi · Mục 2 · Tiêu đề",
-        "default": "Giao hàng tận nơi",
+        "default": "Miễn phí giao hàng từ {free_shipping}",
         "allowMissing": true,
         "required": true,
-        "instructions": "Dùng tiêu đề chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn.",
-        "legacyTokens": ["{free_shipping}", "500.000đ", "500.000 ₫"]
+        "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên.",
+        "legacyTokens": ["500.000đ", "500.000 ₫"]
       },
       "home_benefit_2_description": {
         "label": "Quyền lợi · Mục 2 · Nội dung",
-        "default": "Phí giao hàng và ưu đãi miễn phí được hiển thị khi đặt hàng. Nếu chưa xác định được phí, cửa hàng sẽ liên hệ trước khi gửi.",
+        "default": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
         "allowMissing": true,
         "type": "textarea",
-        "instructions": "Dùng nội dung chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn.",
-        "legacyTokens": ["{free_shipping}", "500.000đ", "500.000 ₫"]
+        "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên.",
+        "legacyTokens": ["500.000đ", "500.000 ₫"]
       },
       "home_benefit_3_title": {
         "label": "Quyền lợi · Mục 3 · Tiêu đề",
@@ -519,6 +527,30 @@
       "products_reveallink_1": {
         "label": "RevealLink: Chọn cà phê của bạn",
         "default": "Chọn cà phê của bạn"
+      },
+      "products_shipping_note": {
+        "label": "Chi tiết · Ghi chú giao hàng trên nút mua",
+        "instructions": "Dùng {free_shipping} để lấy ngưỡng miễn phí giao hàng dự kiến từ giỏ hàng. Để trống để ẩn dòng này.",
+        "default": "Dự kiến miễn phí giao hàng từ {free_shipping}.",
+        "allowMissing": true
+      },
+      "products_promotion_note": {
+        "label": "Chi tiết · Ưu đãi trên nút mua",
+        "instructions": "Chỉ nhập ưu đãi đang áp dụng. Để trống để ẩn dòng này.",
+        "default": "",
+        "allowMissing": true
+      },
+      "products_description_heading": {
+        "label": "Chi tiết · Mô tả",
+        "default": "Mô tả sản phẩm",
+        "allowMissing": true,
+        "required": true
+      },
+      "products_specs_heading": {
+        "label": "Chi tiết · Bảng thông số",
+        "default": "Thông tin hạt cà phê",
+        "allowMissing": true,
+        "required": true
       },
       "products_gallery_title": {
         "label": "Chi tiết · Tiêu đề bộ ảnh",
@@ -1005,6 +1037,90 @@
       "site_footer_cta_wholesale": {
         "label": "Ảnh dưới footer · Nút Hợp tác bán sỉ",
         "default": "Hợp tác bán sỉ",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_title": {
+        "label": "Khám phá · Tiêu đề",
+        "default": "Khám phá Là Vườn",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_description": {
+        "label": "Khám phá · Lời dẫn",
+        "default": "Tìm hiểu về Là Vườn, hành trình của hạt cà phê và cách chúng tôi đồng hành cùng các quán.",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_about_eyebrow": {
+        "label": "Về Là Vườn · Nhãn",
+        "default": "Thương hiệu",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_about_title": {
+        "label": "Về Là Vườn · Tiêu đề",
+        "default": "Về Là Vườn",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_about_description": {
+        "label": "Về Là Vườn · Mô tả",
+        "default": "Gặp những người chăm vườn, chọn hạt và rang cà phê tại Là Vườn.",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_about_cta": {
+        "label": "Về Là Vườn · Nút",
+        "default": "Tìm hiểu thêm",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_story_eyebrow": {
+        "label": "Câu chuyện của hạt cà phê · Nhãn",
+        "default": "Hành trình",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_story_title": {
+        "label": "Câu chuyện của hạt cà phê · Tiêu đề",
+        "default": "Câu chuyện của hạt cà phê",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_story_description": {
+        "label": "Câu chuyện của hạt cà phê · Mô tả",
+        "default": "Theo chân hạt cà phê từ khi còn trên cành đến lúc được pha thành tách.",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_story_cta": {
+        "label": "Câu chuyện của hạt cà phê · Nút",
+        "default": "Khám phá",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_wholesale_eyebrow": {
+        "label": "Hợp tác bán sỉ · Nhãn",
+        "default": "Đồng hành",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_wholesale_title": {
+        "label": "Hợp tác bán sỉ · Tiêu đề",
+        "default": "Hợp tác bán sỉ",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_wholesale_description": {
+        "label": "Hợp tác bán sỉ · Mô tả",
+        "default": "Cùng Là Vườn chọn dòng cà phê phù hợp với cách pha và thực đơn của quán.",
+        "allowMissing": true,
+        "required": true
+      },
+      "site_explore_wholesale_cta": {
+        "label": "Hợp tác bán sỉ · Nút",
+        "default": "Tìm hiểu thêm",
         "allowMissing": true,
         "required": true
       },

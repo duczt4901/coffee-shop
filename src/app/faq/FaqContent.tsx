@@ -2,7 +2,6 @@
 import { faqContent as content } from "@/data/page-content";
 import { faqImages, pageImageAlt } from "@/data/page-images";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
-import { getSmoothScroll } from "@/lib/smooth-scroll";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
@@ -60,13 +59,31 @@ const categories = [
     },
 ];
 
-export function FaqItem({ question, answer, id }: { question: string; answer: ReactNode; id: string }) {
+export function FaqItem({ question, answer, id, name }: { question: string; answer: ReactNode; id: string; name?: string }) {
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
     const expanded = !enhanced || open;
+    // Named details close their siblings immediately. Keep enhanced panels mounted
+    // outside that native visibility toggle so both grid transitions can finish.
+    const separatePanel = enhanced && Boolean(name);
+    const panel = (
+        <div
+            ref={panelRef}
+            id={`${id}-answer`}
+            role="region"
+            aria-labelledby={`${id}-question`}
+            aria-hidden={enhanced ? !open : undefined}
+            inert={!expanded}
+            className={`${styles.answer} ${expanded ? "" : styles.collapsed}`}
+        >
+            <div>
+                {typeof answer === "string" ? <p>{answer}</p> : answer}
+            </div>
+        </div>
+    );
 
     return (
-        <EditorialReveal>
-            <details ref={detailsRef} className={`${styles.item} ${enhanced ? styles.enhanced : ""}`} open={nativeOpen || undefined}>
+        <EditorialReveal inline={Boolean(name)}>
+            <details ref={detailsRef} name={name} className={`${styles.item} ${enhanced ? styles.enhanced : ""}`} open={nativeOpen || undefined}>
                 <summary
                     id={`${id}-question`}
                     className={styles.question}
@@ -86,20 +103,9 @@ export function FaqItem({ question, answer, id }: { question: string; answer: Re
                         <span aria-hidden="true" className={`${styles.plus} ${open ? styles.open : ""}`} />
                     </span>
                 </summary>
-                <div
-                    ref={panelRef}
-                    id={`${id}-answer`}
-                    role="region"
-                    aria-labelledby={`${id}-question`}
-                    aria-hidden={enhanced ? !open : undefined}
-                    inert={!expanded}
-                    className={`${styles.answer} ${expanded ? "" : styles.collapsed}`}
-                >
-                    <div>
-                        {typeof answer === "string" ? <p>{answer}</p> : answer}
-                    </div>
-                </div>
+                {!separatePanel && panel}
             </details>
+            {separatePanel && panel}
         </EditorialReveal>
     );
 }
@@ -138,31 +144,23 @@ export function FaqContent() {
         if (!target || !heading) return;
         const hash = `#${id}`;
         if (window.location.hash !== hash) window.history.pushState(null, "", hash);
-        const lenis = getSmoothScroll();
-        if (lenis?.isScrolling === "smooth") {
-            // Cancel the wheel animation before handing the viewport to the browser.
-            lenis.stop();
-            lenis.start();
-        }
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         heading.focus({ preventScroll: true });
-        target.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
+        target.scrollIntoView({ behavior: "instant", block: "start" });
     };
 
     return (
         <article ref={rootRef} className={styles.page}>
-            <div className={styles.mobileNav}>
-                <label htmlFor="faq-category">{content.faq_label_1}</label>
-                <Dropdown id="faq-category" label="Chủ đề câu hỏi" value={active} onChange={goTo} options={categories.map(({ id, title }) => ({ value: id, label: title, href: `#${id}` }))} />
-            </div>
             <div className={styles.container}>
                 <EditorialReveal>
                     <header className={styles.hero}>
-                        <p data-reveal="lines">{content.faq_p_1}</p>
                         <h1 data-reveal="words">{content.faq_h1_1}</h1>
                         {faqImages.faq_image_intro && <SkeletonImage src={faqImages.faq_image_intro} alt={pageImageAlt[faqImages.faq_image_intro] ?? ""} width={1600} height={900} sizes="(min-width: 1000px) 50vw, 100vw" className="my-8 aspect-video w-full object-cover" />}
                     </header>
                 </EditorialReveal>
+                <div className={styles.mobileNav}>
+                    <label htmlFor="faq-category">{content.faq_label_1}</label>
+                    <Dropdown id="faq-category" label="Chủ đề câu hỏi" value={active} onChange={goTo} options={categories.map(({ id, title }) => ({ value: id, label: title, href: `#${id}` }))} />
+                </div>
                 <div className={styles.layout}>
                     <nav aria-label="Chủ đề câu hỏi" className={styles.categoryNav}>
                         {categories.map(({ id, title }) => (

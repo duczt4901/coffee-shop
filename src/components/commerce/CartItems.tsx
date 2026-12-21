@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
 import { cartItemKey, formatPrice } from "@/lib/commerce";
 import { Quantity } from "./Quantity";
 import { useCart } from "./useCart";
@@ -18,6 +19,12 @@ export function CartItems({ disabled = false, excluded, onSelect }: {
     const root = useRef<HTMLDivElement>(null);
     const focusAfterRemove = useRef<string | null>(null);
     const [status, setStatus] = useState("");
+    const notify = useToast();
+    const announce = (message: string) => {
+        // The modal cart owns its live region while the page is inert.
+        if (root.current?.closest("dialog")) setStatus(message);
+        else notify({ tone: "success", message });
+    };
     useLayoutEffect(() => {
         const slug = focusAfterRemove.current;
         if (slug === null) return;
@@ -39,7 +46,7 @@ export function CartItems({ disabled = false, excluded, onSelect }: {
                         const { product, variationId, quantity, lineTotal } = line;
                         const key = cartItemKey(line);
                         const itemName = variationId === undefined ? product.name : `${product.name} · ${product.sizeLabel}`;
-                        return <li key={key} data-cart-item={key} className={styles.item}>
+                        return <li key={key} data-cart-item={key} data-reveal-wrap className={styles.item}>
                             {onSelect && (
                                 <label className={styles.itemSelection}>
                                     <input
@@ -57,17 +64,17 @@ export function CartItems({ disabled = false, excluded, onSelect }: {
                             <div>
                                 <Link href={`/san-pham/${product.slug}/`} className={styles.itemTitle}>{product.name}</Link>
                                 <p className={styles.muted}>{product.sizeLabel} · {formatPrice(product.priceVnd)} / gói</p>
-                                <fieldset disabled={disabled} className={styles.itemActions}>
+                                <fieldset data-reveal-wrap disabled={disabled} className={styles.itemActions}>
                                     <legend className="sr-only">Điều chỉnh {itemName}</legend>
                                     <Quantity label={`Số lượng ${itemName}`} value={quantity} onChange={next => {
                                         cart.update(product.slug, next, variationId);
-                                        setStatus(`${itemName}: ${next} gói.`);
+                                        if (next !== quantity) announce(`${itemName} · ${next} gói`);
                                     }} />
                                     <button type="button" className={styles.remove} aria-label={`Xóa ${itemName}`} onClick={() => {
                                         const next = cart.lines[index + 1] ?? cart.lines[index - 1];
                                         focusAfterRemove.current = next ? cartItemKey(next) : "";
                                         cart.remove(product.slug, variationId);
-                                        setStatus(`Đã xóa ${itemName} khỏi giỏ.`);
+                                        announce(`Đã xóa ${itemName} khỏi giỏ.`);
                                     }}>Xóa</button>
                                 </fieldset>
                             </div>

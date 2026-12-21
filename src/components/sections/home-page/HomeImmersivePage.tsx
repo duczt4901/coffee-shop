@@ -65,7 +65,6 @@ export function HomeImmersivePage({ heroContent, heroLabelledBy, children }: {
     return (
         <ImmersivePage
             pageName="home"
-            extendBackdrop
             heroLabelledBy={heroLabelledBy}
             backdrop={
                 <div className={styles.media}>

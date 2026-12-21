@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { EditorialReveal, RevealLine } from "@/components/ui/EditorialReveal";
+import { wholesaleHref } from "@/lib/wholesale";
 import { products } from "@/data/products";
+import { getProductOptions } from "@/lib/commerce";
 import { wholesaleContent as content } from "@/data/page-content";
 import styles from "./page.module.css";
 
@@ -98,28 +100,32 @@ export function WholesaleCatalogue() {
                     >
                         {!tabbed && <h3 className={styles.groupName}>{label}</h3>}
                         {/* Remount the reveal scope when the panel changes visibility. */}
-                        <EditorialReveal key={tabbed && active !== id ? "hidden" : "visible"}>
-                            <ul role="list" className={styles.catalogueList}>
-                                {entries.map((product, index) => (
-                                    <li key={product.slug} className={styles.catalogueRow} data-reveal-step={index}>
-                                        <RevealLine className={styles.rule} />
-                                        <div className={styles.rowContent} data-reveal="block">
-                                            <h3 className={styles.productName}>
-                                                <Link href={`/san-pham/${product.slug}/`}>{product.name} {product.sizeLabel}</Link>
-                                            </h3>
-                                            <div className={styles.productInfo}>
-                                                <p>{product.origin} · {product.process}</p>
-                                                <p>{product.roast}. {product.tagline}</p>
-                                            </div>
-                                            <div className={styles.quote}>
-                                                <p>{content.wholesale_catalogue_quote}</p>
-                                                <Link href={`/lien-he/?hat=${id}#footer-consultation-title`}>{content.wholesale_contact_cta}</Link>
-                                            </div>
+                        <EditorialReveal root as="ul" role="list" className={styles.catalogueList} key={tabbed && active !== id ? "hidden" : "visible"}>
+                            {entries.map((product, index) => (
+                                <li key={product.slug} className={styles.catalogueRow} data-reveal-wrap>
+                                    <RevealLine className={styles.rule} />
+                                    <div className={styles.rowContent} data-reveal="block">
+                                        <h3 className={styles.productName}>
+                                            <Link href={`/san-pham/${product.slug}/`}>{product.name}</Link>
+                                            <span className={styles.packSizes}>
+                                                {getProductOptions(product)
+                                                    .filter(option => option.available)
+                                                    .map(option => option.sizeLabel.replaceAll(" ", "\u00a0"))
+                                                    .join(" · ")}
+                                            </span>
+                                        </h3>
+                                        <div className={styles.productInfo}>
+                                            <p>{product.origin} · {product.process}</p>
+                                            <p>{product.roast}. {product.tagline}</p>
                                         </div>
-                                        {index === entries.length - 1 && <RevealLine side="bottom" className={styles.rule} />}
-                                    </li>
-                                ))}
-                            </ul>
+                                        <div className={styles.quote}>
+                                            <p>{content.wholesale_catalogue_quote}</p>
+                                            <Link href={wholesaleHref(product)}>{content.wholesale_contact_cta}</Link>
+                                        </div>
+                                    </div>
+                                    {index === entries.length - 1 && <RevealLine side="bottom" className={styles.rule} />}
+                                </li>
+                            ))}
                         </EditorialReveal>
                     </div>
                 ))}

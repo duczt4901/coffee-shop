@@ -67,7 +67,7 @@ export function ShippingAddressSelect({ id, name, label, placeholder, options, v
     };
 
     return (
-        <div ref={root} className={`${styles.field} ${styles.addressField}`} onBlur={event => {
+        <div ref={root} data-reveal="block" className={`${styles.field} ${styles.addressField}`} onBlur={event => {
             if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
         }}>
             <label id={`${id}-label`} htmlFor={id}>

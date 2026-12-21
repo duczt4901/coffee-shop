@@ -48,14 +48,13 @@ Mở [layout.tsx](../src/app/layout.tsx) và tìm `{children}`. Đây là chỗ 
 
 ```text
 ToastProvider
-└─ SmoothScroll
-   └─ TransitionProvider
-      ├─ div[data-site-content]
-      │  ├─ SiteHeader
-      │  ├─ main → EditorialReveal → children
-      │  ├─ SiteFooter
-      │  └─ PageScrollbar
-      └─ CartDrawer
+└─ TransitionProvider
+   ├─ div[data-site-content]
+   │  ├─ SiteHeader
+   │  ├─ main → EditorialReveal → children
+   │  ├─ SiteFooter
+   │  └─ PageScrollbar
+   └─ CartDrawer
 ```
 
 Vào [page.tsx](../src/app/page.tsx). Đọc phần `return` từ trên xuống để biết thứ tự các khối. Nhìn hai dòng đặt cạnh nhau trong `heroContent`:
@@ -118,7 +117,7 @@ Trong [products.ts](../src/data/products.ts), tìm `"id": 425`. Với dữ liệ
 
 **Đọc trước khi chạy** — mở [commerce.ts](../src/lib/commerce.ts) cạnh [useCart.ts](../src/components/commerce/useCart.ts). File đầu có các hàm xử lý dữ liệu độc lập với React. File sau kết nối chúng với trình duyệt.
 
-1. [ProductPurchase](../src/components/commerce/ProductPurchase.tsx) truyền lựa chọn sang [PurchaseDialog](../src/components/commerce/PurchaseDialog.tsx). Đặt breakpoint ở `cart.add` trong `submit`. Cả “Thêm vào giỏ hàng” và “Mua ngay” đều đi qua đây. `exact: true` yêu cầu thêm đủ số lượng.
+1. [ProductPurchase](../src/components/commerce/ProductPurchase.tsx) xử lý khối lượng và số gói ngay trên trang. Đặt breakpoint ở `cart.add` trong `purchase`. Cả “Thêm vào giỏ hàng” và “Mua ngay” đều đi qua đây. `exact: true` yêu cầu thêm đủ số lượng.
 2. Trong `useCart.add`, theo `readCart` → `cartItemKey` → `write`. Giỏ lưu `slug`, `variationId` nếu có và `quantity`. `readCart` loại dòng không mua được, gộp các dòng cùng khóa, giới hạn 99 gói mỗi khóa. `getCartLines` ghép giá từ catalog.
 3. `useSyncExternalStore` giúp nhiều component cùng nhận thay đổi. `write` thông báo cho tab hiện tại, sự kiện `storage` đồng bộ giữa các tab. Nếu localStorage lỗi, hook còn bản trong bộ nhớ. `ready` phân biệt lúc chưa đọc giỏ với giỏ thực sự rỗng.
 4. [CartDrawer](../src/components/commerce/CartDrawer.tsx) giữ các khóa bị bỏ chọn trong `excluded`. “Mua ngay” đi thẳng tới checkout với số lượng vừa thêm. Cả hai dùng `getCheckoutHref` để tạo URL.
@@ -177,7 +176,7 @@ Từ `/cung-cap/`, [WholesaleCatalogue](../src/app/cung-cap/WholesaleCatalogue.t
 ### Chuyển trang, video và chuyển động khi cuộn
 
 - **Trang vừa mở** — [layout](../src/app/layout.tsx) nạp `/scripts/page-reveal.js` do [generate-page-reveal](../scripts/generate-page-reveal.mjs) tạo. Đọc [page-reveal-runtime](../src/lib/page-reveal-runtime.ts) và [TransitionProvider](../src/providers/TransitionProvider.tsx) khi gặp lớp phủ chuyển trang.
-- **Cuộn trang** — [SmoothScroll](../src/providers/SmoothScroll.tsx) kiểm tra trạng thái reveal, khóa cuộn và tùy chọn giảm chuyển động trước khi tải Lenis. Hiệu ứng chữ nằm ở [EditorialReveal](../src/components/ui/EditorialReveal.tsx) và [runtime](../src/components/ui/editorial-reveal-runtime.ts).
+- **Cuộn trang** — Layout dùng cơ chế cuộn mặc định của trình duyệt. [EditorialReveal](../src/components/ui/EditorialReveal.tsx) đánh dấu từng nhóm bằng `data-reveal-wrap`. Khi nhóm vào màn hình, [runtime](../src/components/ui/editorial-reveal-runtime.ts) cho các phần tử bắt đầu cách nhau 150 ms theo thứ tự DOM. Số từ trong tiêu đề không làm chậm phần tử kế tiếp. `RevealLine` và `RevealLink` trong nhóm dùng chung lượt với các phần tử khác. Nhóm riêng có mốc bắt đầu riêng. Lớp `root` trong layout chỉ tìm nội dung có sẵn, chia theo phần tử cha để tránh kích hoạt toàn trang. Giữ `data-reveal-skip` và `data-image-reveal-skip` cho các khối đã tắt hiệu ứng.
 - **Video trang chủ** — tìm `updatePlayback` trong [HomeImmersivePage](../src/components/sections/home-page/HomeImmersivePage.tsx). Đối chiếu yêu cầu phát của người xem, vị trí video, trạng thái tab và tùy chọn giảm chuyển động.
 - **Túi cà phê** — [CoffeeBagExperience](../src/components/experience/CoffeeBagExperience.tsx) dựng [CoffeeParallaxScene](../src/components/experience/CoffeeParallaxScene.tsx) bằng ảnh nhiều lớp. [Runtime](../src/components/experience/coffee-experience-runtime.ts) đo vị trí cuộn rồi gọi `setProgress`. Khi sửa cảnh đang thấy, đọc [tọa độ lớp ảnh](../src/data/coffee-parallax.json) trước. Repo còn có mã Three.js trong `coffee-bag/`, nhưng trang chủ hiện đi theo nhánh ảnh 2D.
 

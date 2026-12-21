@@ -354,13 +354,25 @@
         "new_lines": ""
       },
       {
+        "key": "field_coffee_home_free_shipping_threshold",
+        "label": "Quyền lợi · Miễn phí giao hàng trên",
+        "name": "home_free_shipping_threshold",
+        "type": "number",
+        "instructions": "Nhập số tiền bằng đồng, ví dụ 500000. Đơn có tiền hàng bằng hoặc cao hơn mức này được miễn phí giao hàng. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": 500000,
+        "min": 1,
+        "step": 1,
+        "append": "₫"
+      },
+      {
         "key": "field_coffee_home_benefit_2_title",
         "label": "Quyền lợi · Mục 2 · Tiêu đề",
         "name": "home_benefit_2_title",
         "type": "text",
-        "instructions": "Dùng tiêu đề chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 1,
-        "default_value": "Giao hàng tận nơi",
+        "default_value": "Miễn phí giao hàng từ {free_shipping}",
         "maxlength": 10000
       },
       {
@@ -368,9 +380,9 @@
         "label": "Quyền lợi · Mục 2 · Nội dung",
         "name": "home_benefit_2_description",
         "type": "textarea",
-        "instructions": "Dùng nội dung chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên. Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "Phí giao hàng và ưu đãi miễn phí được hiển thị khi đặt hàng. Nếu chưa xác định được phí, cửa hàng sẽ liên hệ trước khi gửi.",
+        "default_value": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
         "maxlength": 10000,
         "rows": 3,
         "new_lines": ""
@@ -1209,6 +1221,46 @@
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
         "default_value": "Chọn cà phê của bạn",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_shipping_note",
+        "label": "Chi tiết · Ghi chú giao hàng trên nút mua",
+        "name": "products_shipping_note",
+        "type": "text",
+        "instructions": "Dùng {free_shipping} để lấy ngưỡng miễn phí giao hàng dự kiến từ giỏ hàng. Để trống để ẩn dòng này. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": "Dự kiến miễn phí giao hàng từ {free_shipping}.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_promotion_note",
+        "label": "Chi tiết · Ưu đãi trên nút mua",
+        "name": "products_promotion_note",
+        "type": "text",
+        "instructions": "Chỉ nhập ưu đãi đang áp dụng. Để trống để ẩn dòng này. Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": "",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_description_heading",
+        "label": "Chi tiết · Mô tả",
+        "name": "products_description_heading",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Mô tả sản phẩm",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_products_specs_heading",
+        "label": "Chi tiết · Bảng thông số",
+        "name": "products_specs_heading",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Thông tin hạt cà phê",
         "maxlength": 10000
       },
       {

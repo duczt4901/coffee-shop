@@ -119,8 +119,6 @@ const capture = async (page, name) => {
     return data;
 };
 const mainProduct = '/san-pham/trung-toan-coffee-robusta/';
-const purchaseDialog = page => page.locator('#purchase-dialog');
-const confirmAdd = page => purchaseDialog(page).getByRole('button', { name: 'Thêm vào giỏ hàng', exact: true }).click();
 
 try {
     if (phase.startsWith('typography-')) {
@@ -140,9 +138,10 @@ try {
                             const cormorant = element => /cormorant/i.test(getComputedStyle(element).fontFamily);
                             const homeCopy = '[data-section="coffee-processing"] :is([class*="sectionKicker"], [class*="storyKicker"], [class*="storyTitle"]), [data-coffee-experience] [data-display-copy]';
                             const footerLabels = '#footer-explore-title, #footer-menu-title, #footer-contact-title';
-                            const heading = `h1, h2:not(${footerLabels})`;
+                            const heading = `h1, h2:not(${footerLabels}, #product-information-title, #product-specs-title)`;
+                            const productCopy = '[data-section="explore"] h3';
                             const footerLinks = 'nav[aria-labelledby="footer-explore-title"] a';
-                            const display = `${heading}, ${footerLinks}, ${menuLinks}, [data-product-details] h3${isHome ? `, ${homeCopy}` : ''}`;
+                            const display = `${heading}, ${productCopy}, ${footerLinks}, ${menuLinks}, [data-product-details] h3${isHome ? `, ${homeCopy}` : ''}`;
                             const extra = [...document.body.querySelectorAll('*')].filter(element => !element.closest(display) && cormorant(element));
                             const displayElements = [...document.querySelectorAll(display)];
                             const footer = document.querySelector('[data-site-footer]');
@@ -176,19 +175,54 @@ try {
                         }
                         assert(result.overflow <= 1, `${result.overflow}px horizontal overflow`);
                         if (route.startsWith('/san-pham/') && route !== '/san-pham/') {
-                            assert.equal(await page.locator('#product-information-title').textContent(), 'Thông tin');
+                            assert.ok((await page.locator('#product-information-title').textContent()).trim());
+                            assert.match(await page.locator('#product-information-title').evaluate(e => getComputedStyle(e).fontFamily), /lexend/i);
                             assert.equal(await page.getByText('Thông số sản phẩm', { exact: true }).count(), 0);
-                            assert.equal(await page.locator('dl[data-product-specs] > div').count(), 6);
-                            const summaries = page.locator('[data-product-accordion] summary');
+                            const specRows = page.locator('dl[data-product-specs] > div');
+                            assert.equal(await specRows.count(), 6);
+                            assert.ok(await specRows.evaluateAll(rows => rows.every(row => getComputedStyle(row).borderTopWidth === '1px')), 'Keep the separators between coffee specifications');
+                            const purchaseControls = page.locator('[name="product-weight"] + span, [data-product-wholesale] a, [data-product-purchase-bar] button');
+                            assert.ok(await purchaseControls.evaluateAll(controls => controls.every(control => {
+                                const style = getComputedStyle(control);
+                                return style.borderWidth === '0px' && style.borderRadius === '0px' && !style.boxShadow.includes('inset');
+                            })), 'Purchase controls are square and borderless');
+                            assert.equal(await page.locator('[data-product-purchase-hero] details').count(), 0);
+                            const offers = page.locator('[data-product-wholesale] a');
+                            assert.equal(await offers.count(), 2);
+                            assert.match(await offers.first().getAttribute('href'), /\?hat=.+#footer-consultation-title$/);
+                            assert.match(await offers.last().getAttribute('href'), /&mau-thu=1#footer-consultation-title$/);
+                            const explore = page.locator('[data-section="explore"]');
+                            assert.equal(await explore.locator('a').count(), 3);
+                            assert.equal(await explore.locator('[data-reveal], [data-reveal-pending], [data-image-reveal-pending]').count(), 0);
+                            assert.equal(await explore.locator('header [data-brand-mark]').count(), 1);
+                            assert.equal(await explore.locator('a [data-brand-mark]').count(), 6);
+                            assert.equal(await page.locator('[data-product-purchase-bar] svg, #purchase-dialog').count(), 0);
+                            const frame = await page.evaluate(() => {
+                                const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+                                const header = bounds('[data-site-header]');
+                                const product = bounds('[data-page="product"]');
+                                const media = bounds('[data-product-media]');
+                                const related = bounds('[data-section="related-products"] ul');
+                                const cards = bounds('[data-section="explore"] ul');
+                                const wholesale = bounds('[data-product-wholesale]');
+                                return {
+                                    insets: [media.left, cards.left, related.left, innerWidth - wholesale.right, innerWidth - related.right],
+                                    gutter: product.left, gap: media.top - header.bottom,
+                                    controls: getComputedStyle(document.querySelector('[data-product-wholesale] a')).fontFamily,
+                                };
+                            });
+                            assert(frame.gap >= 0 && frame.insets.every(value => Math.abs(value - frame.gutter) < 1), 'Product sections align below the site header and share the global gutter');
+                            assert.match(frame.controls, /lexend/i);
+                            const summaries = page.locator('[data-section="faq"] summary');
                             assert.equal(await summaries.count(), 3);
                             const rows = await summaries.evaluateAll(elements => elements.map(summary => {
                                 const row = summary.firstElementChild;
                                 const label = row.querySelector('[data-reveal="block"]').getBoundingClientRect();
                                 const marker = row.lastElementChild.getBoundingClientRect();
-                                return { inset: marker.left - row.getBoundingClientRect().left, gap: label.left - marker.right, height: row.offsetHeight };
+                                return { gap: marker.left - label.right, height: row.offsetHeight };
                             }));
                             for (const row of rows) {
-                                assert(row.inset >= 15 && row.gap > 0 && row.gap <= 16 && row.height >= 58, 'Accordion marker and label must sit together within a padded row');
+                                assert(row.gap > 0 && row.height >= 58, 'Accordion marker sits after the label within a padded row');
                             }
                             const first = summaries.first();
                             const snapshot = () => first.evaluate(summary => ({
@@ -416,28 +450,49 @@ try {
                 assert(await drawer.evaluate(() => document.activeElement?.textContent.includes('Xem sản phẩm')));
                 await drawer.getByRole('button', { name: 'Đóng giỏ hàng' }).click(); await closed();
                 const add = page.locator('[data-product-purchase-hero] [data-product-add]');
-                await add.click();
-                const purchase = purchaseDialog(page);
-                await purchase.getByRole('heading', { name: 'Thêm vào giỏ hàng' }).waitFor();
-                await purchase.getByRole('button', { name: 'Tăng số lượng' }).click();
-                await purchase.getByRole('button', { name: 'Đóng hộp thoại mua hàng' }).click();
-                await purchase.waitFor({ state: 'hidden' });
-                assert(await add.evaluate(el => document.activeElement === el));
-                assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('coffee-shop-cart-v1'))), []);
-                await add.click();
+                const purchase = page.locator('[data-product-purchase-bar]');
                 const quantity = purchase.getByRole('spinbutton', { name: 'Số lượng' });
                 assert.equal(await quantity.inputValue(), '1');
+                const price = page.locator('[data-product-price]');
+                const weights = page.locator('[data-product-purchase-hero] fieldset');
+                assert(await price.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 24));
+                const priceBox = await price.boundingBox();
+                assert(priceBox.y + priceBox.height <= (await weights.boundingBox()).y);
+                assert.equal(await purchase.locator('[data-product-price]').count(), 0);
+                if (label === 'desktop') {
+                    const option = weights.locator('input:enabled:not(:checked) + span').first();
+                    const style = () => option.evaluate(el => {
+                        const { backgroundColor, color, boxShadow } = getComputedStyle(el);
+                        return { backgroundColor, color, boxShadow };
+                    });
+                    const before = await style();
+                    await option.hover();
+                    await page.waitForTimeout(200);
+                    const after = await style();
+                    assert.equal(after.color, before.color);
+                    assert.equal(after.backgroundColor, before.backgroundColor);
+                    assert.match(after.boxShadow, /inset/);
+                    const buy = purchase.locator('[data-product-buy]');
+                    const colors = button => button.evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
+                    await page.mouse.move(0, 0);
+                    await page.waitForTimeout(350);
+                    const normal = await Promise.all([colors(add), colors(buy)]);
+                    assert.deepEqual(normal[0], [...normal[1]].reverse());
+                    for (const [button, expected] of [[add, normal[1]], [buy, normal[0]]]) {
+                        await button.hover();
+                        await page.waitForTimeout(350);
+                        assert.deepEqual(await colors(button), expected);
+                    }
+                }
                 await quantity.fill('2');
-                assert.match(await purchase.innerText(), /238\.000 ₫/);
-                await capture(page, `${label}-purchase-dialog`);
-                await confirmAdd(page);
-                const notice = page.getByRole('region', { name: 'Thông báo' });
-                await notice.getByRole('status').filter({ hasText: 'Đã thêm 2 gói vào giỏ.' }).waitFor();
-                const toastBounds = await notice.locator('[data-tone="success"]').boundingBox();
-                assert(toastBounds && toastBounds.x >= 0 && toastBounds.x + toastBounds.width <= viewport.width);
-                if (label !== 'desktop') assert(toastBounds.y + toastBounds.height < (await add.boundingBox()).y);
-                assert.doesNotMatch(await page.locator('[data-product-purchase-hero]').innerText(), /Đã thêm/);
-                await capture(page, `${label}-purchase-toast`);
+                assert.match(await price.innerText(), /238\.000 ₫/);
+                assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('coffee-shop-cart-v1'))), []);
+                await add.click();
+                assert.equal(await page.locator('dialog[open]').count(), 0);
+                const notice = purchase.getByRole('status').filter({ hasText: 'Đã thêm 2 gói vào giỏ.' });
+                await notice.waitFor();
+                assert.equal(await quantity.inputValue(), '1');
+                await capture(page, `${label}-purchase-confirmation`);
                 await notice.getByRole('button', { name: 'Xem giỏ hàng' }).click();
                 await drawer.getByRole('link', { name: 'Tiến hành thanh toán' }).click();
                 await page.waitForURL(url => url.pathname === '/thanh-toan/'); await ready(page); await closed();
@@ -469,16 +524,10 @@ try {
                 const page = await context.newPage();
                 await page.goto(base + mainProduct); await ready(page);
                 const buy = page.locator('[data-product-purchase-hero]').getByRole('button', { name: /Mua ngay/ });
+                const purchase = page.locator('[data-product-purchase-bar]');
+                await purchase.getByRole('button', { name: 'Tăng số lượng' }).click();
+                assert.equal(await buy.locator('[data-label]').evaluate(element => getComputedStyle(element).transitionDuration), '0s');
                 await buy.click();
-                const dialog = purchaseDialog(page);
-                await dialog.getByRole('heading', { name: 'Mua ngay' }).waitFor();
-                assert.equal(await dialog.evaluate(element => getComputedStyle(element).animationName), 'none');
-                await page.keyboard.press('Escape');
-                await dialog.waitFor({ state: 'hidden' });
-                assert(await buy.evaluate(element => document.activeElement === element));
-                await buy.click();
-                await dialog.getByRole('button', { name: 'Tăng số lượng' }).click();
-                await dialog.getByRole('button', { name: 'Tiến hành thanh toán' }).click();
                 await page.waitForURL(url => url.pathname === '/thanh-toan/' && url.searchParams.get('item') === 'trung-toan-coffee-robusta~424:2');
                 assert.equal(await page.getByRole('region', { name: 'Thông báo' }).getByRole('status').textContent(), '');
                 return { quantity: 2 };
@@ -721,14 +770,14 @@ try {
             const feedbackGeometry = () => page.evaluate(() => ({ sectionHeight: document.querySelector('[data-header-hero]').getBoundingClientRect().height, statusHeight: document.querySelector('[data-product-purchase-bar] [role=status], [data-header-hero] [role=status]')?.getBoundingClientRect().height, documentHeight: document.documentElement.scrollHeight }));
             const beforeFeedback = await feedbackGeometry();
             await add.click();
-            await confirmAdd(page);
+
             await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 1 sản phẩm');
             const first = await page.getByRole('status').allTextContents();
             const afterFeedback = await feedbackGeometry();
             if (phase !== 'baseline') assert(first.some(text => /Đã thêm 1\b/.test(text)), 'Status must confirm actual added quantity');
             if (phase !== 'baseline') assert.equal(afterFeedback.sectionHeight, beforeFeedback.sectionHeight, 'Add feedback must not resize product hero');
             await add.click();
-            await confirmAdd(page);
+
             await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 2 sản phẩm');
             const cart = await page.evaluate(() => JSON.parse(localStorage.getItem('coffee-shop-cart-v1')));
             assert.equal(cart[0].quantity, 2);
@@ -805,9 +854,9 @@ try {
         const context = await makeContext({ viewport: { width: 390, height: 844 } });
         await context.addInitScript(() => localStorage.setItem('coffee-shop-cart-v1', JSON.stringify([{ slug: 'trung-toan-coffee-robusta', variationId: 424, quantity: 99 }])));
         const page = await context.newPage(); await page.goto(base + mainProduct); await ready(page);
-        await page.getByRole('button', { name: /Thêm vào giỏ hàng/ }).first().click();
-        await purchaseDialog(page).getByRole('alert').filter({ hasText: 'đã có 99 gói' }).waitFor();
-        assert(await purchaseDialog(page).getByRole('button', { name: 'Thêm vào giỏ hàng' }).isDisabled());
+        const purchase = page.locator('[data-product-purchase-bar]');
+        await purchase.getByRole('alert').filter({ hasText: 'đã có 99 gói' }).waitFor();
+        assert(await purchase.getByRole('button', { name: 'Thêm vào giỏ hàng' }).isDisabled());
         const state = await page.evaluate(() => ({ cart: JSON.parse(localStorage.getItem('coffee-shop-cart-v1')), statuses: [...document.querySelectorAll('[role=status]')].map(e => e.textContent) }));
         assert.equal(state.cart[0].quantity, 99);
         if (phase !== 'baseline') assert(!state.statuses.some(text => text?.includes('Đã thêm')), 'Unchanged MAX cart must not announce add success');
@@ -818,7 +867,7 @@ try {
         await context.addInitScript(() => { Storage.prototype.getItem = () => { throw new DOMException('QA blocked', 'SecurityError'); }; Storage.prototype.setItem = () => { throw new DOMException('QA blocked', 'SecurityError'); }; });
         const page = await context.newPage(); await page.goto(base + mainProduct); await ready(page);
         await page.getByRole('button', { name: /Thêm vào giỏ hàng/ }).first().click();
-        await confirmAdd(page);
+
         await page.waitForFunction(() => document.querySelector('[data-site-header] a[aria-controls="cart-drawer"][aria-label]')?.getAttribute('aria-label') === 'Giỏ hàng, 1 sản phẩm');
         const status = await page.getByRole('status').allTextContents();
         await context.close(); return { status, sessionMemoryCart: true };

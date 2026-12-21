@@ -43,9 +43,8 @@ const focus = (page) => page.evaluate(() => ({ active: document.activeElement?.i
 try {
     const checkout = (width) => scenario('checkout', width, async (page, go, shot) => {
         await go('/san-pham/trung-toan-coffee-robusta/');
-        await page.getByRole('button', { name: 'Thêm vào giỏ hàng', exact: true }).click();
-        await page.locator('#purchase-dialog').getByRole('button', { name: 'Thêm vào giỏ hàng', exact: true }).click();
-        await page.getByRole('button', { name: 'Đóng thông báo' }).click();
+        await page.locator('[data-product-add]').click();
+        await page.locator('[data-product-purchase-bar] [role="status"]').filter({ hasText: 'Đã thêm' }).waitFor();
         await page.locator('header').getByRole('link', { name: /Giỏ hàng/ }).click();
         await shot('cart');
         await page.getByRole('link', { name: 'Tiến hành thanh toán' }).click();

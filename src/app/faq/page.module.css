@@ -13,11 +13,6 @@
 .hero {
     padding-block: var(--section-space) var(--layout-gap);
 }
-.hero p {
-    margin-block-end: var(--heading-gap);
-    color: var(--muted-foreground);
-    font-size: var(--label-size);
-}
 .hero h1 {
     max-width: 60rem;
     font-size: var(--page-heading-size);
@@ -87,8 +82,7 @@
     position: absolute;
     inset: 0 0 auto;
     height: 1px;
-    background: currentColor;
-    opacity: 0.4;
+    background: var(--faq-separator, color-mix(in srgb, currentColor 40%, transparent));
 }
 .question {
     display: block;
@@ -215,27 +209,19 @@
         align-items: center;
         gap: 0.5rem;
         min-height: 3.5rem;
-        padding: 0.75rem var(--page-gutter);
-        background: #ede8dd;
-        font-size: 0.8rem;
+        margin-bottom: 1.5rem;
+        padding-block: 0.75rem;
+        background: var(--background);
+        font-size: var(--label-size);
     }
     .mobileNav label {
         flex: 0 0 auto;
     }
     .group {
-        scroll-margin-block-start: 4.25rem;
-    }
-    .mobileNav select {
-        flex: 1;
-        min-width: 0;
-        padding-right: 0.5rem;
-        background: transparent;
+        scroll-margin-block-start: 6rem;
     }
     .hero {
-        padding-block: 2.75rem 3rem;
-    }
-    .hero p {
-        margin-bottom: 1.25rem;
+        padding-block: 2.75rem 1rem;
     }
     .hero h1 { text-wrap: balance; }
     .layout {
