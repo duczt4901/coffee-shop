@@ -9,7 +9,7 @@ export const products: Product[] = [
         "slug": "trung-toan-coffee-robusta",
         "name": "Là Vườn Coffee Robusta",
         "category": "Robusta",
-        "tagline": "Đậm, tròn vị với hậu vị chocolate và hạt rang.",
+        "tagline": "Đậm vị chocolate và hạt rang, hợp pha phin đen hoặc espresso.",
         "sizeLabel": "200 g",
         "priceVnd": 119000,
         "variations": [
@@ -46,7 +46,7 @@ export const products: Product[] = [
         "slug": "trung-toan-coffee-arabica",
         "name": "Là Vườn Coffee Arabica",
         "category": "Arabica",
-        "tagline": "Thanh, ngọt và thơm với sắc trái cây chín.",
+        "tagline": "Hương hoa, vị trái cây chín và chút chua thanh, hợp pha tay hoặc espresso.",
         "sizeLabel": "200 g",
         "priceVnd": 119000,
         "variations": [
@@ -83,7 +83,7 @@ export const products: Product[] = [
         "slug": "trung-toan-coffee-robusta-500g",
         "name": "Là Vườn Coffee Robusta Large Pack",
         "category": "Robusta",
-        "tagline": "Gói lớn cho nhịp pha đều đặn mỗi ngày.",
+        "tagline": "Robusta Di Linh gợi vị caramel, hợp với phin đen hoặc một chút sữa.",
         "sizeLabel": "200 g",
         "priceVnd": 0,
         "variations": [
@@ -121,7 +121,7 @@ export const products: Product[] = [
         "slug": "trung-toan-coffee-robusta-1000g",
         "name": "Là Vườn Coffee Robusta Grand Pack",
         "category": "Robusta",
-        "tagline": "Vị cà phê nguyên bản trong gói lớn tiết kiệm.",
+        "tagline": "Vị cacao vẫn rõ khi thêm sữa đặc và đá, hợp với người pha phin mỗi ngày.",
         "sizeLabel": "1000 g",
         "priceVnd": 389000,
         "image": "/images/products/wp-23-e4773b456acd60d1.webp",
@@ -136,17 +136,17 @@ export const products: Product[] = [
 ];
 
 export const productDescriptions: Record<string, string> = {
-    "trung-toan-coffee-robusta": "<p>Hạt Robusta được chọn từ những mùa thu hoạch chín, cho cấu trúc dày, vị ngọt tự nhiên và một tách cà phê Việt Nam thật rõ nét.</p>\n<p><img src=\"/images/products/wp-17-5d5d2b8da473568e.webp\" alt=\"Người thu hoạch đeo giỏ đầy quả cà phê chín đỏ giữa vườn cây\" width=\"1920\" height=\"1280\" loading=\"lazy\" /></p>\n<p>Ở Lâm Đồng, Robusta được trồng ở độ cao 900–1.100 m. Với cách sơ chế Natural, quả cà phê được phơi nguyên trái trước khi tách lấy hạt. Là Vườn rang đậm để khi pha, vị chocolate và hương hạt rang hiện rõ ngay từ ngụm đầu.</p>\n<p><img src=\"/images/products/wp-17-9b4e1c273ca95e3d.webp\" alt=\"Quả cà phê được trải đều trên giàn để phơi nguyên trái\" width=\"1920\" height=\"970\" loading=\"lazy\" /></p>\n<p>Nếu thường uống cà phê đen, bạn có thể thử một ngụm phin nóng trước khi thêm đá để cảm nhận độ dày và vị ngọt còn lại sau khi nuốt. Với máy espresso, đây cũng là lựa chọn cho những ai thích một tách nhỏ, đậm và tròn vị.</p>",
-    "trung-toan-coffee-arabica": "<p>Khí hậu mát của cao nguyên làm chậm quá trình chín, giúp hạt phát triển hương hoa, vị quả chín và độ chua trong trẻo.</p>\n<p>Gói Arabica này kết hợp hai giống Catimor và Typica từ Cầu Đất, Lâm Đồng, ở độ cao 1.400–1.600 m. Hạt được sơ chế ướt và rang vừa. Khi tách cà phê còn nóng, bạn có thể cảm nhận hương hoa trước, rồi đến vị ngọt của trái cây khi cà phê nguội dần.</p>\n<p>Hãy thử pha pour over nếu bạn thích một tách nhẹ, dễ nhận ra từng lớp hương. Cùng những hạt ấy, một ly espresso sẽ cho vị quả chín cô đọng hơn.</p>",
-    "trung-toan-coffee-robusta-500g": "<p>Với Robusta Large Pack, vị caramel đi cùng thân vị chắc và dư vị êm kéo dài. Đây là gói cà phê dành cho những ai pha phin đều đặn mỗi sáng và thích vị đậm vừa phải.</p>\n<p>Hạt Robusta được trồng ở Di Linh, Lâm Đồng, trên độ cao 1.000–1.200 m. Khi sơ chế Honey, một phần lớp nhớt tự nhiên của quả được giữ lại quanh hạt trong lúc phơi. Là Vườn chọn mức rang vừa đậm cho dòng hạt này.</p>\n<p>Bạn có thể bắt đầu bằng một ly phin đen, rồi thử thêm một ít sữa ở lần pha tiếp theo. Giữ nguyên lượng cà phê và nước để dễ nhận ra vị caramel thay đổi thế nào theo cách uống của mình.</p>",
-    "trung-toan-coffee-robusta-1000g": "<p>Hạt được rang để giữ chất đậm quen thuộc, vị cacao và độ ngọt lâu, phù hợp cho gia đình hoặc quầy pha chế nhỏ.</p>\n<p>Robusta Grand Pack đến từ Đắk Nông, nơi hạt được trồng ở độ cao 800–1.000 m. Quả được phơi nguyên trái theo phương pháp Natural. Với mức rang đậm, vị cacao của cà phê vẫn dễ nhận ra khi pha cùng sữa đặc và đá.</p>\n<p>Gói 1 kg phù hợp khi bạn thường pha nhiều phin trong ngày. Nếu dùng dần ở nhà, hãy chia một phần nhỏ vào hũ kín để pha mỗi sáng và đóng kỹ phần còn lại sau khi mở túi.</p>"
+    "trung-toan-coffee-robusta": "<p>Nếu bạn thích uống đen, hãy thử một ngụm ngay khi phin vừa nhỏ hết. Vị chocolate đến trước, sau đó là hương hạt rang và chút ngọt còn lại khi tách nguội dần.</p>\n<p><img src=\"/images/products/wp-17-5d5d2b8da473568e.webp\" alt=\"Người thu hoạch đeo giỏ đầy quả cà phê chín đỏ giữa vườn cây\" width=\"1920\" height=\"1280\" loading=\"lazy\" /></p>\n<p>Quả Robusta được phơi nguyên trái trước khi tách vỏ. Trong phần Thông tin hạt cà phê, cách sơ chế này được ghi là Natural. Với gói hạt từ Lâm Đồng, mức rang đậm giúp vị cà phê vẫn rõ khi thêm đá.</p>\n<p><img src=\"/images/products/wp-17-9b4e1c273ca95e3d.webp\" alt=\"Quả cà phê được trải đều trên giàn để phơi nguyên trái\" width=\"1920\" height=\"970\" loading=\"lazy\" /></p>\n<p>Pha một phin như thường ngày rồi chia làm hai phần. Giữ một phần nóng, phần còn lại thêm vài viên đá. Lần pha sau, thử điều chỉnh lượng nước theo phần bạn thích hơn.</p>",
+    "trung-toan-coffee-arabica": "<p>Nếu thích một tách cà phê nhẹ và thơm, bạn có thể bắt đầu với Arabica Cầu Đất pha tay. Khi tách còn ấm, hãy thử ngửi hương hoa trước khi nhấp ngụm đầu. Để nguội một chút, vị ngọt của trái cây chín sẽ dễ nhận ra hơn.</p>\n<p>Gói này kết hợp hai giống Catimor và Typica, sơ chế ướt. Hạt được rang vừa. Nếu thích uống một tách nhỏ có vị quả chín đậm hơn, bạn có thể thử cùng dòng hạt ấy trên máy espresso.</p>",
+    "trung-toan-coffee-robusta-500g": "<p>Khi pha phin đen, hãy để ý vị ngọt gợi caramel ở cuối ngụm. Nếu bạn thường uống cà phê sữa, thử thêm sữa từng chút một để tìm độ ngọt vừa đủ mà vẫn nhận ra vị của hạt.</p>\n<p>Dòng Robusta này được sơ chế theo phương pháp Honey. Một phần lớp nhầy của quả được giữ lại trên hạt trong lúc phơi. Bạn có thể so sánh với Robusta sơ chế tự nhiên bằng cách pha hai phin với cùng lượng cà phê và nước.</p>",
+    "trung-toan-coffee-robusta-1000g": "<p>Gói Robusta Đắk Nông hợp với những buổi sáng bạn muốn một ly sữa đá đậm vị. Khuấy cà phê với một ít sữa đặc trước khi thêm đá, rồi nếm thử. Thêm sữa dần để giữ được vị cacao và hậu ngọt của hạt rang đậm.</p>\n<p>Nếu nhà bạn pha nhiều phin mỗi ngày, gói một ký giúp bạn đỡ phải mở túi mới thường xuyên. Có thể chia một phần nhỏ vào hũ kín để dùng hằng ngày, đóng kỹ túi còn lại và cất ở nơi khô mát.</p>"
 };
 
 export const productSeo: Record<string, PageSeo> = {
     "trung-toan-coffee-robusta": {
         "title": "Là Vườn Coffee Robusta - Là Vườn Coffee",
         "ogTitle": "Là Vườn Coffee Robusta - Là Vườn Coffee",
-        "ogDescription": "Đậm, tròn vị với hậu vị chocolate và hạt rang.",
+        "ogDescription": "Đậm vị chocolate và hạt rang, hợp pha phin đen hoặc espresso.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -160,7 +160,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:16+00:00",
-        "modifiedTime": "2026-12-21T06:05:13+00:00",
+        "modifiedTime": "2026-12-22T08:43:46+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -181,7 +181,7 @@ export const productSeo: Record<string, PageSeo> = {
     "trung-toan-coffee-arabica": {
         "title": "Là Vườn Coffee Arabica - Là Vườn Coffee",
         "ogTitle": "Là Vườn Coffee Arabica - Là Vườn Coffee",
-        "ogDescription": "Thanh, ngọt và thơm với sắc trái cây chín.",
+        "ogDescription": "Hương hoa, vị trái cây chín và chút chua thanh, hợp pha tay hoặc espresso.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -195,7 +195,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:18+00:00",
-        "modifiedTime": "2026-12-21T05:53:36+00:00",
+        "modifiedTime": "2026-12-22T08:44:20+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -216,7 +216,7 @@ export const productSeo: Record<string, PageSeo> = {
     "trung-toan-coffee-robusta-500g": {
         "title": "Là Vườn Coffee Robusta Large Pack - Là Vườn Coffee",
         "ogTitle": "Là Vườn Coffee Robusta Large Pack - Là Vườn Coffee",
-        "ogDescription": "Gói lớn cho nhịp pha đều đặn mỗi ngày.",
+        "ogDescription": "Robusta Di Linh gợi vị caramel, hợp với phin đen hoặc một chút sữa.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -230,7 +230,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:19+00:00",
-        "modifiedTime": "2026-12-21T05:54:08+00:00",
+        "modifiedTime": "2026-12-22T08:44:49+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -251,7 +251,7 @@ export const productSeo: Record<string, PageSeo> = {
     "trung-toan-coffee-robusta-1000g": {
         "title": "Là Vườn Coffee Robusta Grand Pack - Là Vườn Coffee",
         "ogTitle": "Là Vườn Coffee Robusta Grand Pack - Là Vườn Coffee",
-        "ogDescription": "Vị cà phê nguyên bản trong gói lớn tiết kiệm.",
+        "ogDescription": "Vị cacao vẫn rõ khi thêm sữa đặc và đá, hợp với người pha phin mỗi ngày.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -265,7 +265,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:21+00:00",
-        "modifiedTime": "2026-12-21T05:54:42+00:00",
+        "modifiedTime": "2026-12-22T08:45:12+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",

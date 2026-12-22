@@ -7,7 +7,8 @@ import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { ZALO_URL } from "@/data/contact";
-import { faqContent, wholesaleContent as content } from "@/data/page-content";
+import { wholesaleQuestions as questions } from "@/data/faq";
+import { wholesaleContent as content } from "@/data/page-content";
 import { productsImages, storyImages, wholesaleImages as images } from "@/data/page-images";
 import { createMetadata } from "@/lib/metadata";
 import { wholesaleHref } from "@/lib/wholesale";
@@ -27,7 +28,10 @@ const benefits = [
     { title: content.wholesale_benefit_4_title, description: content.wholesale_benefit_4_description, image: images.wholesale_image_benefit_4, alt: "Ba túi cà phê rang mộc Là Vườn" },
 ];
 
-const standards = ["Xuất xứ", "Giống hạt", "Phương pháp sơ chế", "Độ cao vùng trồng", "Mức rang", "Khối lượng"];
+const standards = Object.entries(content)
+    .filter(([key]) => key.startsWith("wholesale_standards_item_"))
+    .map(([, value]) => value)
+    .filter((item): item is string => typeof item === "string" && !!item);
 
 const steps = [
     { title: content.wholesale_step_1_title, description: content.wholesale_step_1_description, illustration: images.wholesale_image_step_1 },
@@ -36,12 +40,6 @@ const steps = [
     { title: content.wholesale_step_4_title, description: content.wholesale_step_4_description, illustration: images.wholesale_image_step_4 },
 ];
 
-const faqFields: Record<string, string> = faqContent;
-const questions = content.wholesale_faq_selection.map(id => ({
-    id,
-    question: faqFields[`faq_question_answer_${id.slice(1)}`],
-    answer: faqFields[`faq_question_answer_${Number(id.slice(1)) + 1}`],
-})).filter(({ question, answer }) => question && answer);
 const catalogueCta = content.wholesale_catalogue_cta === "Xem bảng giá sỉ"
     ? "Xem danh mục cà phê sỉ"
     : content.wholesale_catalogue_cta;
@@ -57,7 +55,7 @@ export default function WholesalePage() {
                 actions={
                     <div className={styles.actions}>
                         <RevealLink href="#bang-gia-si">{catalogueCta}</RevealLink>
-                        <RevealLink href={wholesaleHref()} className={styles.heroSecondary}>{content.wholesale_quote_cta}</RevealLink>
+                        <RevealLink href={wholesaleHref()} variant="dark">{content.wholesale_quote_cta}</RevealLink>
                     </div>
                 }
             >
@@ -122,17 +120,17 @@ export default function WholesalePage() {
                     </EditorialReveal>
                 </section>
 
-                <section className={styles.standards} aria-labelledby="wholesale-standards-title">
+                {standards.length > 0 && <section className={styles.standards} aria-labelledby="wholesale-standards-title">
                     <div className={styles.standardsLayout}>
                         <EditorialReveal as="header" className={styles.standardsCopy}>
                             <h2 id="wholesale-standards-title" data-reveal="words">{content.wholesale_standards_title}</h2>
                             <p data-reveal="lines">{content.wholesale_standards_intro}</p>
                         </EditorialReveal>
                         <EditorialReveal as="ul" className={styles.standardsList} role="list">
-                            {standards.map(label => <li key={label} data-reveal="block">{label}</li>)}
+                            {standards.map((label, index) => <li key={index} data-reveal="block">{label}</li>)}
                         </EditorialReveal>
                     </div>
-                </section>
+                </section>}
 
                 <FaqSection
                     id="wholesale-faq"
@@ -149,7 +147,7 @@ export default function WholesalePage() {
                             <p data-reveal="lines">{content.wholesale_contact_intro}</p>
                             <div className={styles.actions}>
                                 <RevealLink href={wholesaleHref()}>{content.wholesale_contact_cta}</RevealLink>
-                                <RevealLink href={ZALO_URL} className={styles.contactSecondary}>{content.wholesale_contact_zalo}</RevealLink>
+                                <RevealLink href={ZALO_URL} variant="dark">{content.wholesale_contact_zalo}</RevealLink>
                             </div>
                         </div>
                     </EditorialReveal>

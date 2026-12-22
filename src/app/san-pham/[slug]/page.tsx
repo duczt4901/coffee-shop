@@ -1,4 +1,5 @@
 import { productsImages as images } from "@/data/page-images";
+import { deliveryAnswer, productQuestions, returnsCopy } from "@/data/faq";
 import { faqContent, homeContent, productsContent as content, siteContent, siteSeo } from "@/data/page-content";
 import { FaqItem } from "@/app/faq/FaqContent";
 import type { Metadata } from "next";
@@ -26,7 +27,7 @@ type ProductPageProps = {
 
 export const dynamicParams = false;
 
-const labels: Record<string, string> = content;
+const labels: Partial<Record<"products_promotion_note" | "products_specs_heading" | "products_description_heading", string>> = content;
 const defaults = manifest.products.fields;
 
 export function generateStaticParams() {
@@ -75,7 +76,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         .replaceAll("{free_shipping}", formatPrice(freeShippingThreshold));
     const returnsAnswer = (
         <p>
-            {faqContent.faq_question_answer_30}
+            {returnsCopy}
             <br />
             <Link href="/lien-he/" className="mt-2 inline-block underline underline-offset-4">{siteContent.site_nav_contact}</Link>
         </p>
@@ -84,18 +85,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <>
             <FaqItem id="product-delivery" name="product-purchase" question={faqContent.faq_title_4} answer={
                 <>
-                    <p>{faqContent.faq_question_answer_26}</p>
+                    <p>{deliveryAnswer}</p>
                     <p>{homeContent.home_benefit_3_description}</p>
                 </>
             } />
             <FaqItem id="product-returns" name="product-purchase" question={content.products_returns_title} answer={returnsAnswer} />
         </>
     );
-    const questions = [
-        { id: "storage", question: faqContent.faq_question_answer_17, answer: faqContent.faq_question_answer_18 },
-        { id: "delivery", question: faqContent.faq_question_answer_25, answer: faqContent.faq_question_answer_26 },
-        { id: "returns", question: content.products_returns_title, answer: returnsAnswer },
-    ];
+    const questions = productQuestions.map(item => {
+        if (item.id === "q17") return { ...item, id: "storage" };
+        if (item.id === "q25") return { ...item, id: "delivery" };
+        if (item.id === "q29") return { id: "returns", question: content.products_returns_title, answer: returnsAnswer };
+        return item;
+    });
 
     return (
         <article data-page="product" className={styles.product}>

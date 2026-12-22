@@ -100,6 +100,7 @@
 }
 
 .featuredShelf {
+    margin-block-start: var(--section-space);
     padding-inline: var(--page-gutter);
 }
 

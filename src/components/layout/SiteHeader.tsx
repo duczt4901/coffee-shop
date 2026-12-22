@@ -35,6 +35,7 @@ export function SiteHeader() {
         if (!header) return;
         const root = document.documentElement;
         const media = document.querySelector("main [data-hero-media]");
+        const keepVisible = !!document.querySelector('main [data-page="product"]');
         const blurAfter = media ? 5 * parseFloat(getComputedStyle(root).fontSize) : 0;
         const scrollPosition = () => Math.max(0, Math.min(window.scrollY, root.scrollHeight - window.innerHeight));
         let lastY = scrollPosition();
@@ -46,7 +47,7 @@ export function SiteHeader() {
             // Ignore trackpad jitter and mobile overscroll when deciding which way to slide.
             const delta = y - lastY;
             if (y === 0 || y < hideAt || lastY < hideAt || Math.abs(delta) >= 4) {
-                hidden = y >= hideAt && delta > 0;
+                hidden = !keepVisible && y >= hideAt && delta > 0;
                 lastY = y;
             }
             const bounds = media?.getBoundingClientRect();

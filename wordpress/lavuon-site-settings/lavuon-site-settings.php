@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Là Vườn Site Settings
  * Description: Storefront settings and Yoast SEO for the static Là Vườn website.
- * Version: 1.0.2
+ * Version: 2.0.0
  * Requires PHP: 7.4
  */
 
@@ -13,6 +13,10 @@ defined( 'ABSPATH' ) || exit;
 const OPTION = 'lavuon_site_settings';
 const LEGACY_PAGE = 293;
 const MENU = 'lavuon-site-settings';
+
+require_once __DIR__ . '/editor.php';
+require_once __DIR__ . '/questions.php';
+require_once __DIR__ . '/publishing.php';
 
 function fields() {
 	static $fields;
@@ -56,20 +60,25 @@ function values() {
 	$output = [];
 	foreach ( fields() as $key => $field ) {
 		$output[ $key ] = $saved[ $key ] ?? $field['default'];
+		if ( strpos( $key, 'home_benefit' ) === 0 && ( ! migrated() || ! isset( $saved[ $key ] ) ) ) {
+			$output[ $key ] = home_value( $key, $field['default'] );
+		}
 	}
 	return $output;
 }
 
 function sanitize_settings( $input ) {
-	$output = values();
+	$saved = get_option( OPTION, [] );
+	$output = $saved;
 	foreach ( fields() as $key => $field ) {
-		if ( ! array_key_exists( $key, (array) $input ) ) {
+		if ( ! array_key_exists( $key, (array) $input ) || ( isset( $saved[ $key ] ) && $input[ $key ] === $saved[ $key ] ) ) {
 			continue;
 		}
 		$value = clean_field( $input[ $key ], $field );
-		if ( ( ! empty( $field['required'] ) && $value === '' ) || ( ! empty( $field['required'] ) && $value === [] ) ) {
+		if ( ( ! empty( $field['required'] ) && ( $value === '' || $value === [] ) ) ||
+			( $value === '' && is_scalar( $input[ $key ] ) && trim( $input[ $key ] ) !== '' ) ) {
 			add_settings_error( OPTION, $key, sprintf( 'Vui lòng kiểm tra mục “%s”.', $field['label'] ) );
-			continue;
+			return $saved;
 		}
 		$output[ $key ] = $value;
 	}
@@ -132,20 +141,25 @@ function render_settings() {
 		return;
 	}
 	$values = values();
-	$sections = [
-		'Liên hệ công khai' => '/^site_(?:phone|zalo_url|email|address_)/',
-		'Điều hướng' => '/^site_(?:nav_|drawer_)/',
-		'Footer và biểu mẫu tư vấn' => '/^site_(?:footer_|contact_)/',
-		'Khám phá Là Vườn' => '/^site_(?:image_)?explore_/',
-		'Ảnh giao diện' => '/^site_image_(?!explore_)/',
-	];
+	$sections = settings_tabs();
+	$tab = sanitize_key( $_GET['tab'] ?? 'contact' );
+	if ( ! isset( $sections[ $tab ] ) ) $tab = 'contact';
+	list( $label, $pattern, $hint ) = $sections[ $tab ];
 	?>
 	<div class="wrap">
 		<h1>Cấu hình Là Vườn</h1>
 		<p>Quản lý thông tin liên hệ, menu và nội dung dùng chung. Tên website, ảnh chia sẻ và SEO chỉnh trong <a href="<?php echo esc_url( admin_url( 'admin.php?page=wpseo_page_settings' ) ); ?>">Yoast SEO</a>.</p>
+		<nav class="nav-tab-wrapper" aria-label="Nhóm cài đặt">
+			<?php foreach ( $sections as $id => $section ) : ?>
+				<a class="nav-tab <?php echo $tab === $id ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url( settings_url( $id ) ); ?>"><?php echo esc_html( $section[0] ); ?></a>
+			<?php endforeach; ?>
+		</nav>
+		<p><?php echo esc_html( $hint ); ?></p>
+		<?php if ( $tab === 'publish' ) : render_publication();
+		elseif ( $tab === 'migration' ) : render_migration();
+		else : ?>
 		<form method="post" action="options.php">
 			<?php settings_fields( MENU ); ?>
-			<?php foreach ( $sections as $label => $pattern ) : ?>
 				<h2><?php echo esc_html( $label ); ?></h2>
 				<table class="form-table" role="presentation">
 					<?php foreach ( array_filter( fields(), static function ( $key ) use ( $pattern ) { return preg_match( $pattern, $key ); }, ARRAY_FILTER_USE_KEY ) as $key => $field ) : ?>
@@ -155,9 +169,9 @@ function render_settings() {
 						</tr>
 					<?php endforeach; ?>
 				</table>
-			<?php endforeach; ?>
-			<?php submit_button(); ?>
+			<?php submit_button( 'Lưu nhóm ' . $label ); ?>
 		</form>
+		<?php endif; ?>
 	</div>
 	<?php
 }
@@ -236,7 +250,20 @@ function public_settings() {
 		$media['site_image_share'] = valid_image( \WPSEO_Options::get( 'og_default_image_id' ) );
 		$media['organization_logo'] = valid_image( \WPSEO_Options::get( 'company_logo_id' ) );
 	}
-	return [ 'fields' => $fields, 'images' => (object) $media, 'seo' => $seo ];
+	$result = [ 'fields' => $fields, 'images' => (object) $media, 'seo' => $seo, 'revision' => revision() ];
+	if ( migrated() ) {
+		$result['storefront'] = [
+			'version' => 2,
+			'threshold' => shipping_threshold(),
+			'faq' => published_questions(),
+			'selection' => question_selection(),
+		];
+	} else {
+		foreach ( array_keys( $fields ) as $key ) {
+			if ( strpos( $key, 'home_benefit' ) === 0 ) unset( $result['fields'][ $key ] );
+		}
+	}
+	return $result;
 }
 
 add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', static function ( $ids ) {

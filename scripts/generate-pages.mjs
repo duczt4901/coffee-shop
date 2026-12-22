@@ -40,7 +40,13 @@ export function configuredPageIds(env = process.env, baseUrl = env.WOOCOMMERCE_A
 }
 
 function fieldValue(value, field, label) {
-    if (value === undefined && field.allowMissing) value = field.default;
+    if (field.allowMissing && (value === undefined || (value === null && field.required))) value = field.default;
+    if (field.type === "post_object") {
+        if (value === null || value === false || value === "") return null;
+        const id = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+        assert(Number.isSafeInteger(id) && id > 0, `Invalid product reference ${label}`);
+        return id;
+    }
     if (field.type === "number") {
         if (field.allowMissing && (value === null || value === "")) return field.default;
         const amount = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
@@ -105,10 +111,34 @@ export async function readSiteSettings(client, env, baseUrl) {
     });
 }
 
+export async function verifyRelease(env = process.env, send = fetch) {
+    if (!env.LAVUON_RELEASE_TARGET) return;
+    assert(["preview", "production"].includes(env.LAVUON_RELEASE_TARGET), "Invalid release target");
+    assert.equal(env.CMS_BUILD_SOURCE, "live", "Managed releases require live synchronization");
+    assert.notEqual(env.WORDPRESS_BLOG_PUBLIC, "true", "Blog publication is disabled");
+    const baseUrl = env.WOOCOMMERCE_API_BASE_URL || defaultBase;
+    const client = createWordPressClient({ baseUrl, fetch: send, timeoutMs: 45000 });
+    const settings = await retryWordPressRead(() => client.getSiteSettings());
+    assert(settings.storefront && settings.revision, "Missing migrated CMS data");
+    assert.equal(settings.revision, env.LAVUON_RELEASE_REVISION, "WordPress changed after the release request");
+}
+
 export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
     const client = createWordPressClient({ baseUrl, fetch: send, timeoutMs: 45000 });
     const ids = configuredPageIds(env, baseUrl);
     const settings = await readSiteSettings(client, env, baseUrl);
+    if (env.LAVUON_RELEASE_TARGET) assert.equal(settings?.revision, env.LAVUON_RELEASE_REVISION, "Release version mismatch");
+    const managed = settings?.storefront;
+    if (managed) {
+        const ids = new Set(managed.faq.map(item => item.id));
+        assert(ids.size === managed.faq.length, "Duplicate FAQ reference");
+        for (const key of ["q25", "q29", ...managed.selection.products, ...managed.selection.wholesale]) {
+            assert(ids.has(key), `FAQ ${key} is not published. Update the FAQ selection before release.`);
+        }
+        for (const key of Object.keys(pageFields.home.fields).filter(key => key.startsWith("home_benefit"))) {
+            assert(Object.hasOwn(settings.fields, key), `Missing global benefit ${key}`);
+        }
+    }
     const exports = [];
     const seo = {};
     const pagesWithSeo = [];
@@ -185,8 +215,28 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
             site_description: settings.seo.description,
         } : page?.acf;
         for (const [key, field] of Object.entries(config.fields)) {
-            const value = values ? values[key] : legacySiteContact[key] ?? field.default;
+            let value = values ? values[key] : legacySiteContact[key] ?? field.default;
+            // Site Settings 1.0.2 predates the shared Explore cards.
+            if (name === "site" && !managed && key.startsWith("site_explore_") && value === undefined) value = field.default;
+            if (managed && name === "home") {
+                if (key.startsWith("home_benefit")) value = settings.fields[key];
+                if (key === "home_free_shipping_threshold") value = managed.threshold;
+            }
+            if (managed && name === "wholesale" && key === "wholesale_faq_selection") {
+                fields[key] = managed.selection.wholesale;
+                continue;
+            }
+            if (managed && name === "faq" && key.startsWith("faq_question_answer_")) continue;
             fields[key] = fieldValue(value, field, `${name}.${key}`);
+        }
+        if (name === "site" && settings?.revision) fields.site_release_revision = settings.revision;
+        if (name === "faq" && managed) {
+            fields.library = managed.faq.map(({id, topic, question, answer}) => ({
+                id, topic,
+                question: fieldValue(question, {required:true}, id + ".question"),
+                answer: fieldValue(answer, id === "q25" ? config.fields.faq_question_answer_26 : {required:true}, id + ".answer"),
+            }));
+            fields.productSelection = managed.selection.products;
         }
         exports.push(`export const ${name}Content = ${JSON.stringify(fields, null, 4)};`);
         const pageImages = {};
@@ -247,6 +297,10 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
             const crumbs = yoastBreadcrumbs(page.yoast_head_json, (item, last) => last ? path : paths.get(item));
             if (crumbs.length > 1) seo[path].breadcrumbs = crumbs;
         }
+    }
+    if (settings?.revision) {
+        const latest = await readSiteSettings(client, env, baseUrl);
+        assert.equal(latest?.revision, settings.revision, "WordPress changed during synchronization. Rebuild with the new revision.");
     }
     // Publish only a complete snapshot. CMS errors must fail the build, leaving the previous deploy intact.
     const target = new URL("src/data/page-content.ts", root);

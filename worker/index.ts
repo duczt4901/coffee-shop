@@ -4,7 +4,7 @@ import { checkoutPolicy } from "./woocommerce-order";
 import { ADDRESS_CATALOG_PATH } from "../src/lib/vietnam-addresses";
 import { currentAddressCatalog, refreshAddressCatalog, type AddressCatalogStore } from "./address-catalog";
 import { checkoutChallengeConfig, verifyCheckoutChallenge, type CheckoutChallengeEnv } from "./checkout-challenge";
-import { acceptOrder, consumeOrder, recoverOrders, type OrderEnv, type WorkContext } from "./order-processing";
+import { acceptOrder, previousAcceptance, consumeOrder, recoverOrders, type OrderEnv, type WorkContext } from "./order-processing";
 import { buyerBotUrl, receiptLifetime, receiveBuyerMessage } from "./zalo-receipt";
 
 const ADDRESS_CATALOG_CRON = "17 21 * * *";
@@ -122,7 +122,17 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
     trace.orderRef = input.reference;
     try {
         const bot = buyerBotUrl(env, url.hostname);
-        const accepted = await acceptOrder(env.ORDERS_DB, env, input, url.hostname, ctx, !!bot);
+        // Keep catalog and price checks in the COD queue. A retry of an accepted
+        // order must still recover its receipt after a shipping policy change.
+        let accepted;
+        if (input.shippingThreshold !== undefined && input.shippingThreshold !== config.freeShippingThreshold) {
+            accepted = await previousAcceptance(env.ORDERS_DB, input, !!bot);
+            if (accepted === undefined) {
+                return json({ code: "shipping_changed", policy: config, error: "Chính sách giao hàng đã thay đổi. Kiểm tra tổng tiền rồi bấm đặt hàng lại." }, 409);
+            }
+        } else {
+            accepted = await acceptOrder(env.ORDERS_DB, env, input, url.hostname, ctx, !!bot);
+        }
         if (!accepted) {
             trace.reason = "reference_conflict";
             return json({ code: trace.reason, error: "Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng liên hệ cửa hàng." }, 409);

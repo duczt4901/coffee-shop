@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { RevealLine } from "@/components/ui/EditorialReveal";
-import { LinkMarker } from "@/components/ui/LinkMarker";
 import { useToast } from "@/components/ui/Toast";
 import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem } from "@/lib/commerce";
 import { getShipping, loadCheckoutConfig, shippingPolicy, type StorefrontCheckoutConfig } from "@/lib/checkout-config";
@@ -87,7 +86,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     });
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
     const shipping = getShipping(subtotal, config ?? shippingPolicy);
-    const version = JSON.stringify([selection, items, subtotal, shipping]);
+    const version = JSON.stringify([selection, items, subtotal, shipping, config?.freeShippingThreshold]);
     const current = useRef(version);
     useLayoutEffect(() => { current.current = version; }, [version]);
     useEffect(() => () => active.current?.abort(), []);
@@ -188,7 +187,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 if (!stillCurrent()) return fail(changed);
                 report("browser", "done");
                 report("request", "running");
-                const body = JSON.stringify({ reference, ...payload, turnstileToken });
+                const body = JSON.stringify({ reference, ...payload, shippingThreshold: config.freeShippingThreshold ?? undefined, turnstileToken });
                 if (!pending) {
                     localStorage.setItem(fingerprintKey, signature);
                     localStorage.setItem(pendingKey, reference);
@@ -405,8 +404,8 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     <Link href="/lien-he/" className={styles.textLink}>Liên hệ kiểm tra đơn</Link>{" · "}
                     <button type="button" className={styles.textLink} onClick={order.acknowledge}>Tôi đã đối soát với cửa hàng</button>
                 </div>}
-                <Button type="submit" fullWidth disabled={sending || !config?.enabled || order.blocked}>
-                    {sending ? "Đang gửi đơn…" : order.unresolved ? "Gửi lại cùng mã" : <>Đặt hàng <LinkMarker /></>}
+                <Button type="submit" dark fullWidth disabled={sending || !config?.enabled || order.blocked}>
+                    {sending ? "Đang gửi đơn…" : order.unresolved ? "Gửi lại cùng mã" : "Đặt hàng"}
                 </Button>
                 <div ref={challengeContainer} data-reveal-skip className={styles.checkoutChallenge} />
                 <OrderProgress timeline={order.timeline} sending={sending} uncertain={!!order.unresolved} />

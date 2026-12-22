@@ -21,6 +21,7 @@ export const orderSchema = z.object({
     website: z.literal("").default(""),
     displayed: z.array(z.object({ price: amount, size: text(1, 100) })).min(1).max(20),
     shippingFee: amount.nullable(),
+    shippingThreshold: z.number().int().positive().optional(),
 }).refine(order => order.items.length === order.displayed.length);
 
 export type OrderInput = z.infer<typeof orderSchema>;

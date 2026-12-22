@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { configuredPageIds, defaultBase, generatePages } from "./generate-pages.mjs";
+import { configuredPageIds, defaultBase, generatePages, verifyRelease } from "./generate-pages.mjs";
 import { generateProducts } from "./generate-products.mjs";
 import { generatedFiles, mediaPaths, mediaReference, readStorefrontData } from "./lib/storefront-media.mjs";
 
@@ -77,6 +77,7 @@ function availabilityError(error) {
 
 export async function prepareCms({ root = new URL("../", import.meta.url), env = process.env, fetch = globalThis.fetch, mode = env.CMS_BUILD_SOURCE || (env.WORKERS_CI === "1" ? "snapshot" : "auto") } = {}) {
     assert(["auto", "live", "snapshot"].includes(mode), "CMS_BUILD_SOURCE must be auto, live or snapshot");
+    await verifyRelease(env, fetch);
     if (mode === "snapshot") {
         await restoreSnapshot(root, env);
         return "snapshot";

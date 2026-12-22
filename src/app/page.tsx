@@ -6,9 +6,9 @@ import { CoffeeBagExperience } from "@/components/experience/CoffeeBagExperience
 import { createMetadata } from "@/lib/metadata";
 import { BenefitsSection } from "@/components/sections/home-page/BenefitsSection";
 import { ProcessGallerySection } from "@/components/sections/home-page/ProcessGallerySection";
-import { HomeImmersivePage, FeaturedProducts } from "@/components/sections/home-page";
+import { HomeImmersivePage } from "@/components/sections/home-page";
 import { BrandIntro } from "@/components/layout/BrandIntro";
-import { RollingButton } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { HomeOpeningSections } from "./HomeOpeningSections";
 import styles from "./HomePage.module.css";
 
@@ -24,7 +24,7 @@ export default function HomePage(): ReactElement {
             heroContent={
                 <div className={styles.heroBrand}>
                     <BrandIntro heading headingId={titleId} slogan={homeContent.hero_slogan} />
-                    <RollingButton href="/san-pham/">{aboutContent.about_cta_2}</RollingButton>
+                    <Button href="/san-pham/">{aboutContent.about_cta_2}</Button>
                 </div>
             }
         >
@@ -32,9 +32,8 @@ export default function HomePage(): ReactElement {
             <div className={styles.sectionStack}>
                 <HomeOpeningSections />
                 <ProcessGallerySection />
-                <section data-section="featured-coffee" className={styles.featuredCoffee} aria-labelledby="product-title">
+                <section className={styles.featuredCoffee} aria-labelledby="wholesale-title">
                     <CoffeeBagExperience />
-                    <FeaturedProducts limit={4} className={styles.featuredShelf} />
                 </section>
             </div>
         </HomeImmersivePage>

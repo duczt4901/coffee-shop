@@ -117,5 +117,4 @@
 .subtotal { display: flex; justify-content: space-between; gap: 1rem; }
 .subtotal strong { font-weight: 500; }
 .note { font-size: var(--label-size); line-height: 1.65; color: var(--muted-foreground); }
-.continue { justify-self: center; background: transparent; text-decoration: underline; text-underline-offset: 0.25em; font-size: var(--label-size); cursor: pointer; }
-.close:focus-visible, .continue:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.close:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

@@ -68,8 +68,8 @@ export function ProcessGallerySection(): ReactElement {
                                     </ImageReveal>
                                 </div>
 
-                                <RevealLink href="/cau-chuyen/">
-                                    {content.process_reveallink_1} <em>{content.process_em_3}</em>
+                                <RevealLink href="/ve-chung-toi/">
+                                    {`${content.process_reveallink_1} ${content.process_em_3}`}
                                 </RevealLink>
                             </div>
                         </div>
@@ -89,14 +89,14 @@ export function ProcessGallerySection(): ReactElement {
                         </div>
                     </div>
 
-                    <EditorialReveal as="figure" className={styles.quoteFigure}>
-                        <blockquote data-reveal="lines" className={styles.quoteText}>
+                    <EditorialReveal as="aside" className={styles.quoteFigure}>
+                        <p data-reveal="lines" className={styles.quoteText}>
                             {content.process_blockquote_1}
-                        </blockquote>
-                        <figcaption data-reveal="block" className={styles.quoteCredit}>
+                        </p>
+                        <p data-reveal="block" className={styles.quoteCredit}>
                             {content.process_figcaption_1}
                             <span>{content.process_span_1}</span>
-                        </figcaption>
+                        </p>
                     </EditorialReveal>
                 </div>
             </div>

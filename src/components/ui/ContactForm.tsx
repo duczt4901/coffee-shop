@@ -6,7 +6,6 @@ import { wholesaleSelection } from "@/lib/wholesale";
 import { ZALO_URL } from "@/data/contact";
 import { siteContent as content, wholesaleContent } from "@/data/page-content";
 import { Button } from "./Button";
-import { LinkMarker } from "./LinkMarker";
 import styles from "./ContactForm.module.css";
 
 const subscribe = () => () => {};
@@ -26,7 +25,7 @@ function ContactFields({ quote = "" }: { quote?: string }) {
     const endpoint = contactEndpoint(process.env.NEXT_PUBLIC_CONTACT_ENDPOINT?.trim());
     const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
     const disabled = !endpoint && !hydrated;
-    const [draft, setDraft] = useState("");
+    const [draft, setDraft] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
     const messageRef = useRef<HTMLTextAreaElement>(null);
     const hintId = useId();
@@ -40,12 +39,14 @@ function ContactFields({ quote = "" }: { quote?: string }) {
         const values = new FormData(event.currentTarget);
         const name = String(values.get("name") ?? "").trim();
         const phone = String(values.get("contactInfo") ?? "").trim();
-        setDraft([content.site_contact_message_intro, quote, `${content.site_contact_name}: ${name}`, `${content.site_contact_phone}: ${phone}`].filter(Boolean).join("\n"));
+        const needs = String(values.get("needs") ?? "").trim();
+        setDraft([content.site_contact_message_intro, quote, needs, `${content.site_contact_name}: ${name}`, `${content.site_contact_phone}: ${phone}`].filter(Boolean).join("\n"));
         setNotice("");
         if (draft) messageRef.current?.focus();
     }
 
     async function copyMessage() {
+        if (!draft?.trim()) return;
         try {
             await navigator.clipboard.writeText(draft);
             setNotice(content.site_contact_copied);
@@ -58,7 +59,7 @@ function ContactFields({ quote = "" }: { quote?: string }) {
 
     return (
         <div className={styles.form}>
-            <form method="post" action={endpoint || undefined} onSubmit={endpoint ? undefined : prepareMessage} onInput={draft ? () => { setDraft(""); setNotice(""); } : undefined}>
+            <form method="post" action={endpoint || undefined} onSubmit={endpoint ? undefined : prepareMessage} onInput={draft !== null ? () => { setDraft(null); setNotice(""); } : undefined}>
                 {quote && <p data-contact-quote className={styles.formHint}>{quote}</p>}
                 <div className={styles.fields}>
                     <label>
@@ -70,19 +71,26 @@ function ContactFields({ quote = "" }: { quote?: string }) {
                         <input name="contactInfo" type="tel" autoComplete="tel" enterKeyHint="done" required pattern={phonePattern} maxLength={24} disabled={disabled} />
                     </label>
                 </div>
+                {quote && (
+                    <div className={styles.needs}>
+                        <input type="hidden" name="request" value={quote} />
+                        <label htmlFor={`${hintId}-needs`}>{wholesaleContent.wholesale_contact_title}</label>
+                        <textarea id={`${hintId}-needs`} name="needs" rows={3} maxLength={600} disabled={disabled} aria-describedby={`${hintId}-guide`} />
+                        <p id={`${hintId}-guide`} className={styles.formHint}>{wholesaleContent.wholesale_contact_intro}</p>
+                    </div>
+                )}
                 {!endpoint && <p id={hintId} className={styles.formHint}>{content.site_contact_draft_hint}</p>}
-                <Button type="submit" fullWidth className={styles.submit} disabled={disabled} aria-describedby={endpoint ? undefined : hintId}>
+                <Button type="submit" dark fullWidth disabled={disabled} aria-describedby={endpoint ? undefined : hintId}>
                     {endpoint ? content.site_contact_submit : "Soạn tin nhắn Zalo"}
-                    <LinkMarker />
                 </Button>
             </form>
 
-            {draft && (
+            {draft !== null && (
                 <div className={styles.draft}>
-                    <textarea ref={messageRef} aria-label={content.site_contact_message_label} aria-describedby={hintId} value={draft} readOnly rows={4} />
+                    <textarea ref={messageRef} aria-label={content.site_contact_message_label} aria-describedby={hintId} value={draft} onChange={event => { setDraft(event.target.value); setNotice(""); }} rows={quote ? 6 : 4} />
                     <div className={styles.actions}>
-                        <button type="button" onClick={copyMessage}>{content.site_contact_copy}</button>
-                        <a href={ZALO_URL} target="_blank" rel="noreferrer">{content.site_contact_zalo}</a>
+                        <Button onClick={copyMessage} disabled={!draft.trim()}>{content.site_contact_copy}</Button>
+                        <Button href={ZALO_URL} dark target="_blank" rel="noreferrer">{content.site_contact_zalo}</Button>
                     </div>
                 </div>
             )}

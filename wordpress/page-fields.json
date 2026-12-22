@@ -164,7 +164,7 @@
         "type": "textarea"
       },
       "home_free_shipping_threshold": {
-        "label": "Quyền lợi · Miễn phí giao hàng trên",
+        "label": "Quyền lợi · Miễn phí giao hàng từ",
         "type": "number",
         "default": 500000,
         "required": true,
@@ -523,6 +523,24 @@
       "products_li_3": {
         "label": "li: Thông tin nguồn gốc và sơ chế rõ ràng",
         "default": "Thông tin nguồn gốc và sơ chế rõ ràng"
+      },
+      "products_pick_1": {
+        "label": "Gói cho gợi ý thứ nhất",
+        "type": "post_object",
+        "allowMissing": true,
+        "default": 17
+      },
+      "products_pick_2": {
+        "label": "Gói cho gợi ý thứ hai",
+        "type": "post_object",
+        "allowMissing": true,
+        "default": 23
+      },
+      "products_pick_3": {
+        "label": "Gói cho gợi ý thứ ba",
+        "type": "post_object",
+        "allowMissing": true,
+        "default": 19
       },
       "products_reveallink_1": {
         "label": "RevealLink: Chọn cà phê của bạn",
@@ -1283,25 +1301,25 @@
       },
       "wholesale_benefit_3_title": {
         "label": "Lợi ích 3 · Tiêu đề",
-        "default": "Thử hạt ngay tại quán",
+        "default": "Hỏi về mẫu thử",
         "allowMissing": true,
         "required": true
       },
       "wholesale_benefit_3_description": {
         "label": "Lợi ích 3 · Mô tả",
-        "default": "Trao đổi về mẫu thử để nếm hạt với chính công thức và thiết bị quán đang dùng.",
+        "default": "Hỏi Vườn về loại hạt có thể thử, lượng mẫu, chi phí và cách nhận.",
         "allowMissing": true,
         "required": true
       },
       "wholesale_benefit_4_title": {
         "label": "Lợi ích 4 · Tiêu đề",
-        "default": "Nguồn cung theo nhịp pha",
+        "default": "Báo giá theo lượng dùng",
         "allowMissing": true,
         "required": true
       },
       "wholesale_benefit_4_description": {
         "label": "Lợi ích 4 · Mô tả",
-        "default": "Thống nhất quy cách, báo giá theo lượng dùng và lịch nhận phù hợp với quán.",
+        "default": "Cho Vườn biết quán dùng bao nhiêu kg mỗi tháng hoặc bán khoảng bao nhiêu ly mỗi ngày.",
         "allowMissing": true,
         "required": true
       },
@@ -1312,16 +1330,36 @@
         "required": true
       },
       "wholesale_standards_title": {
-        "label": "Thông tin từng dòng hạt · Tiêu đề",
-        "default": "Thông tin từng dòng hạt",
+        "label": "Lấy sỉ · Tiêu đề",
+        "default": "Trước khi đặt lô đầu tiên",
         "allowMissing": true,
         "required": true
       },
       "wholesale_standards_intro": {
-        "label": "Thông tin từng dòng hạt · Giới thiệu",
-        "default": "Là Vườn công khai các thông số trên từng trang sản phẩm để quán so sánh các dòng hạt trước khi chọn mẫu.",
+        "label": "Lấy sỉ · Giới thiệu",
+        "default": "Khi trao đổi với Vườn, bạn có thể dùng những câu hỏi này để tính lượng hạt cần nhập và chi phí cho quán.",
         "allowMissing": true,
         "required": true
+      },
+      "wholesale_standards_item_1": {
+        "label": "Lấy sỉ · Lượng nhập",
+        "default": "Lần đầu cần lấy bao nhiêu kg? Có thể ghép nhiều dòng hạt không?",
+        "allowMissing": true
+      },
+      "wholesale_standards_item_2": {
+        "label": "Lấy sỉ · Mẫu thử",
+        "default": "Gói mẫu có bao nhiêu gram và chi phí gửi mẫu là bao nhiêu?",
+        "allowMissing": true
+      },
+      "wholesale_standards_item_3": {
+        "label": "Lấy sỉ · Báo giá",
+        "default": "Giá tính theo từng đơn hay tổng lượng hạt quán nhập mỗi tháng?",
+        "allowMissing": true
+      },
+      "wholesale_standards_item_4": {
+        "label": "Lấy sỉ · Lịch giao",
+        "default": "Khi nào quán nhận được hạt và cần đặt lại trước bao lâu?",
+        "allowMissing": true
       },
       "wholesale_faq_title": {
         "label": "Hỏi đáp · Tiêu đề",

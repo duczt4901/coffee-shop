@@ -1,4 +1,5 @@
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
+import { FeaturedProducts } from "@/components/sections/home-page";
 import { aboutContent as content, homeContent as home } from "@/data/page-content";
 import { aboutImages, homeImages } from "@/data/page-images";
 import { EditorialDivider, EditorialPhoto as Photo } from "./ve-chung-toi/EditorialHero";
@@ -34,8 +35,8 @@ const journeyPhotos = [
 
 export function HomeOpeningSections() {
     return (
-        <div className={`${editorialStyles.editorialTypography} ${styles.editorialOpening}`}>
-            <section data-section="coffee-intro" className={styles.introLayout} aria-labelledby="about-everyday-title">
+        <div className={styles.editorialOpening}>
+            <section data-section="coffee-intro" className={`${editorialStyles.editorialTypography} ${styles.introLayout}`} aria-labelledby="about-everyday-title">
                 <Photo className={styles.introPhoto} src={aboutImages.about_image_ripe_coffee_cherries} alt="Sắc đỏ và xanh của những trái cà phê chín" sizes="(min-width: 721px) 36vw, 100vw" />
                 <EditorialReveal as="div" className={styles.introCopy}>
                     <h2 id="about-everyday-title">
@@ -48,9 +49,11 @@ export function HomeOpeningSections() {
                 </EditorialReveal>
             </section>
 
+            <FeaturedProducts limit={4} className={styles.featuredShelf} />
+
             <EditorialDivider className={styles.storyDivider} />
 
-            <section data-section="coffee-journey" aria-labelledby="home-journey-title">
+            <section data-section="coffee-journey" className={editorialStyles.editorialTypography} aria-labelledby="home-journey-title">
                 <EditorialReveal as="header" data-section-text-split className={styles.journeyHeader}>
                     <h2 id="home-journey-title" data-reveal="words">{home.home_journey_title}</h2>
                     <div data-reveal-wrap className={styles.journeySummary}>

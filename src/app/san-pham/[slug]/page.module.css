@@ -47,7 +47,6 @@
     font-size: clamp(1rem, 1.18vw, 1.0625rem);
     color: var(--product-copy);
 }
-.description > :is(p:not(:has(img)), ul, ol, blockquote) { max-inline-size: 74ch; }
 .description > * + * { margin-block-start: 1rem; }
 .description > * + :is(img, figure, p:has(img)),
 .description > :is(img, figure, p:has(img)) + * {

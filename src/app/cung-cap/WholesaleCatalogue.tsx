@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/Button";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { EditorialReveal, RevealLine } from "@/components/ui/EditorialReveal";
 import { wholesaleHref } from "@/lib/wholesale";
@@ -120,7 +121,7 @@ export function WholesaleCatalogue() {
                                         </div>
                                         <div className={styles.quote}>
                                             <p>{content.wholesale_catalogue_quote}</p>
-                                            <Link href={wholesaleHref(product)}>{content.wholesale_contact_cta}</Link>
+                                            <Button href={wholesaleHref(product)}>{content.wholesale_contact_cta}</Button>
                                         </div>
                                     </div>
                                     {index === entries.length - 1 && <RevealLine side="bottom" className={styles.rule} />}

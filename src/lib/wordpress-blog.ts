@@ -3,7 +3,7 @@ import { isWordPressConfigured, WordPressApiError, wordpress } from "./wordpress
 import { wordPressText } from "./wordpress-content";
 
 export const getWordPressBlog = cache(async () => {
-    if (!isWordPressConfigured()) return null;
+    if (process.env.WORDPRESS_BLOG_PUBLIC !== "true" || !isWordPressConfigured()) return null;
     const first = await wordpress.getPosts({ perPage: 100 });
     const posts = [...first.items];
     for (let page = 2; page <= first.totalPages; page++) {

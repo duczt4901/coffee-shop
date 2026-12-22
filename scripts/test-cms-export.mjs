@@ -128,7 +128,7 @@ try {
     }
     process.chdir(fixture);
     const { port } = server.address();
-    const env = { ...process.env, ...pageEnv, WORDPRESS_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/`, WOOCOMMERCE_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/` };
+    const env = { ...process.env, ...pageEnv, WORDPRESS_BLOG_PUBLIC: "true", WORDPRESS_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/`, WOOCOMMERCE_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/` };
     await run(["scripts/generate-products.mjs"], env);
     await run(["scripts/generate-pages.mjs"], env);
     const stale = "/images/products/wp-999-0123456789abcdef.webp";

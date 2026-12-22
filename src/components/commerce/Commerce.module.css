@@ -683,43 +683,26 @@
     padding-block-end: 1.5rem;
 }
 
-.wholesaleLink {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.625rem 0.5rem;
+.wholesale .wholesaleLink {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0.625rem;
     padding: 1rem;
-    background: var(--white);
-    color: var(--product-ink);
-}
-
-.wholesaleLink svg {
-    width: 0.625rem;
-    height: 0.625rem;
-    margin: 0.4375rem;
+    text-align: start;
+    font-size: var(--product-label-size);
+    font-weight: 500;
 }
 
 .wholesaleDescription {
-    grid-column: 1 / -1;
     max-width: 32em;
+    letter-spacing: normal;
+    text-transform: none;
     font-size: var(--product-text-size);
     font-weight: 400;
     line-height: 1.35;
-    opacity: 0.65;
+    opacity: 0.8;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-    .wholesaleLink { transition: background-color 150ms, color 0s linear 45ms; }
-    .wholesaleDescription { transition: opacity 0s linear 45ms; }
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .wholesaleLink:hover { color: var(--product-coffee); background: var(--product-hover); }
-    .wholesaleLink:hover .wholesaleDescription { opacity: 1; }
-}
-
-.wholesaleLink:focus-visible { color: var(--product-coffee); background: var(--product-hover); }
-.wholesaleLink:focus-visible .wholesaleDescription { opacity: 1; }
 
 .purchaseActions {
     display: grid;
@@ -799,7 +782,6 @@
     .wholesale {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .wholesaleLink { align-content: start; }
 }
 
 @media (min-width: 75rem) {
@@ -834,10 +816,20 @@
 }
 
 .purchaseAvailability {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
     padding-block: 0.75rem;
     color: var(--muted-foreground);
     font-size: var(--label-size);
     font-weight: 500;
+}
+
+.purchaseAvailability a {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
 @media (max-width: 55.999rem) {

@@ -1,4 +1,62 @@
 {
+  "home_benefits_details": {
+    "label": "Quyền lợi · Tiêu đề hộp nội dung",
+    "default": "Quyền lợi khi mua trực tiếp",
+    "allowMissing": true,
+    "required": true
+  },
+  "home_benefits_close": {
+    "label": "Quyền lợi · Nút đóng",
+    "default": "Đóng",
+    "allowMissing": true,
+    "required": true
+  },
+  "home_benefit_1_title": {
+    "label": "Quyền lợi · Mục 1 · Tiêu đề",
+    "default": "Cà phê từ Lâm Đồng",
+    "allowMissing": true,
+    "required": true
+  },
+  "home_benefit_1_description": {
+    "label": "Quyền lợi · Mục 1 · Nội dung",
+    "default": "Các dòng Robusta và Arabica có thông tin xuất xứ, sơ chế và mức rang ngay trên trang sản phẩm.",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "home_benefit_2_title": {
+    "label": "Quyền lợi · Mục 2 · Tiêu đề",
+    "default": "Miễn phí giao hàng từ {free_shipping}",
+    "allowMissing": true,
+    "required": true,
+    "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên.",
+    "legacyTokens": [
+      "500.000đ",
+      "500.000 ₫"
+    ]
+  },
+  "home_benefit_2_description": {
+    "label": "Quyền lợi · Mục 2 · Nội dung",
+    "default": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+    "allowMissing": true,
+    "type": "textarea",
+    "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên.",
+    "legacyTokens": [
+      "500.000đ",
+      "500.000 ₫"
+    ]
+  },
+  "home_benefit_3_title": {
+    "label": "Quyền lợi · Mục 3 · Tiêu đề",
+    "default": "Thanh toán khi nhận hàng",
+    "allowMissing": true,
+    "required": true
+  },
+  "home_benefit_3_description": {
+    "label": "Quyền lợi · Mục 3 · Nội dung",
+    "default": "Đặt hàng COD, không cần thanh toán trước. Cửa hàng liên hệ xác nhận thông tin trước khi giao.",
+    "allowMissing": true,
+    "type": "textarea"
+  },
   "site_nav_order": {
     "label": "Thứ tự mục trong menu chính",
     "default": [

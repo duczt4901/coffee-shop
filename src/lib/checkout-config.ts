@@ -19,6 +19,9 @@ export function getShipping(subtotal: number, config: ShippingPolicy): number | 
 }
 
 export async function loadCheckoutConfig(signal: AbortSignal): Promise<StorefrontCheckoutConfig> {
+    if (process.env.NEXT_PUBLIC_LAVUON_PREVIEW === "true") {
+        return { ...shippingPolicy, enabled: false, turnstileSiteKey: "" };
+    }
     const response = await fetch("/api/checkout-config", {
         signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
     });

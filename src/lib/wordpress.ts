@@ -74,6 +74,18 @@ const contentPageSchema = z.object({
     ...optionalSeo,
 });
 const siteSettingsSchema = z.object({
+    revision: z.string().uuid().optional(),
+    storefront: z.object({
+        version: z.literal(2),
+        threshold: z.number().int().positive().max(999999999999),
+        faq: z.array(z.object({
+            id: z.string().regex(/^(?:q|post-)\d+$/),
+            topic: z.enum(["ca-phe", "cach-pha", "bao-quan", "dat-hang", "hop-tac"]),
+            question: z.string().trim().min(1).max(10000),
+            answer: z.string().trim().min(1).max(10000),
+        })).min(1),
+        selection: z.object({ wholesale: z.array(z.string()), products: z.array(z.string()) }),
+    }).optional(),
     fields: z.record(z.string(), z.unknown()),
     images: z.record(z.string(), z.number().int().nonnegative()),
     seo: z.object({

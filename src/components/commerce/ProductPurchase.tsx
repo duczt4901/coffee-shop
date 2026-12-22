@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { FaqItem } from "@/app/faq/FaqContent";
-import { siteContent, wholesaleContent } from "@/data/page-content";
-import { LinkMarker } from "@/components/ui/LinkMarker";
+import { homeContent, siteContent, wholesaleContent } from "@/data/page-content";
 import { wholesaleHref } from "@/lib/wholesale";
 import type { Product } from "@/data/products";
 import { cartItemKey, formatPrice, getCheckoutHref, MAX_QUANTITY, getInitialProductOption, getProductOptions } from "@/lib/commerce";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
-import { RollingButton } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { BenefitsSection } from "@/components/sections/home-page/BenefitsSection";
 import { ProductMainImage } from "./ProductGallery";
@@ -141,26 +140,35 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
                             <BenefitsSection variant="purchase" promotion={promotion} />
                             <div data-reveal="block" className={styles.purchaseRow}>
                                 <Quantity value={quantity} max={Math.max(1, remaining)} disabled={!cart.ready || !remaining || checkingOut} onChange={changeQuantity} />
-                                <RollingButton data-product-add onClick={() => purchase("cart")} disabled={purchaseDisabled}>
+                                <Button data-product-add onClick={() => purchase("cart")} disabled={purchaseDisabled}>
                                     Thêm vào giỏ hàng
-                                </RollingButton>
+                                </Button>
                             </div>
-                            <RollingButton dark data-product-buy data-reveal="block" onClick={() => purchase("checkout")} disabled={purchaseDisabled}>
+                            <Button dark data-product-buy data-reveal="block" onClick={() => purchase("checkout")} disabled={purchaseDisabled}>
                                 Mua ngay
-                            </RollingButton>
+                            </Button>
                         </>
-                    ) : <p className={styles.purchaseAvailability}>Tạm hết hàng</p>}
+                    ) : (
+                        <p className={styles.purchaseAvailability}>
+                            Tạm hết hàng
+                            <Link href="/san-pham/">{homeContent.featured_reveallink_1} {homeContent.featured_em_3}</Link>
+                        </p>
+                    )}
                 </div>
                 <div data-product-accordion data-reveal="block" className={styles.purchaseAccordion}>
                     {orderDetails}
                     <FaqItem id="product-wholesale" name="product-purchase" question={siteContent.site_nav_wholesale} answer={
                         <div data-product-wholesale className={styles.wholesale}>
                             {wholesaleLinks.map(({ title, description, sample }) => (
-                                <Link key={sample ? "sample" : "quote"} href={wholesaleHref(product, available ? selected.id : undefined, sample)} className={styles.wholesaleLink}>
-                                    <span className={styles.purchaseLabel}>{title}</span>
-                                    <LinkMarker />
-                                    <span className={styles.wholesaleDescription}>{description}</span>
-                                </Link>
+                                <Button
+                                    key={sample ? "sample" : "quote"}
+                                    href={wholesaleHref(product, available ? selected.id : undefined, sample)}
+                                    fullWidth
+                                    className={styles.wholesaleLink}
+                                    description={<span className={styles.wholesaleDescription}>{description}</span>}
+                                >
+                                    {title}
+                                </Button>
                             ))}
                         </div>
                     } />

@@ -1,0 +1,404 @@
+{
+  "home": {
+    "id": 24,
+    "title": "Trang chủ",
+    "path": "/",
+    "sections": {
+      "Mở đầu": {
+        "hero_slogan": "Hero: khẩu hiệu",
+        "home_image_coffee_cherry_sorting_hero_poster": "Ảnh chờ video đầu trang",
+        "home_video_hero": "Hero · Video MP4 (tối đa 20 MB, không cần âm thanh)"
+      },
+      "Quyền lợi mua hàng": {
+        "home_benefits_details": "Quyền lợi · Tiêu đề hộp nội dung",
+        "home_benefits_close": "Quyền lợi · Nút đóng",
+        "home_benefit_1_title": "Quyền lợi · Mục 1 · Tiêu đề",
+        "home_benefit_1_description": "Quyền lợi · Mục 1 · Nội dung",
+        "home_free_shipping_threshold": "Quyền lợi · Miễn phí giao hàng từ",
+        "home_benefit_2_title": "Quyền lợi · Mục 2 · Tiêu đề",
+        "home_benefit_2_description": "Quyền lợi · Mục 2 · Nội dung",
+        "home_benefit_3_title": "Quyền lợi · Mục 3 · Tiêu đề",
+        "home_benefit_3_description": "Quyền lợi · Mục 3 · Nội dung"
+      },
+      "Hành trình": {
+        "home_journey_title": "Hành trình · Tiêu đề",
+        "home_journey_intro": "Hành trình · Giới thiệu",
+        "home_journey_cta": "Hành trình · Nút xem câu chuyện",
+        "home_journey_gallery": "Hành trình · Nhãn bộ ảnh",
+        "home_journey_1_title": "Hành trình · Ảnh 1 · Tiêu đề",
+        "home_journey_1_first": "Hành trình · Ảnh 1 · Dòng 1",
+        "home_journey_1_second": "Hành trình · Ảnh 1 · Dòng 2",
+        "home_journey_2_title": "Hành trình · Ảnh 2 · Tiêu đề",
+        "home_journey_2_first": "Hành trình · Ảnh 2 · Dòng 1",
+        "home_journey_2_second": "Hành trình · Ảnh 2 · Dòng 2",
+        "home_journey_3_title": "Hành trình · Ảnh 3 · Tiêu đề",
+        "home_journey_3_first": "Hành trình · Ảnh 3 · Dòng 1",
+        "home_journey_3_second": "Hành trình · Ảnh 3 · Dòng 2",
+        "home_journey_4_title": "Hành trình · Ảnh 4 · Tiêu đề",
+        "home_journey_4_first": "Hành trình · Ảnh 4 · Dòng 1",
+        "home_journey_4_second": "Hành trình · Ảnh 4 · Dòng 2",
+        "home_image_lam_dong_coffee_farm_panorama": "Toàn cảnh vườn cà phê",
+        "home_image_coffee_cherry_harvest": "Thu hái cà phê",
+        "home_image_sun_dried_coffee_cherries": "Phơi quả cà phê",
+        "home_image_journey_drinks": "Hành trình · Những tách cà phê"
+      },
+      "Giới thiệu Là Vườn": {
+        "process_p_1": "Đoạn văn 1",
+        "process_h2_1": "Tiêu đề 1",
+        "process_em_1": "Chữ nhấn 1",
+        "process_em_2": "Chữ nhấn 2",
+        "process_p_2": "Đoạn văn 2",
+        "process_h3_1": "Tiêu đề phụ 1",
+        "process_h3_2": "Tiêu đề phụ 2",
+        "process_p_3": "Đoạn văn 3",
+        "process_reveallink_1": "Nút 1",
+        "process_em_3": "Chữ nhấn 3",
+        "process_blockquote_1": "Trích dẫn 1",
+        "process_figcaption_1": "Chú thích 1",
+        "process_span_1": "Dòng chữ 1",
+        "home_image_coffee_parchment_drying": "Phơi cà phê thóc",
+        "home_image_coffee_harvest_bucket": "Giỏ thu hoạch",
+        "home_image_raised_coffee_drying_beds": "Giàn phơi cà phê",
+        "home_image_coffee_processing_stages": "Các bước sơ chế",
+        "home_image_coffee_beans_winnowing": "Sàng cà phê",
+        "home_image_coffee_drying_raking": "Đảo cà phê trên sân phơi"
+      },
+      "Cà phê cho quán": {
+        "bag_span_1": "Dòng chữ 1",
+        "bag_span_2": "Dòng chữ 2",
+        "bag_span_3": "Dòng chữ 3",
+        "bag_h2_1": "Tiêu đề 1",
+        "bag_p_1": "Đoạn văn 1",
+        "home_image_scene_products": "Cảnh ba túi cà phê và phin",
+        "home_image_beans_back_desktop": "Hạt phía sau · desktop",
+        "home_image_beans_back_mobile": "Hạt phía sau · mobile",
+        "home_image_beans_middle_desktop": "Hạt ở giữa · desktop",
+        "home_image_beans_middle_mobile": "Hạt ở giữa · mobile",
+        "home_image_beans_front_desktop": "Hạt phía trước · desktop",
+        "home_image_beans_front_mobile": "Hạt phía trước · mobile"
+      },
+      "Sản phẩm nổi bật": {
+        "featured_p_1": "Đoạn văn 1",
+        "featured_em_1": "Chữ nhấn 1",
+        "featured_h2_1": "Tiêu đề 1",
+        "featured_em_2": "Chữ nhấn 2",
+        "featured_h2_2": "Tiêu đề 2",
+        "featured_reveallink_1": "Nút 1",
+        "featured_em_3": "Chữ nhấn 3"
+      },
+      "Chia sẻ và SEO": {
+        "home_image_share": "Ảnh chia sẻ riêng của trang · 1200 × 630 px"
+      }
+    }
+  },
+  "about": {
+    "id": 28,
+    "title": "Về chúng tôi",
+    "path": "/ve-chung-toi/",
+    "sections": {
+      "Mở đầu": {
+        "about_h1_1": "Tiêu đề chính 1",
+        "about_h1_2": "Tiêu đề chính 2",
+        "about_image_coffee_drinks_assortment": "Những tách cà phê"
+      },
+      "Giá trị của Vườn": {
+        "about_h2_5": "Tiêu đề 5",
+        "about_h2_6": "Tiêu đề 6",
+        "about_p_4": "Đoạn văn 4",
+        "about_image_coffee_harvest_bucket": "Giỏ thu hoạch",
+        "about_image_coffee_beans_winnowing": "Sàng cà phê",
+        "about_image_coffee_drying_raking": "Đảo cà phê trên sân phơi"
+      },
+      "Vùng trồng": {
+        "about_h2_3": "Tiêu đề 3",
+        "about_h2_4": "Tiêu đề 4",
+        "about_p_3": "Đoạn văn 3",
+        "about_image_raised_coffee_drying_beds": "Giàn phơi cà phê"
+      },
+      "Hẹn nhau một tách": {
+        "about_h2_1": "Tiêu đề 1",
+        "about_h2_2": "Tiêu đề 2",
+        "about_p_1": "Đoạn văn 1",
+        "about_cta_1": "Nút 1",
+        "about_image_coffee_roast_levels": "Mức rang cà phê"
+      },
+      "Dùng trên Trang chủ": {
+        "about_h2_7": "Tiêu đề 7",
+        "about_h2_8": "Tiêu đề 8",
+        "about_p_5": "Đoạn văn 5",
+        "about_p_6": "Đoạn văn 6",
+        "about_cta_2": "Nút 2",
+        "about_image_ripe_coffee_cherries": "Quả cà phê chín"
+      },
+      "Chia sẻ và SEO": {
+        "about_image_share": "Ảnh chia sẻ riêng của trang · 1200 × 630 px"
+      }
+    }
+  },
+  "story": {
+    "id": 31,
+    "title": "Câu chuyện",
+    "path": "/cau-chuyen/",
+    "sections": {
+      "Mở đầu": {
+        "story_eyebrow_1": "Dòng dẫn 1",
+        "story_chapter_1": "chapter: Câu chuyện cà phê · Lâm Đồng",
+        "story_h1_1": "Tiêu đề chính 1",
+        "story_em_1": "Chữ nhấn 1",
+        "story_h1_2": "Tiêu đề chính 2",
+        "story_lede_1": "Lời dẫn 1",
+        "story_image_lam_dong_coffee_farm": "Vườn cà phê"
+      },
+      "Vùng trồng": {
+        "story_eyebrow_2": "Dòng dẫn 2",
+        "story_h2_1": "Tiêu đề 1",
+        "story_em_2": "Chữ nhấn 2",
+        "story_lede_2": "Lời dẫn 2",
+        "story_p_1": "Đoạn văn 1",
+        "story_strong_1": "Thông tin nổi bật 1",
+        "story_span_1": "Dòng chữ 1",
+        "story_image_lam_dong_coffee_farm_panorama": "Toàn cảnh vườn cà phê"
+      },
+      "Thu hái": {
+        "story_eyebrow_3": "Dòng dẫn 3",
+        "story_h2_2": "Tiêu đề 2",
+        "story_em_3": "Chữ nhấn 3",
+        "story_lede_3": "Lời dẫn 3",
+        "story_p_2": "Đoạn văn 2",
+        "story_strong_2": "Thông tin nổi bật 2",
+        "story_span_2": "Dòng chữ 2",
+        "story_image_coffee_harvest_bucket": "Giỏ thu hoạch"
+      },
+      "Sơ chế": {
+        "story_eyebrow_4": "Dòng dẫn 4",
+        "story_h2_3": "Tiêu đề 3",
+        "story_em_4": "Chữ nhấn 4",
+        "story_p_3": "Đoạn văn 3",
+        "story_p_4": "Đoạn văn 4",
+        "story_image_coffee_drying_beds_aerial": "Sân phơi nhìn từ trên cao"
+      },
+      "Rang": {
+        "story_eyebrow_5": "Dòng dẫn 5",
+        "story_h2_4": "Tiêu đề 4",
+        "story_em_5": "Chữ nhấn 5",
+        "story_h2_5": "Tiêu đề 5",
+        "story_lede_4": "Lời dẫn 4",
+        "story_p_5": "Đoạn văn 5",
+        "story_image_coffee_roast_levels": "Mức rang cà phê"
+      },
+      "Pha chế": {
+        "story_eyebrow_6": "Dòng dẫn 6",
+        "story_h2_6": "Tiêu đề 6",
+        "story_em_6": "Chữ nhấn 6",
+        "story_lede_5": "Lời dẫn 5",
+        "story_brewingnote_1": "brewingNote: Chậm lại · Ngửi hương · Nhấp một ngụm",
+        "story_image_coffee_drinks_assortment": "Những tách cà phê"
+      },
+      "Chia sẻ và SEO": {
+        "story_image_share": "Ảnh chia sẻ riêng của trang · 1200 × 630 px"
+      }
+    }
+  },
+  "products": {
+    "id": 34,
+    "title": "Sản phẩm",
+    "path": "/san-pham/",
+    "sections": {
+      "Danh mục": {
+        "products_h1_1": "Tiêu đề chính 1",
+        "products_p_1": "Đoạn văn 1",
+        "products_h2_2": "Tiêu đề 2",
+        "products_h2_3": "Tiêu đề 3",
+        "products_li_1": "Mục 1",
+        "products_li_2": "Mục 2",
+        "products_li_3": "Mục 3",
+        "products_pick_1": "Gói cho gợi ý thứ nhất",
+        "products_pick_2": "Gói cho gợi ý thứ hai",
+        "products_pick_3": "Gói cho gợi ý thứ ba",
+        "products_reveallink_1": "Nút 1"
+      },
+      "Ưu đãi và giao hàng": {
+        "products_shipping_note": "Chi tiết · Ghi chú giao hàng trên nút mua",
+        "products_promotion_note": "Chi tiết · Ưu đãi trên nút mua",
+        "products_returns_title": "Chi tiết · Nhãn hỗ trợ đổi trả"
+      },
+      "Chi tiết sản phẩm": {
+        "products_description_heading": "Chi tiết · Mô tả",
+        "products_specs_heading": "Chi tiết · Bảng thông số",
+        "products_gallery_title": "Chi tiết · Tiêu đề bộ ảnh",
+        "products_origin_title": "Chi tiết · Tiêu đề câu chuyện",
+        "products_story_cta": "Chi tiết · Nút đọc câu chuyện",
+        "products_drying_caption": "Chi tiết · Chú thích ảnh phơi",
+        "products_harvest_caption": "Chi tiết · Chú thích ảnh thu hái",
+        "products_image_coffee_cherry_harvest": "Chi tiết sản phẩm · Thu hái cà phê",
+        "products_image_sun_dried_coffee_cherries": "Chi tiết sản phẩm · Phơi cà phê",
+        "products_image_coffee_drinks_assortment": "Những tách cà phê"
+      },
+      "Chia sẻ và SEO": {
+        "products_image_share": "Ảnh chia sẻ riêng của trang · 1200 × 630 px"
+      }
+    }
+  },
+  "contact": {
+    "id": 37,
+    "title": "Liên hệ",
+    "path": "/lien-he/",
+    "sections": {
+      "Mở đầu": {
+        "contact_h1_1": "Tiêu đề chính 1",
+        "contact_intro_1": "intro: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do e",
+        "contact_image_intro": "Ảnh đầu trang (tuỳ chọn)"
+      },
+      "Địa chỉ và điện thoại": {
+        "contact_h2_1": "Tiêu đề 1",
+        "contact_h2_2": "Tiêu đề 2",
+        "contact_reveallink_1": "Nút 1"
+      },
+      "Email và liên kết": {
+        "contact_label_1": "Nhãn 1",
+        "contact_label_2": "Nhãn 2",
+        "contact_email_2": "email: ipsum@example.com",
+        "contact_label_3": "Nhãn 3",
+        "contact_email_3": "email: dolor@example.com",
+        "contact_label_4": "Nhãn 4",
+        "contact_email_4": "email: amet@example.com",
+        "contact_h2_3": "Tiêu đề 3",
+        "contact_reveallink_2": "Nút 2"
+      },
+      "Chia sẻ và SEO": {
+        "contact_image_share": "Ảnh chia sẻ riêng của trang · 1200 × 630 px"
+      }
+    }
+  },
+  "faq": {
+    "id": 40,
+    "title": "Câu hỏi thường gặp",
+    "path": "/faq/",
+    "sections": {
+      "Mở đầu": {
+        "faq_label_1": "Nhãn 1",
+        "faq_p_1": "Đoạn văn 1",
+        "faq_h1_1": "Tiêu đề chính 1",
+        "faq_image_intro": "Ảnh đầu trang (tuỳ chọn)"
+      },
+      "Nhóm câu hỏi": {
+        "faq_title_1": "title: Cà phê của chúng tôi",
+        "faq_title_2": "title: Cách pha",
+        "faq_title_3": "title: Bảo quản",
+        "faq_title_4": "title: Đặt hàng & giao nhận",
+        "faq_title_5": "title: Hợp tác"
+      },
+      "Thư viện câu hỏi": {
+        "faq_question_answer_1": "question_answer: Là Vườn Coffee có những dòng cà phê nào?",
+        "faq_question_answer_2": "question_answer: Bộ sưu tập hiện có cà phê Robusta và Arabica, với nhiều lựa chọn ",
+        "faq_question_answer_3": "question_answer: Robusta và Arabica khác nhau thế nào?",
+        "faq_question_answer_4": "question_answer: Robusta thường có vị đậm, thể chất dày và hậu vị rõ. Arabica thườ",
+        "faq_question_answer_5": "question_answer: Cà phê có nguồn gốc từ đâu?",
+        "faq_question_answer_6": "question_answer: Chúng tôi giới thiệu cà phê từ cao nguyên Việt Nam. Vùng trồng và",
+        "faq_question_answer_7": "question_answer: Tôi nên bắt đầu với loại cà phê nào?",
+        "faq_question_answer_8": "question_answer: Nếu thích một tách đậm vị, bạn có thể bắt đầu với Robusta. Nếu th",
+        "faq_question_answer_9": "question_answer: Cà phê nào phù hợp để pha phin?",
+        "faq_question_answer_10": "question_answer: Robusta là một lựa chọn quen thuộc cho phin và cà phê sữa. Arabic",
+        "faq_question_answer_11": "question_answer: Tôi có thể dùng cà phê này cho máy espresso không?",
+        "faq_question_answer_12": "question_answer: Bạn có thể chọn hạt cà phê dựa trên gu vị và mức rang, rồi điều c",
+        "faq_question_answer_13": "question_answer: Nên chọn cà phê hạt hay cà phê xay?",
+        "faq_question_answer_14": "question_answer: Nếu có máy xay, hãy chọn cà phê hạt và xay ngay trước khi pha. Nế",
+        "faq_question_answer_15": "question_answer: Vì sao cà phê của tôi quá đắng hoặc quá nhạt?",
+        "faq_question_answer_16": "question_answer: Hãy thử thay đổi từng yếu tố: lượng cà phê, lượng nước, độ xay ho",
+        "faq_question_answer_17": "question_answer: Nên bảo quản cà phê như thế nào?",
+        "faq_question_answer_18": "question_answer: Đóng kín túi sau mỗi lần sử dụng, để ở nơi khô ráo, thoáng mát và",
+        "faq_question_answer_19": "question_answer: Có nên để cà phê trong tủ lạnh không?",
+        "faq_question_answer_20": "question_answer: Với túi cà phê dùng hằng ngày, một nơi khô mát và bao bì kín thườ",
+        "faq_question_answer_21": "question_answer: Cà phê dùng được trong bao lâu?",
+        "faq_question_answer_22": "question_answer: Hãy kiểm tra ngày rang, hạn sử dụng và hướng dẫn trên bao bì của ",
+        "faq_question_answer_23": "question_answer: Tôi có thể đặt cà phê bằng cách nào?",
+        "faq_question_answer_24": "question_answer: Chọn cà phê, khối lượng và số lượng trên trang Sản phẩm, rồi dùng",
+        "faq_question_answer_25": "question_answer: Phí giao hàng được tính như thế nào?",
+        "faq_question_answer_26": "question_answer: Đơn từ 500.000đ được miễn phí giao hàng. Với đơn dưới mức này, vu",
+        "faq_question_answer_27": "question_answer: Tôi có thể thay đổi thông tin đơn hàng không?",
+        "faq_question_answer_28": "question_answer: Hãy liên hệ sớm và cung cấp thông tin đơn hàng cùng nội dung cần ",
+        "faq_question_answer_29": "question_answer: Tôi cần làm gì nếu sản phẩm nhận được có vấn đề?",
+        "faq_question_answer_30": "question_answer: Giữ lại bao bì, thông tin đơn hàng và ảnh chụp tình trạng sản phẩ",
+        "faq_question_answer_31": "question_answer: Tôi muốn tìm cà phê cho quán, có thể liên hệ ở đâu?",
+        "faq_question_answer_32": "question_answer: Bạn có thể gửi yêu cầu qua trang Liên hệ. Hãy chia sẻ mô hình quá",
+        "faq_question_answer_33": "question_answer: Tôi cần tư vấn thêm về sản phẩm thì sao?",
+        "faq_question_answer_34": "question_answer: Hãy cho chúng tôi biết loại cà phê bạn đang dùng, dụng cụ pha và "
+      },
+      "Liên hệ": {
+        "faq_p_2": "Đoạn văn 2",
+        "faq_h2_1": "Tiêu đề 1",
+        "faq_reveallink_1": "Nút 1"
+      },
+      "Chia sẻ và SEO": {
+        "faq_image_share": "Ảnh chia sẻ riêng của trang · 1200 × 630 px"
+      }
+    }
+  },
+  "wholesale": {
+    "id": 296,
+    "title": "Hợp tác bán sỉ",
+    "path": "/cung-cap/",
+    "sections": {
+      "Mở đầu": {
+        "wholesale_eyebrow": "Hero · Dòng giới thiệu",
+        "wholesale_title_1": "Hero · Tiêu đề dòng 1",
+        "wholesale_title_2": "Hero · Tiêu đề dòng 2",
+        "wholesale_catalogue_cta": "Hero · Nút xem bảng giá",
+        "wholesale_quote_cta": "Hero · Nút nhận báo giá",
+        "wholesale_image_hero": "Bán sỉ · Ảnh hero"
+      },
+      "Danh mục": {
+        "wholesale_catalogue_title": "Catalogue · Tiêu đề",
+        "wholesale_catalogue_quote": "Catalogue · Nhãn báo giá"
+      },
+      "Quyền lợi": {
+        "wholesale_benefits_title": "Lợi ích hợp tác · Tiêu đề",
+        "wholesale_benefit_1_title": "Lợi ích 1 · Tiêu đề",
+        "wholesale_benefit_1_description": "Lợi ích 1 · Mô tả",
+        "wholesale_benefit_2_title": "Lợi ích 2 · Tiêu đề",
+        "wholesale_benefit_2_description": "Lợi ích 2 · Mô tả",
+        "wholesale_benefit_3_title": "Lợi ích 3 · Tiêu đề",
+        "wholesale_benefit_3_description": "Lợi ích 3 · Mô tả",
+        "wholesale_benefit_4_title": "Lợi ích 4 · Tiêu đề",
+        "wholesale_benefit_4_description": "Lợi ích 4 · Mô tả",
+        "wholesale_image_benefit_4": "Lợi ích · Ảnh ba túi cà phê"
+      },
+      "Quy trình": {
+        "wholesale_process_title": "Quy trình · Tiêu đề",
+        "wholesale_step_1_title": "Quy trình · Bước 1 · Tiêu đề",
+        "wholesale_step_1_description": "Quy trình · Bước 1 · Nội dung",
+        "wholesale_step_2_title": "Quy trình · Bước 2 · Tiêu đề",
+        "wholesale_step_2_description": "Quy trình · Bước 2 · Nội dung",
+        "wholesale_step_3_title": "Quy trình · Bước 3 · Tiêu đề",
+        "wholesale_step_3_description": "Quy trình · Bước 3 · Nội dung",
+        "wholesale_step_4_title": "Quy trình · Bước 4 · Tiêu đề",
+        "wholesale_step_4_description": "Quy trình · Bước 4 · Nội dung",
+        "wholesale_image_step_1": "Quy trình · Ảnh bước 1",
+        "wholesale_image_step_2": "Quy trình · Ảnh bước 2",
+        "wholesale_image_step_3": "Quy trình · Ảnh bước 3",
+        "wholesale_image_step_4": "Quy trình · Ảnh bước 4"
+      },
+      "Trước khi đặt lô đầu tiên": {
+        "wholesale_standards_title": "Lấy sỉ · Tiêu đề",
+        "wholesale_standards_intro": "Lấy sỉ · Giới thiệu",
+        "wholesale_standards_item_1": "Lấy sỉ · Lượng nhập",
+        "wholesale_standards_item_2": "Lấy sỉ · Mẫu thử",
+        "wholesale_standards_item_3": "Lấy sỉ · Báo giá",
+        "wholesale_standards_item_4": "Lấy sỉ · Lịch giao"
+      },
+      "Hỏi đáp": {
+        "wholesale_faq_title": "Hỏi đáp · Tiêu đề",
+        "wholesale_faq_selection": "Hỏi đáp · Chọn câu từ FAQ và kéo để sắp xếp"
+      },
+      "Liên hệ": {
+        "wholesale_contact_title": "Liên hệ · Tiêu đề",
+        "wholesale_contact_intro": "Liên hệ · Giới thiệu",
+        "wholesale_contact_cta": "Liên hệ · Nút báo giá",
+        "wholesale_contact_zalo": "Liên hệ · Nút Zalo"
+      },
+      "Chia sẻ và SEO": {
+        "wholesale_image_share": "Ảnh chia sẻ riêng của trang · 1200 × 630 px"
+      }
+    }
+  }
+}

@@ -1,4 +1,6 @@
 .button {
+    --button-surface: var(--white);
+    --button-ink: var(--foreground);
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -10,8 +12,8 @@
     min-width: 0;
     padding: 0.9rem clamp(1.25rem, 3vw, 2.5rem);
     border: 0;
-    background: var(--white);
-    color: var(--foreground);
+    background: var(--button-surface);
+    color: var(--button-ink);
     font-family: var(--font-lexend), Arial, sans-serif;
     font-size: var(--label-size);
     font-weight: 400;
@@ -21,20 +23,15 @@
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
-    transition:
-        background-color 0.2s,
-        color 0.2s;
-}
-:global([data-site-header]) .button,
-:global([data-site-footer]) .button {
-    border: 1px solid var(--control-border);
+    touch-action: manipulation;
 }
 
+.dark {
+    --button-surface: var(--foreground);
+    --button-ink: var(--white);
+}
 .fullWidth {
     width: 100%;
-}
-.button em {
-    font-style: normal;
 }
 .button:disabled {
     opacity: 0.45;
@@ -45,47 +42,26 @@
     outline-offset: 3px;
     box-shadow: 0 0 0 5px var(--background);
 }
-.button.rolling {
-    --button-surface: var(--white);
-    --button-ink: var(--foreground);
-    background: var(--button-surface);
-    color: var(--button-ink);
-    touch-action: manipulation;
-}
-.rolling.dark {
-    --button-surface: var(--foreground);
-    --button-ink: var(--white);
-}
-.button.rolling:focus-visible {
+.button:focus-visible,
+a:focus-visible .button {
     background: var(--button-ink);
     color: var(--button-surface);
 }
 @media (prefers-reduced-motion: no-preference) {
     .button {
-        transition: background-color 200ms, color 200ms, translate 120ms ease-out;
+        transition: background-color 300ms, color 0s linear 100ms, translate 120ms ease-out;
     }
     .button:active:not(:disabled) {
         translate: 0 1px;
-    }
-    .button.rolling {
-        transition: background-color 300ms, color 0s linear 100ms, translate 120ms ease-out;
     }
 }
 .button:focus-visible [data-reveal-word] {
     transform: none !important;
 }
 @media (hover: hover) {
-    .button:hover:not(:disabled) {
-        background: var(--foreground);
-        color: var(--background);
-    }
-    .button.rolling:hover:not(:disabled) {
+    .button:hover:not(:disabled),
+    a:hover .button {
         background: var(--button-ink);
         color: var(--button-surface);
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .button {
-        transition: none;
     }
 }

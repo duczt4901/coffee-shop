@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { ContactForm } from "@/components/ui/ContactForm";
-import { LinkMarker } from "@/components/ui/LinkMarker";
+import { Button } from "@/components/ui/Button";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { CONTACT_ADDRESS, CONTACT_EMAIL, PHONE_HREF, ZALO_PHONE, ZALO_URL } from "@/data/contact";
-import { siteContent as content } from "@/data/page-content";
+import { contactContent, siteContent as content } from "@/data/page-content";
 import { siteImages } from "@/data/page-images";
 import { enhanceWhenVisible } from "@/lib/enhance-when-visible";
 import { siteConfig } from "@/lib/site-config";
@@ -69,17 +69,32 @@ export function SiteFooter() {
                                 </ul>
                             </nav>
 
-                            {!onContactPage && <section className={styles.contact} aria-labelledby="footer-contact-title">
-                                <h2 id="footer-contact-title" className={styles.heading}>{content.site_footer_contact}</h2>
-                                <address>
-                                    {CONTACT_ADDRESS.length > 0 && <p>{CONTACT_ADDRESS.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}</p>}
-                                    <ul>
-                                        {ZALO_PHONE && <li>{content.site_contact_phone} · <a href={PHONE_HREF}>{ZALO_PHONE}</a></li>}
-                                        {(content.site_zalo_url || ZALO_PHONE) && <li><a href={ZALO_URL}>{content.site_drawer_zalo}</a></li>}
-                                        {CONTACT_EMAIL && <li>Email · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>}
-                                    </ul>
+                            {!onContactPage && (
+                                <address className={styles.contact} aria-label={content.site_footer_contact}>
+                                    {CONTACT_ADDRESS.length > 0 && (
+                                        <p>
+                                            <span className={styles.contactLabel}>{contactContent.contact_h2_1}</span>
+                                            {CONTACT_ADDRESS.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}
+                                        </p>
+                                    )}
+                                    {(ZALO_PHONE || content.site_zalo_url) && (
+                                        <p>
+                                            {ZALO_PHONE && <>
+                                                <span className={styles.contactLabel}>{content.site_contact_phone}</span>
+                                                <a href={PHONE_HREF}>{ZALO_PHONE}</a>
+                                                <span aria-hidden="true">&nbsp;·&nbsp;</span>
+                                            </>}
+                                            <a href={ZALO_URL}>Zalo</a>
+                                        </p>
+                                    )}
+                                    {CONTACT_EMAIL && (
+                                        <p>
+                                            <span className={styles.contactLabel}>Email</span>
+                                            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                                        </p>
+                                    )}
                                 </address>
-                            </section>}
+                            )}
                         </div>
 
                         <section className={styles.consultation} aria-labelledby="footer-consultation-title">
@@ -102,10 +117,7 @@ export function SiteFooter() {
                 <ul className={styles.coffeeLinks}>
                     {coffeeLinks.map(({ href, label }) => (
                         <li key={href}>
-                            <Link href={href} className={styles.coffeeLink} prefetch={false}>
-                                {label}
-                                <LinkMarker />
-                            </Link>
+                            <Button href={href} dark={href === "/cung-cap/"} prefetch={false}>{label}</Button>
                         </li>
                     ))}
                 </ul>

@@ -47,7 +47,7 @@ export function FeaturedProducts({ limit = products.length, align = "center", cl
             </EditorialReveal>}
 
             <RevealLink href="/san-pham/">
-                {content.featured_reveallink_1} <em>{content.featured_em_3}</em>
+                {`${content.featured_reveallink_1} ${content.featured_em_3}`}
             </RevealLink>
         </div>
     );

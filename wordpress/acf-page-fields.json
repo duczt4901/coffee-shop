@@ -355,7 +355,7 @@
       },
       {
         "key": "field_coffee_home_free_shipping_threshold",
-        "label": "Quyền lợi · Miễn phí giao hàng trên",
+        "label": "Quyền lợi · Miễn phí giao hàng từ",
         "name": "home_free_shipping_threshold",
         "type": "number",
         "instructions": "Nhập số tiền bằng đồng, ví dụ 500000. Đơn có tiền hàng bằng hoặc cao hơn mức này được miễn phí giao hàng. Cập nhật rồi build/deploy để website nhận nội dung mới.",
@@ -2077,96 +2077,6 @@
         "maxlength": 10000
       },
       {
-        "key": "field_coffee_wholesale_benefits_title",
-        "label": "Lợi ích hợp tác · Tiêu đề",
-        "name": "wholesale_benefits_title",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Vì sao hợp tác cùng Là Vườn?",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_benefit_1_title",
-        "label": "Lợi ích 1 · Tiêu đề",
-        "name": "wholesale_benefit_1_title",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Vùng trồng rõ ràng",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_benefit_1_description",
-        "label": "Lợi ích 1 · Mô tả",
-        "name": "wholesale_benefit_1_description",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Chọn hạt theo vùng trồng và cách sơ chế, từ vị đậm của Robusta đến hương thanh của Arabica.",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_benefit_2_title",
-        "label": "Lợi ích 2 · Tiêu đề",
-        "name": "wholesale_benefit_2_title",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Mức rang theo cách pha",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_benefit_2_description",
-        "label": "Lợi ích 2 · Mô tả",
-        "name": "wholesale_benefit_2_description",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Tìm mức rang phù hợp với phin, espresso hoặc pour over trong menu của quán.",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_benefit_3_title",
-        "label": "Lợi ích 3 · Tiêu đề",
-        "name": "wholesale_benefit_3_title",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Thử hạt ngay tại quán",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_benefit_3_description",
-        "label": "Lợi ích 3 · Mô tả",
-        "name": "wholesale_benefit_3_description",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Trao đổi về mẫu thử để nếm hạt với chính công thức và thiết bị quán đang dùng.",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_benefit_4_title",
-        "label": "Lợi ích 4 · Tiêu đề",
-        "name": "wholesale_benefit_4_title",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Nguồn cung theo nhịp pha",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_benefit_4_description",
-        "label": "Lợi ích 4 · Mô tả",
-        "name": "wholesale_benefit_4_description",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Thống nhất quy cách, báo giá theo lượng dùng và lịch nhận phù hợp với quán.",
-        "maxlength": 10000
-      },
-      {
         "key": "field_coffee_wholesale_process_title",
         "label": "Quy trình · Tiêu đề",
         "name": "wholesale_process_title",
@@ -2175,28 +2085,6 @@
         "required": 1,
         "default_value": "Quy trình hợp tác",
         "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_standards_title",
-        "label": "Thông tin từng dòng hạt · Tiêu đề",
-        "name": "wholesale_standards_title",
-        "type": "text",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Thông tin từng dòng hạt",
-        "maxlength": 10000
-      },
-      {
-        "key": "field_coffee_wholesale_standards_intro",
-        "label": "Thông tin từng dòng hạt · Giới thiệu",
-        "name": "wholesale_standards_intro",
-        "type": "textarea",
-        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
-        "required": 1,
-        "default_value": "Là Vườn công khai các thông số trên từng trang sản phẩm để quán so sánh các dòng hạt trước khi chọn mẫu.",
-        "maxlength": 10000,
-        "rows": 3,
-        "new_lines": ""
       },
       {
         "key": "field_coffee_wholesale_faq_title",
@@ -2374,6 +2262,255 @@
         "maxlength": 10000,
         "rows": 3,
         "new_lines": ""
+      }
+    ],
+    "location": [
+      [
+        {
+          "param": "page",
+          "operator": "==",
+          "value": "296"
+        }
+      ]
+    ],
+    "position": "normal",
+    "style": "default",
+    "active": true,
+    "show_in_rest": 1,
+    "description": "/cung-cap/"
+  },
+  {
+    "key": "group_coffee_products_guidance",
+    "title": "Gói cà phê theo thứ tự ba gợi ý",
+    "fields": [
+      {
+        "key": "field_coffee_products_pick_1",
+        "label": "Gói cho gợi ý thứ nhất",
+        "name": "products_pick_1",
+        "type": "post_object",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": 17,
+        "post_type": [
+          "product"
+        ],
+        "post_status": [
+          "publish"
+        ],
+        "return_format": "id",
+        "allow_null": 1,
+        "multiple": 0,
+        "ui": 1
+      },
+      {
+        "key": "field_coffee_products_pick_2",
+        "label": "Gói cho gợi ý thứ hai",
+        "name": "products_pick_2",
+        "type": "post_object",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": 23,
+        "post_type": [
+          "product"
+        ],
+        "post_status": [
+          "publish"
+        ],
+        "return_format": "id",
+        "allow_null": 1,
+        "multiple": 0,
+        "ui": 1
+      },
+      {
+        "key": "field_coffee_products_pick_3",
+        "label": "Gói cho gợi ý thứ ba",
+        "name": "products_pick_3",
+        "type": "post_object",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": 19,
+        "post_type": [
+          "product"
+        ],
+        "post_status": [
+          "publish"
+        ],
+        "return_format": "id",
+        "allow_null": 1,
+        "multiple": 0,
+        "ui": 1
+      }
+    ],
+    "location": [
+      [
+        {
+          "param": "page",
+          "operator": "==",
+          "value": "34"
+        }
+      ]
+    ],
+    "position": "normal",
+    "style": "default",
+    "active": true,
+    "show_in_rest": 1,
+    "description": "/san-pham/"
+  },
+  {
+    "key": "group_coffee_wholesale_guidance",
+    "title": "Hỗ trợ quán và điều kiện lấy sỉ",
+    "fields": [
+      {
+        "key": "field_coffee_wholesale_benefits_title",
+        "label": "Lợi ích hợp tác · Tiêu đề",
+        "name": "wholesale_benefits_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Vì sao hợp tác cùng Là Vườn?",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_1_title",
+        "label": "Lợi ích 1 · Tiêu đề",
+        "name": "wholesale_benefit_1_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Vùng trồng rõ ràng",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_1_description",
+        "label": "Lợi ích 1 · Mô tả",
+        "name": "wholesale_benefit_1_description",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Chọn hạt theo vùng trồng và cách sơ chế, từ vị đậm của Robusta đến hương thanh của Arabica.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_2_title",
+        "label": "Lợi ích 2 · Tiêu đề",
+        "name": "wholesale_benefit_2_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Mức rang theo cách pha",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_2_description",
+        "label": "Lợi ích 2 · Mô tả",
+        "name": "wholesale_benefit_2_description",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Tìm mức rang phù hợp với phin, espresso hoặc pour over trong menu của quán.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_3_title",
+        "label": "Lợi ích 3 · Tiêu đề",
+        "name": "wholesale_benefit_3_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Hỏi về mẫu thử",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_3_description",
+        "label": "Lợi ích 3 · Mô tả",
+        "name": "wholesale_benefit_3_description",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Hỏi Vườn về loại hạt có thể thử, lượng mẫu, chi phí và cách nhận.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_4_title",
+        "label": "Lợi ích 4 · Tiêu đề",
+        "name": "wholesale_benefit_4_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Báo giá theo lượng dùng",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_benefit_4_description",
+        "label": "Lợi ích 4 · Mô tả",
+        "name": "wholesale_benefit_4_description",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Cho Vườn biết quán dùng bao nhiêu kg mỗi tháng hoặc bán khoảng bao nhiêu ly mỗi ngày.",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_standards_title",
+        "label": "Lấy sỉ · Tiêu đề",
+        "name": "wholesale_standards_title",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Trước khi đặt lô đầu tiên",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_standards_intro",
+        "label": "Lấy sỉ · Giới thiệu",
+        "name": "wholesale_standards_intro",
+        "type": "textarea",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 1,
+        "default_value": "Khi trao đổi với Vườn, bạn có thể dùng những câu hỏi này để tính lượng hạt cần nhập và chi phí cho quán.",
+        "maxlength": 10000,
+        "rows": 3,
+        "new_lines": ""
+      },
+      {
+        "key": "field_coffee_wholesale_standards_item_1",
+        "label": "Lấy sỉ · Lượng nhập",
+        "name": "wholesale_standards_item_1",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": "Lần đầu cần lấy bao nhiêu kg? Có thể ghép nhiều dòng hạt không?",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_standards_item_2",
+        "label": "Lấy sỉ · Mẫu thử",
+        "name": "wholesale_standards_item_2",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": "Gói mẫu có bao nhiêu gram và chi phí gửi mẫu là bao nhiêu?",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_standards_item_3",
+        "label": "Lấy sỉ · Báo giá",
+        "name": "wholesale_standards_item_3",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": "Giá tính theo từng đơn hay tổng lượng hạt quán nhập mỗi tháng?",
+        "maxlength": 10000
+      },
+      {
+        "key": "field_coffee_wholesale_standards_item_4",
+        "label": "Lấy sỉ · Lịch giao",
+        "name": "wholesale_standards_item_4",
+        "type": "text",
+        "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
+        "required": 0,
+        "default_value": "Khi nào quán nhận được hạt và cần đặt lại trước bao lâu?",
+        "maxlength": 10000
       }
     ],
     "location": [

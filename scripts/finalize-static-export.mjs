@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFileSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { createRequire } from "node:module";
 import { importTypeScript } from "./lib/import-typescript.mjs";
@@ -25,15 +25,29 @@ for (const directory of ["images/pages", "images/products", "images/responsive",
         }
     }
 }
-const { siteSeo } = await importTypeScript(new URL("../src/data/page-content.ts", import.meta.url));
-if (siteSeo.sitemap === false) rmSync(join(output, "sitemap.xml"), { force: true });
+const { siteSeo, siteContent } = await importTypeScript(new URL("../src/data/page-content.ts", import.meta.url));
+if (process.env.LAVUON_RELEASE_TARGET) {
+    const target = process.env.LAVUON_RELEASE_TARGET;
+    const revision = siteContent.site_release_revision;
+    const { verifyRelease } = await import("./generate-pages.mjs");
+    await verifyRelease();
+    assert.equal(process.env.LAVUON_RELEASE_REVISION, revision, "Missing or outdated CMS revision");
+    writeFileSync(join(output, "lavuon-release.json"), JSON.stringify({ revision, target }));
+}
+if (siteSeo.sitemap === false || process.env.LAVUON_RELEASE_TARGET === "preview") rmSync(join(output, "sitemap.xml"), { force: true });
 
-if (!process.env.WORDPRESS_API_BASE_URL?.trim()) {
+if (process.env.WORDPRESS_BLOG_PUBLIC !== "true" || !process.env.WORDPRESS_API_BASE_URL?.trim()) {
     // Next 16 requires one catch-all path, but exports its notFound HTML with HTTP 200 on static hosts.
     const blog = join(output, "bai-viet");
     assert.equal(dirname(blog), output, "Cleanup must stay inside the static export");
     rmSync(blog, { recursive: true, force: true });
     assert.equal(existsSync(blog), false, "Disabled CMS pages must not be served as soft 404s");
+    for (const path of readdirSync(output, { recursive: true })) {
+        if (!/\.(html|xml)$/.test(path)) continue;
+        const html = readFileSync(join(output, path), "utf8");
+        assert(!/(?:href\s*=\s*["']\s*|<loc>\s*)(?:https?:\/\/[^/"'<>]+)?\/bai-viet(?:[/?#"'<>]|$)/i.test(html),
+            `Unexpected public blog link in ${path}`);
+    }
 }
 
 // On Windows Next 16 can emit nested segment folders instead of the dotted

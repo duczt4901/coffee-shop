@@ -81,9 +81,9 @@ export function CartDrawer() {
                     <p className={styles.subtotal}><span>Tạm tính</span><strong>{formatPrice(subtotal)}</strong></p>
                     {checkoutHint && <p className={styles.note}>{checkoutHint}</p>}
                     {selected.length > 0 ? (
-                        <Button href={getCheckoutHref(selected)} fullWidth onClick={() => void close()}>Tiến hành thanh toán</Button>
-                    ) : <Button fullWidth disabled>Tiến hành thanh toán</Button>}
-                    <button type="button" className={styles.continue} onClick={() => void close()}>Tiếp tục mua sắm</button>
+                        <Button href={getCheckoutHref(selected)} dark fullWidth onClick={() => void close()}>Tiến hành thanh toán</Button>
+                    ) : <Button dark fullWidth disabled>Tiến hành thanh toán</Button>}
+                    <Button fullWidth onClick={() => void close()}>Tiếp tục mua sắm</Button>
                 </div>
             )}
         </dialog>

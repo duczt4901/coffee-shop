@@ -1,5 +1,13 @@
 # Checkout COD qua D1 và WooCommerce
 
+## Mức miễn phí khi nhận yêu cầu
+
+Sửa **WooCommerce → Phí giao hàng** trên WordPress. Đây là mức chung của luồng COD xác nhận thủ công. Plugin trả `storefront.threshold` từ `lavuon_shipping_threshold`. Bản dựng ghi vào `home_free_shipping_threshold` cho cả giao diện và Worker. Ngưỡng hiện tại là 500.000 ₫, tính cả trường hợp bằng ngưỡng. Dưới mức này phí là `null`, chờ cửa hàng xác nhận.
+
+Checkout gửi lại `shippingThreshold` đã nhận qua `/api/checkout-config`. Nếu khác mức đang phục vụ, Worker trả 409 `shipping_changed` kèm chính sách mới để khách xem và gửi lại. Yêu cầu đã tiếp nhận được tra theo UUID và nội dung gốc trước khi báo thay đổi. Mức chính sách được tách khỏi dấu nhận diện khi thử lại.
+
+D1 lưu mức đã đối chiếu trong payload của checkout mới. Hàng đợi tính phí từ tiền hàng phía máy chủ và mức này, rồi ghi `lavuon_shipping_threshold_vnd` vào metadata Woo. Với client và bản ghi cũ thiếu mức, hàng đợi dùng chính sách của Worker lúc xử lý. Luồng 202, kiểm tra sản phẩm, xác nhận thủ công và xử lý đơn trùng vẫn giữ nguyên.
+
 ## Hợp đồng và khôi phục
 
 - Khi giỏ có hàng và COD đang mở, trình duyệt chạy Turnstile trong lúc khách điền thông tin. Token chỉ giữ trong bộ nhớ. Trang đang hiển thị làm mới sau 4 phút, tab ẩn chờ đến khi hiển thị lại. Khi khách bấm sớm, form chờ lượt xác minh đang chạy. Mỗi lần gửi lại cần token mới. Thời gian hiển thị trên biên nhận tính từ khi bấm đến khi nhận đúng HTTP 202 và mã yêu cầu.

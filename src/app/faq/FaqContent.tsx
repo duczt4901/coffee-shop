@@ -1,5 +1,6 @@
 "use client";
 import { faqContent as content } from "@/data/page-content";
+import { faqGroups as categories } from "@/data/faq";
 import { faqImages, pageImageAlt } from "@/data/page-images";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 
@@ -8,56 +9,6 @@ import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useEnhancedDisclosure } from "@/components/ui/useEnhancedDisclosure";
 import styles from "./page.module.css";
-
-const categories = [
-    {
-        id: "ca-phe",
-        title: content.faq_title_1,
-        questions: [
-            [content.faq_question_answer_1, content.faq_question_answer_2],
-            [content.faq_question_answer_3, content.faq_question_answer_4],
-            [content.faq_question_answer_5, content.faq_question_answer_6],
-            [content.faq_question_answer_7, content.faq_question_answer_8],
-        ],
-    },
-    {
-        id: "cach-pha",
-        title: content.faq_title_2,
-        questions: [
-            [content.faq_question_answer_9, content.faq_question_answer_10],
-            [content.faq_question_answer_11, content.faq_question_answer_12],
-            [content.faq_question_answer_13, content.faq_question_answer_14],
-            [content.faq_question_answer_15, content.faq_question_answer_16],
-        ],
-    },
-    {
-        id: "bao-quan",
-        title: content.faq_title_3,
-        questions: [
-            [content.faq_question_answer_17, content.faq_question_answer_18],
-            [content.faq_question_answer_19, content.faq_question_answer_20],
-            [content.faq_question_answer_21, content.faq_question_answer_22],
-        ],
-    },
-    {
-        id: "dat-hang",
-        title: content.faq_title_4,
-        questions: [
-            [content.faq_question_answer_23, content.faq_question_answer_24],
-            [content.faq_question_answer_25, content.faq_question_answer_26],
-            [content.faq_question_answer_27, content.faq_question_answer_28],
-            [content.faq_question_answer_29, content.faq_question_answer_30],
-        ],
-    },
-    {
-        id: "hop-tac",
-        title: content.faq_title_5,
-        questions: [
-            [content.faq_question_answer_31, content.faq_question_answer_32],
-            [content.faq_question_answer_33, content.faq_question_answer_34],
-        ],
-    },
-];
 
 export function FaqItem({ question, answer, id, name }: { question: string; answer: ReactNode; id: string; name?: string }) {
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
@@ -112,13 +63,13 @@ export function FaqItem({ question, answer, id, name }: { question: string; answ
 
 export function FaqContent() {
     const rootRef = useRef<HTMLElement>(null);
-    const [active, setActive] = useState(categories[0].id);
+    const [active, setActive] = useState<string>(categories[0].id);
 
     useEffect(() => {
         let frame = 0;
         const update = () => {
             const sections = rootRef.current?.querySelectorAll<HTMLElement>("[data-faq-category]");
-            let current = categories[0].id;
+            let current: string = categories[0].id;
             sections?.forEach((section) => {
                 if (section.getBoundingClientRect().top <= 180) current = section.id;
             });
@@ -187,8 +138,8 @@ export function FaqContent() {
                                         {title}
                                     </h2>
                                 </EditorialReveal>
-                                {questions.map(([question, answer], index) => (
-                                    <FaqItem key={index} id={`${id}-${index}`} question={question} answer={answer} />
+                                {questions.map(({id: key, question, answer}, index) => (
+                                    <FaqItem key={key} id={`${id}-${index}`} question={question} answer={answer} />
                                 ))}
                             </section>
                         ))}

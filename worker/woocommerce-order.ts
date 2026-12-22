@@ -52,7 +52,10 @@ export async function submitWooCommerceOrder(input: OrderInput, config: Config, 
     if (lines.some((line, i) => line.size !== input.displayed[i].size)) return invalidProduct;
     const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
     if (!Number.isSafeInteger(subtotal)) return invalidProduct;
-    const fee = getShipping(subtotal, config.policy);
+    const fee = getShipping(subtotal, {
+        ...config.policy,
+        freeShippingThreshold: input.shippingThreshold ?? config.policy.freeShippingThreshold,
+    });
     const { name, phone, email, city, ward, address } = input.customer;
     const destination = { first_name: name, address_1: address, address_2: ward, city, country: "VN", phone };
     const body = JSON.stringify({
@@ -61,7 +64,8 @@ export async function submitWooCommerceOrder(input: OrderInput, config: Config, 
         line_items: lines.map(({ product_id, variation_id, quantity }) => ({ product_id, variation_id, quantity })),
         shipping_lines: [{ method_id: "other",
             method_title: fee === null ? "Cửa hàng sẽ gọi xác nhận phí giao hàng. Tổng tiền bên dưới chưa gồm phí giao hàng." : "Dự kiến miễn phí giao hàng", total: "0" }],
-        meta_data: [{ key: "lavuon_reference", value: input.reference }, { key: "lavuon_estimate_vnd", value: String(subtotal) }],
+        meta_data: [{ key: "lavuon_reference", value: input.reference }, { key: "lavuon_estimate_vnd", value: String(subtotal) },
+            ...(input.shippingThreshold ? [{ key: "lavuon_shipping_threshold_vnd", value: String(input.shippingThreshold) }] : [])],
     });
     const response = await send(config.base + "/orders", {
         method: "POST", redirect: "manual", signal: AbortSignal.timeout(22000),

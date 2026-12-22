@@ -2,6 +2,7 @@ import { productsImages as images } from "@/data/page-images";
 import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { productsContent as content } from "@/data/page-content";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { ProductCard } from "@/components/commerce/ProductCard";
@@ -16,6 +17,11 @@ export const metadata: Metadata = createMetadata({
 });
 
 export default function ProductsPage() {
+    const fields: Record<string, unknown> = content;
+    const suggestions = [content.products_li_1, content.products_li_2, content.products_li_3].map((label, index) => ({
+        label,
+        product: products.find(product => product.wooId === fields[`products_pick_${index + 1}`]),
+    }));
     return (
         <div className={styles.page}>
             <BreadcrumbSchema path="/san-pham/" />
@@ -54,11 +60,13 @@ export default function ProductsPage() {
                             {content.products_h2_3}
                         </h2>
                         <ul>
-                            <li data-reveal="lines">{content.products_li_1}</li>
-                            <li data-reveal="lines">{content.products_li_2}</li>
-                            <li data-reveal="lines">{content.products_li_3}</li>
+                            {suggestions.map(({ label, product }, index) => (
+                                <li key={index} data-reveal="block">
+                                    {product ? <Link href={`/san-pham/${product.slug}/`}>{label}</Link> : label}
+                                </li>
+                            ))}
                         </ul>
-                        <RevealLink href="#bo-suu-tap">{content.products_reveallink_1}</RevealLink>
+                        <RevealLink href="/lien-he/">{content.products_reveallink_1}</RevealLink>
                     </div>
                 </EditorialReveal>
             </section>

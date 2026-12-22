@@ -9,7 +9,7 @@ import { Button } from "./Button";
 import { LinkMarker } from "./LinkMarker";
 
 type EditorialRevealProps = HTMLAttributes<HTMLElement> & {
-    as?: "div" | "section" | "header" | "figure" | "figcaption" | "ul";
+    as?: "div" | "section" | "header" | "figure" | "figcaption" | "ul" | "aside";
     root?: boolean;
     inline?: boolean;
     step?: number;
@@ -59,16 +59,14 @@ export function RevealLine({ side = "top", thickness = 1, className = "" }: { si
 export function RevealLink({
     href,
     children,
-    variant = "button",
+    variant,
     className = "",
     step,
 }: {
     href: string;
-    children: ReactNode;
-    variant?: "button" | "border";
     className?: string;
     step?: number;
-}) {
+} & ({ children: string; variant?: "button" | "dark" } | { children: ReactNode; variant: "border" })) {
     const router = useRouter();
     const navigateAnchor = (event: { preventDefault: () => void }) => {
         if (!href.startsWith("#") || href.length === 1) return;
@@ -78,29 +76,24 @@ export function RevealLink({
         router.push(href, { scroll: false });
         target.scrollIntoView({ behavior: "instant", block: "start" });
     };
-    const bordered = variant === "border";
-    if (!bordered)
+    if (variant !== "border")
         return (
             <EditorialReveal inline step={step}>
-                <Button href={href} className={className} onNavigate={navigateAnchor}>
-                    <span data-reveal="words" className={styles.label}>
-                        {children}
-                    </span>
+                <Button href={href} className={className} onNavigate={navigateAnchor} dark={variant === "dark"} revealWords>
+                    {children}
                 </Button>
             </EditorialReveal>
         );
     return (
         <EditorialReveal inline step={step}>
             <Link href={href} className={`${styles.borderLink} ${className}`} onNavigate={navigateAnchor}>
-                {bordered && <span aria-hidden="true" data-reveal="border" data-reveal-border className={styles.border} />}
+                <span aria-hidden="true" data-reveal="border" data-reveal-border className={styles.border} />
                 <span data-reveal="words" className={styles.label}>
                     {children}
                 </span>
-                {bordered && (
-                    <span aria-hidden="true" data-reveal="marker" className={styles.marker}>
-                        <LinkMarker />
-                    </span>
-                )}
+                <span aria-hidden="true" data-reveal="marker" className={styles.marker}>
+                    <LinkMarker />
+                </span>
             </Link>
         </EditorialReveal>
     );

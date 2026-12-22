@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { configuredPageIds, pageFields, pageImageFields, pageVideoFields } from "./generate-pages.mjs";
+import { editorLayout } from "./lib/cms-layout.mjs";
 
 const require = createRequire(import.meta.url);
 createRequire(require.resolve("next/package.json"))("@next/env").loadEnvConfig(process.cwd());
@@ -33,6 +34,7 @@ const groups = names.map(name => group(name, "", pageFields[name].path ?? "Thôn
             instructions: [field.instructions, copyInstructions].filter(Boolean).join(" "),
             required: Number(Boolean(field.required)),
             default_value: field.default,
+            ...(type === "post_object" ? { post_type: ["product"], post_status: ["publish"], return_format: "id", allow_null: 1, multiple: 0, ui: 1 } : {}),
             ...(type === "number" ? { min: 1, step: 1, append: "₫" } : {}),
             ...(field.choices ? { choices: Object.fromEntries(Object.entries(field.choices).map(([key, label]) => [key, label])), multiple: 1, ui: 1, allow_null: 1, return_format: "value" } : {}),
             ...(type === "text" || type === "textarea" ? { maxlength: 10000 } : {}),
@@ -40,6 +42,18 @@ const groups = names.map(name => group(name, "", pageFields[name].path ?? "Thôn
         };
     }),
 ));
+// These fields are absent on the original CMS. Keep the additions importable
+// separately so installing the two panels never overwrites an existing group.
+const panels = [];
+for (const [name, title, matches] of [
+    ["products", "Gói cà phê theo thứ tự ba gợi ý", /^products_pick_/],
+    ["wholesale", "Hỗ trợ quán và điều kiện lấy sỉ", /^wholesale_(benefit|standards)/],
+]) {
+    const source = groups.find(item => item.key === "group_coffee_" + name);
+    if (!source) continue;
+    panels.push({ ...source, key: source.key + "_guidance", title, fields: source.fields.filter(field => matches.test(field.name)) });
+    source.fields = source.fields.filter(field => !matches.test(field.name));
+}
 const mediaGroups = names.map(name => group(name, "Ảnh và video · ", "Ảnh hoặc video dùng trên La Vườn Coffee.", [
     ...Object.entries(pageImageFields[name] ?? {}).map(([key, field]) => ({
         key: `field_coffee_${key}`, name: key, label: field.label, type: "image",
@@ -54,9 +68,15 @@ const mediaGroups = names.map(name => group(name, "Ảnh và video · ", "Ảnh 
     })),
 ]));
 const outputs = [
-    ["acf-page-fields.json", groups],
+    ["lavuon-site-settings/layout.json", Object.fromEntries(names.map(name => [name, {
+        id: ids[name], title: pageFields[name].title, path: pageFields[name].path,
+        sections: editorLayout(name, { ...pageFields[name].fields, ...pageImageFields[name], ...pageVideoFields[name] }),
+    }]))],
+    ["acf-page-fields.json", [...groups, ...panels]],
+    ["acf-page-guidance.json", panels],
     ["acf-page-images.json", mediaGroups],
     ["lavuon-site-settings/fields.json", Object.fromEntries([
+        ...Object.entries(pageFields.home.fields).filter(([key]) => key.startsWith("home_benefit")),
         ...Object.entries(pageFields.site.fields).filter(([key]) => !["site_name", "site_short_name", "site_title", "site_description"].includes(key)),
         ...Object.entries(pageImageFields.site).filter(([key]) => key !== "site_image_share").map(([key, field]) => [key, { ...field, type: "image", default: 0 }]),
     ])],

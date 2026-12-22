@@ -6,6 +6,7 @@ import { mainLinks } from "@/lib/site-config";
 import { EditorialDivider } from "@/app/ve-chung-toi/EditorialHero";
 import { BrandMark } from "@/components/layout/BrandIntro";
 import { RollingLabel } from "@/components/ui/RollingLabel";
+import buttonStyles from "@/components/ui/Button.module.css";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import styles from "./ExploreSection.module.css";
 
@@ -44,7 +45,7 @@ export function ExploreSection() {
                                     <h3>{title}</h3>
                                     <p>{text(`site_explore_${key}_description`)}</p>
                                 </div>
-                                <span className={styles.action}>
+                                <span className={`${buttonStyles.button} ${styles.action}`}>
                                     <BrandMark />
                                     <RollingLabel>{text(`site_explore_${key}_cta`)}</RollingLabel>
                                     <BrandMark />

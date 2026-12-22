@@ -10,6 +10,11 @@ export function ProductCard({ product, heading: Heading, loading, fetchPriority 
     loading?: "eager" | "lazy";
     fetchPriority?: "high";
 }) {
+    const options = getProductOptions(product);
+    const available = options.filter(option => option.available && option.priceVnd > 0);
+    const first = available.reduce<(typeof available)[number] | undefined>(
+        (best, option) => !best || option.priceVnd < best.priceVnd ? option : best, undefined,
+    );
     return (
         <Link href={`/san-pham/${product.slug}/`} className={styles.card} data-product-card>
             <article className={styles.content}>
@@ -24,7 +29,7 @@ export function ProductCard({ product, heading: Heading, loading, fetchPriority 
                         className={styles.packshot}
                     />
                     <span className={styles.sizes}>
-                        {getProductOptions(product).map(({ sizeLabel }) => (
+                        {options.map(({ sizeLabel }) => (
                             <span key={sizeLabel} className={styles.sizeLabel}>{sizeLabel}</span>
                         ))}
                     </span>
@@ -34,7 +39,14 @@ export function ProductCard({ product, heading: Heading, loading, fetchPriority 
                 </div>
                 <div className={styles.details} data-product-details>
                     <Heading className={styles.name}>{product.name}</Heading>
-                    {product.available && <p className={styles.price}>{formatListingPrice(product.priceVnd)}</p>}
+                    <p className={styles.origin}>{product.origin}</p>
+                    <p className={styles.taste}>{product.tagline}</p>
+                    {product.available && first && (
+                        <p className={styles.price}>
+                            {available.some(option => option.priceVnd !== first.priceVnd) && "Từ "}
+                            {formatListingPrice(first.priceVnd)} <span>/ {first.sizeLabel}</span>
+                        </p>
+                    )}
                 </div>
             </article>
         </Link>

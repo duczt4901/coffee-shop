@@ -26,6 +26,20 @@ type Ref = { reference: string };
 type Notice = Ref & { recipient: "owner" | "customer"; attempts: number; phone: string; name: string };
 
 type AcceptedOrder = { code?: string; acceptedAt: number };
+// A replay is compared with the original buyer input. The policy stamp is
+// server-owned and can change between acceptance and a lost-response retry.
+export async function previousAcceptance(db: OrdersDatabase, input: OrderInput, buyerBot: boolean) {
+    const existing = await db.prepare(`SELECT payload, accepted_at${buyerBot ? ", buyer_code" : ""}
+        FROM order_requests WHERE reference = ?`)
+        .bind(input.reference).first<{ payload: string; accepted_at: number; buyer_code?: string }>();
+    if (!existing) return undefined;
+    const stored = JSON.parse(existing.payload);
+    const retry = { ...input };
+    delete stored.shippingThreshold;
+    delete retry.shippingThreshold;
+    return JSON.stringify(stored) === JSON.stringify(retry) ? { code: existing.buyer_code, acceptedAt: existing.accepted_at } : null;
+}
+
 export async function acceptOrder(db: OrdersDatabase, env: OrderEnv, input: OrderInput, hostname: string,
     ctx?: WorkContext, buyerBot = false): Promise<AcceptedOrder | null> {
     const payload = JSON.stringify(input); // Zod strips unknown fields including the single-use token.
@@ -49,11 +63,9 @@ export async function acceptOrder(db: OrdersDatabase, env: OrderEnv, input: Orde
         throw error;
     }
     if (!inserted) {
-        const existing = await db.prepare(`SELECT payload, accepted_at${code ? ", buyer_code" : ""}
-            FROM order_requests WHERE reference = ?`)
-            .bind(input.reference).first<{ payload: string; accepted_at: number; buyer_code?: string }>();
-        if (!existing) throw new Error("acceptance_unknown");
-        return existing.payload === payload ? { code: existing.buyer_code, acceptedAt: existing.accepted_at } : null;
+        const existing = await previousAcceptance(db, input, !!code);
+        if (existing === undefined) throw new Error("acceptance_unknown");
+        return existing;
     }
     // Nothing after the commit can turn an accepted request into a rejection.
     try {
