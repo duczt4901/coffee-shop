@@ -24,31 +24,22 @@ const vietnamTime = new Intl.DateTimeFormat("en-GB", {
 });
 const vietnamDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh" });
 
-// Zalo offsets use UTF-16. Style the final text without interpreting markup in customer input.
-export function ownerTextStyles(text: string) {
-    const styles = [];
-    for (const match of text.matchAll(/^.+$/gm)) {
-        const line = match[0];
-        const title = match.index === 0 && line.startsWith("Đơn hàng mới - ");
-        const label = line === "Sản phẩm" || line === "Danh sách đơn ↗";
-        const value = line.indexOf(": ");
-        if (!title && !label && value < 0) continue;
-        const offset = title || label ? 0 : value + 2;
-        if (offset < line.length) styles.push({
-            start: match.index + offset, len: line.length - offset, st: title ? ["b", "f_18"] : ["b"],
-        });
-    }
-    return styles.length ? styles : undefined;
+function escapeHtml(value: string) {
+    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 export function ownerMessage(orderNumber: string, payload: string, template?: string, acceptedAt = Date.now() / 1000) {
     const date = new Date(acceptedAt * 1000);
     const orderTime = vietnamTime.format(date) + " " + vietnamDate.format(date);
     const fallback = [
-        "Đơn hàng mới - " + orderTime, "Mã đơn hàng: " + orderNumber,
-        "Cần kiểm tra lại sản phẩm, giá và phí giao hàng.", "Danh sách đơn ↗\n" + ordersUrl,
-    ].join("\n──────────────────\n");
-    if (template?.trim() === ownerTemplate.previousDefault) template = ownerTemplate.default;
+        "<b>Đơn hàng mới</b> - " + orderTime, "Mã đơn hàng: <b>" + escapeHtml(orderNumber) + "</b>",
+        "", "Cần kiểm tra lại sản phẩm, giá và phí giao hàng.", "", "<b>Danh sách đơn ↗</b>", ordersUrl,
+    ].join("\n");
+    // Upgrade the stock templates from before HTML support without changing custom text.
+    template = template?.replace(/^─+\n/gm, "").trim();
+    if (template === ownerTemplate.previousDefault || template === ownerTemplate.previousRows) {
+        template = ownerTemplate.default;
+    }
     try {
         const order = JSON.parse(payload) as StoredOrder;
         const { items, displayed, customer, notes } = order;
@@ -78,7 +69,7 @@ export function ownerMessage(orderNumber: string, payload: string, template?: st
         const render = (source: string) => {
             let valid = true;
             const result = source.replace(/\{([a-z_]+)\}|[{}]/g, (_, name: keyof typeof values) => {
-                if (Object.hasOwn(values, name)) return values[name];
+                if (Object.hasOwn(values, name)) return escapeHtml(values[name]);
                 valid = false;
                 return "";
             }).trim();

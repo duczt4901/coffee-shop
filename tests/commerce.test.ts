@@ -7,7 +7,7 @@ import { orderSchema, resolveLines } from "../src/lib/orders";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { consumeOrder, recoverOrders, type OrdersDatabase } from "../worker/order-processing";
-import { ownerMessage, ownerTextStyles } from "../worker/zalo-receipt";
+import { ownerMessage } from "../worker/zalo-receipt";
 import { pollOrders } from "../worker/order-sync";
 import worker, { handleCheckoutConfig, handleOrder, type Env } from "../worker/index";
 import { input, env, origin, mockWoo } from "./fixtures/woo-v3";
@@ -433,7 +433,7 @@ test("owner Bot sends one private catalog summary without ZBS, even after checko
 });
 
 test("owner notice uses Vietnam receipt time and keeps multiple products in one row", () => {
-    const { default: template, previousDefault } = JSON.parse(readFileSync("wordpress/zalo-template.json", "utf8"));
+    const { default: template, previousDefault, previousRows } = JSON.parse(readFileSync("wordpress/zalo-template.json", "utf8"));
     const payload = JSON.stringify({
         ...input, customer: { ...input.customer, name: "☕🌱 Test" },
         items: [...input.items, { slug: "ca-phe-arabica-cau-dat", variationId: 421, quantity: 1 }],
@@ -442,13 +442,17 @@ test("owner notice uses Vietnam receipt time and keeps multiple products in one 
     const at = Date.parse("2026-12-28T17:03:00Z") / 1000;
     const text = ownerMessage("2612290015", payload, previousDefault, at);
     assert.equal(text, ownerMessage("2612290015", payload, template, at));
-    const rows = text.split("\n──────────────────\n");
-    assert.equal(rows[0], "Đơn hàng mới - 00:03 29/12/2026");
-    assert.equal(rows[6], "Sản phẩm\n• Robusta · 200 g × 2\n• Arabica · 200 g × 1");
-    assert.match(rows.at(-1)!, /^Danh sách đơn ↗\nhttps:\/\/lavuon\.cu\.ma\/wp-admin\//);
-    const styled = ownerTextStyles(text)?.map(({ start, len }) => text.slice(start, start + len));
-    assert(styled?.includes(input.customer.phone));
-    assert(styled?.includes("2612290015"));
+    assert.equal(text, ownerMessage("2612290015", payload, previousRows.split("\n").join("\n───\n"), at));
+    const rows = text.split("\n\n");
+    assert.equal(rows[0], "<b>Đơn hàng mới</b> - 00:03 29/12/2026\nMã đơn hàng: <b>2612290015</b>");
+    assert.equal(rows[2], "<b>Sản phẩm · 3 gói</b>\n• Robusta · 200 g × 2\n• Arabica · 200 g × 1");
+    assert(rows[4].startsWith("<b>Danh sách đơn ↗</b>\nhttps://lavuon.cu.ma/wp-admin/"));
+    assert(text.includes("<b>" + input.customer.phone + "</b>"));
+    assert(!text.includes("─"));
+    assert(!ownerMessage("2612290015", payload).includes("─"));
+    assert(!ownerMessage("2612290015", "{}").includes("─"));
+    assert.equal(ownerMessage("2612290015", JSON.stringify({...input, notes: "<b>A & B</b>"}), "<i>{notes}</i>"),
+        "<i>&lt;b&gt;A &amp; B&lt;/b&gt;</i>");
 });
 
 test("WordPress owner template includes order contact details and handles optional email", () => {

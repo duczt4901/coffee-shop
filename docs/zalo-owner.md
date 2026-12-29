@@ -14,7 +14,7 @@ Trong Observability → Events, tìm `zalo_pair_replied` khi API nhận phản h
 
 ## Mẫu tin trong WordPress
 
-Vào [WooCommerce → Thông báo Zalo](https://lavuon.cu.ma/wp-admin/admin.php?page=lavuon-zalo). Nhập văn bản thường và giữ nguyên dấu ngoặc nhọn của biến, chẳng hạn `Số gói: {quantity}`. Bấm **Lưu mẫu tin**. Mẫu trống sẽ trở về mặc định.
+Vào [WooCommerce → Thông báo Zalo](https://lavuon.cu.ma/wp-admin/admin.php?page=lavuon-zalo). Nhập văn bản thường hoặc dùng các thẻ HTML `b`, `strong`, `i`, `em`, `u` và giữ nguyên dấu ngoặc nhọn của biến, chẳng hạn `Số gói: {quantity}`. Bấm **Lưu mẫu tin**. Mẫu trống sẽ trở về mặc định.
 
 | Biến | Nội dung |
 | --- | --- |
@@ -29,7 +29,7 @@ Worker đọc `GET /wp-json/wc/v3/lavuon-zalo-template` bằng quyền WooCommer
 
 ## Vận hành
 
-Plugin Zalo 1.2.0 chỉ trả biến `{order_time}` cho Worker gửi header `X-Lavuon-Order-Time: 1`. Worker cũ vẫn nhận mẫu có phân cách nhưng tiêu đề chưa có thời gian. Worker áp dụng bố cục mới khi WordPress trả về đúng mẫu mặc định cũ. Nếu đã tùy chỉnh, mẫu riêng vẫn được giữ. Để dùng bố cục mới sau khi cập nhật plugin, xóa nội dung mẫu và bấm **Lưu mẫu tin**. Mỗi dòng phân cách nằm ngoài `{products}` để các sản phẩm luôn liền nhau. Bot dùng `text_styles` cho tiêu đề và giá trị, với URL WooCommerce ở dòng cuối. Tin dự phòng khi WordPress không phản hồi vẫn ẩn thông tin người đặt.
+Plugin Zalo 1.3.0 trả mẫu HTML khi Worker gửi `X-Lavuon-Zalo-HTML: 1`. Worker gửi `parse_mode: "html"` và mã hóa ký tự đặc biệt trong dữ liệu đơn. Các nhóm cách nhau bằng dòng trống. Worker cũ nhận văn bản thường và chỉ nhận thời gian khi gửi `X-Lavuon-Order-Time: 1`. Tin dự phòng khi WordPress không phản hồi vẫn ẩn thông tin người đặt.
 
 - Chỉ báo yêu cầu COD mới từ lavuon.cafe sau khi D1 ghi nhận. Đơn có thể chưa xuất hiện ngay trong WooCommerce. Mẫu mặc định của WordPress có thông tin liên hệ người đặt. Kiểm tra đúng người nhận nội bộ. Khi không đọc được mẫu hoặc mẫu không hợp lệ, Worker dùng mẫu dự phòng bỏ thông tin liên hệ và ghi chú.
 - Kiểm tra [hạn mức Bot Basic](https://bot.zaloplatforms.com/). Khi hết hạn mức hoặc không rõ kết quả gửi, [đối soát](cod-checkout.md#đối-soát) dòng `owner` ở trạng thái `review`. Lỗi bị từ chối rõ ràng có thể thử lại, tối đa 5 lần. Trạng thái `sent` nghĩa là API đã nhận tin. Để dừng báo đơn, đặt `ZALO_OWNER_ENABLED=false`.

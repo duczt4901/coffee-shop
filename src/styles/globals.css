@@ -8,6 +8,7 @@
     --surface: #ece6da;
     --control-border: #8c7d6d;
     --white: #fff;
+    --surface-light: color-mix(in srgb, var(--white) 50%, var(--background));
     --line: rgb(76 57 41 / 23%);
     /* Grow with phone width, cap at 20px, then taper to zero by 48rem. */
     --coffee-print-grow: min(4.5vw, clamp(0rem, 5rem - 10.4167vw, 1.25rem));

@@ -14,8 +14,8 @@
         "rows": 23,
         "maxlength": 1500,
         "new_lines": "",
-        "default_value": "Đơn hàng mới - {order_time}\n──────────────────\nMã đơn hàng: {order_id}\n──────────────────\nNgười đặt: {customer_name}\n──────────────────\nSĐT: {phone}\n──────────────────\nEmail: {email}\n──────────────────\nĐịa chỉ: {address}\n──────────────────\nSản phẩm\n{products}\n──────────────────\nTiền hàng: {subtotal}\n──────────────────\nPhí giao hàng: {shipping_fee}\n──────────────────\nTổng tạm tính: {total}\n──────────────────\nDanh sách đơn ↗\n{order_url}",
-        "instructions": "Chèn biến trong ngoặc nhọn theo bảng bên dưới. Để trống rồi lưu để khôi phục mẫu mặc định."
+        "default_value": "<b>Đơn hàng mới</b> - {order_time}\nMã đơn hàng: <b>{order_id}</b>\n\nNgười đặt: <b>{customer_name}</b>\nSĐT: <b>{phone}</b>\nEmail: {email}\nĐịa chỉ: {address}\n\n<b>Sản phẩm · {quantity} gói</b>\n{products}\n\nTiền hàng: {subtotal}\nPhí giao hàng: {shipping_fee}\n<b>Tổng tạm tính: {total}</b>\n\n<b>Danh sách đơn ↗</b>\n{order_url}",
+        "instructions": "Hỗ trợ thẻ HTML b, strong, i, em và u. Mỗi lần xuống dòng sẽ tạo một dòng mới trong tin. Giữ nguyên tên biến trong ngoặc nhọn. Để trống rồi lưu để khôi phục mẫu mặc định."
       }
     ],
     "lavuon_variables": {
@@ -33,6 +33,7 @@
       "address": "Địa chỉ giao hàng gồm số nhà, phường/xã và tỉnh/thành.",
       "notes": "Ghi chú của khách. Hiện “Không có” nếu để trống."
     },
-    "lavuon_previous_default": "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: {order_id}\n\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\n\n{products}\n\nTiền hàng tạm tính: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\n\nChờ kiểm tra tồn kho và xác nhận phí giao hàng.\nDanh sách đơn: {order_url}"
+    "lavuon_previous_default": "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: {order_id}\n\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\n\n{products}\n\nTiền hàng tạm tính: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\n\nChờ kiểm tra tồn kho và xác nhận phí giao hàng.\nDanh sách đơn: {order_url}",
+    "lavuon_previous_rows": "Đơn hàng mới - {order_time}\nMã đơn hàng: {order_id}\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\nSản phẩm\n{products}\nTiền hàng: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\nDanh sách đơn ↗\n{order_url}"
   }
 ]

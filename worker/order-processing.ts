@@ -1,5 +1,5 @@
 import type { OrderInput } from "../src/lib/orders";
-import { notificationChannels, ownerMessage, ownerTextStyles } from "./zalo-receipt";
+import { notificationChannels, ownerMessage } from "./zalo-receipt";
 import { submitWooCommerceOrder, wooCommerceOrderConfig, type WooCommerceOrderEnv, type WooResult } from "./woocommerce-order";
 import { shippingPolicy } from "../src/lib/checkout-config";
 
@@ -96,7 +96,7 @@ async function loadOwnerTemplate(woo: NonNullable<ReturnType<typeof wooCommerceO
     try {
         const response = await fetch(woo.base + "/lavuon-zalo-template", {
             method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000),
-            headers: { Authorization: woo.authorization, "Cache-Control": "no-store", "X-Lavuon-Order-Time": "1" },
+            headers: { Authorization: woo.authorization, "Cache-Control": "no-store", "X-Lavuon-Order-Time": "1", "X-Lavuon-Zalo-HTML": "1" },
         });
         if (response.ok) {
             const data = await response.json();
@@ -125,7 +125,7 @@ async function deliver(env: OrderEnv, db: OrdersDatabase, notice: Notice) {
             if (!owner) headers.set("access_token", env.ZBS_ACCESS_TOKEN!);
             const woo = owner && wooCommerceOrderConfig(env, "lavuon.cafe");
             const text = owner ? ownerMessage(notice.number, notice.payload, woo ? await loadOwnerTemplate(woo) : undefined, notice.accepted_at) : "";
-            const body = owner ? { chat_id: env.ZALO_CHAT_ID, text, text_styles: ownerTextStyles(text) }
+            const body = owner ? { chat_id: env.ZALO_CHAT_ID, text, parse_mode: "html" }
                 : zbsMessage(env.ZBS_TEMPLATE_ID!, notice);
             const response = await fetch(url, {
                 method: "POST", redirect: "manual", signal: AbortSignal.timeout(6000), headers, body: JSON.stringify(body),

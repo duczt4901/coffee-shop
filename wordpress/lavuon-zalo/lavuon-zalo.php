@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Là Vườn · Thông báo Zalo
  * Description: Quản lý mẫu báo đơn của chủ cửa hàng trong WooCommerce bằng ACF.
- * Version: 1.2.0
+ * Version: 1.3.0
  */
 namespace LaVuon\Zalo;
 defined('ABSPATH') || exit;
@@ -23,10 +23,12 @@ function current_template() {
     $group = schema();
     $field = $group['fields'][0];
     $value = get_field($field['key'], 'option', false);
-    if (is_string($value) && trim(str_replace("\r\n", "\n", $value)) === ($group['lavuon_previous_default'] ?? '')) {
+    $value = is_string($value) ? trim(str_replace("\r\n", "\n", $value)) : '';
+    $value = preg_replace('/^─+\n/mu', '', $value);
+    if ($value === '' || $value === $group['lavuon_previous_default'] || $value === $group['lavuon_previous_rows']) {
         return $field['default_value'];
     }
-    return is_string($value) && trim($value) !== '' ? $value : $field['default_value'];
+    return $value;
 }
 
 add_action('admin_menu', static function () {
@@ -54,7 +56,8 @@ function render_settings() {
         check_admin_referer('lavuon_zalo_save');
         $raw = $_POST['acf'][$field['key']] ?? null;
         if (!is_string($raw)) wp_die('Thiếu trường mẫu tin.');
-        $value = sanitize_textarea_field(wp_unslash($raw));
+        $allowed = array_fill_keys(['b', 'strong', 'i', 'em', 'u'], []);
+        $value = trim(str_replace("\r\n", "\n", wp_kses(wp_unslash($raw), $allowed)));
         if ($value === '') $value = $field['default_value'];
         $rest = str_replace(array_map(static function ($name) { return '{' . $name . '}'; },
             array_keys($variables)), '', $value);
@@ -109,6 +112,9 @@ add_action('rest_api_init', static function () {
         'callback' => static function ( $request ) {
             if (!function_exists('get_field')) return new \WP_Error('acf_unavailable', 'ACF chưa bật.', ['status' => 503]);
             $template = current_template();
+            if ($request->get_header('x-lavuon-zalo-html') !== '1') {
+                $template = wp_strip_all_tags($template);
+            }
             // Older Workers reject the entire template if they encounter an unknown variable.
             if ($request->get_header('x-lavuon-order-time') !== '1') {
                 $template = str_replace([' - {order_time}', '{order_time}'], '', $template);

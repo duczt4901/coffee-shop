@@ -1,7 +1,7 @@
 {
   "name": "lavuon_zalo_owner_template",
   "label": "Mẫu tin báo đơn mới",
-  "default": "Đơn hàng mới - {order_time}\n──────────────────\nMã đơn hàng: {order_id}\n──────────────────\nNgười đặt: {customer_name}\n──────────────────\nSĐT: {phone}\n──────────────────\nEmail: {email}\n──────────────────\nĐịa chỉ: {address}\n──────────────────\nSản phẩm\n{products}\n──────────────────\nTiền hàng: {subtotal}\n──────────────────\nPhí giao hàng: {shipping_fee}\n──────────────────\nTổng tạm tính: {total}\n──────────────────\nDanh sách đơn ↗\n{order_url}",
+  "default": "<b>Đơn hàng mới</b> - {order_time}\nMã đơn hàng: <b>{order_id}</b>\n\nNgười đặt: <b>{customer_name}</b>\nSĐT: <b>{phone}</b>\nEmail: {email}\nĐịa chỉ: {address}\n\n<b>Sản phẩm · {quantity} gói</b>\n{products}\n\nTiền hàng: {subtotal}\nPhí giao hàng: {shipping_fee}\n<b>Tổng tạm tính: {total}</b>\n\n<b>Danh sách đơn ↗</b>\n{order_url}",
   "variables": {
     "order_time": "Thời điểm nhận đơn trên website theo giờ Việt Nam (HH:mm DD/MM/YYYY).",
     "order_id": "Mã đơn hàng theo ngày đặt và số thứ tự toàn hệ thống, ví dụ 2612290015.",
@@ -17,6 +17,7 @@
     "address": "Địa chỉ giao hàng gồm số nhà, phường/xã và tỉnh/thành.",
     "notes": "Ghi chú của khách. Hiện “Không có” nếu để trống."
   },
-  "fallback": "Đơn hàng mới - {order_time}\n──────────────────\nMã đơn hàng: {order_id}\n──────────────────\nSản phẩm\n{products}\n──────────────────\nTiền hàng: {subtotal}\n──────────────────\nPhí giao hàng: {shipping_fee}\n──────────────────\nTổng tạm tính: {total}\n──────────────────\nDanh sách đơn ↗\n{order_url}",
-  "previousDefault": "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: {order_id}\n\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\n\n{products}\n\nTiền hàng tạm tính: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\n\nChờ kiểm tra tồn kho và xác nhận phí giao hàng.\nDanh sách đơn: {order_url}"
+  "fallback": "<b>Đơn hàng mới</b> - {order_time}\nMã đơn hàng: <b>{order_id}</b>\n\n<b>Sản phẩm · {quantity} gói</b>\n{products}\n\nTiền hàng: {subtotal}\nPhí giao hàng: {shipping_fee}\n<b>Tổng tạm tính: {total}</b>\n\n<b>Danh sách đơn ↗</b>\n{order_url}",
+  "previousDefault": "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: {order_id}\n\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\n\n{products}\n\nTiền hàng tạm tính: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\n\nChờ kiểm tra tồn kho và xác nhận phí giao hàng.\nDanh sách đơn: {order_url}",
+  "previousRows": "Đơn hàng mới - {order_time}\nMã đơn hàng: {order_id}\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\nSản phẩm\n{products}\nTiền hàng: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\nDanh sách đơn ↗\n{order_url}"
 }

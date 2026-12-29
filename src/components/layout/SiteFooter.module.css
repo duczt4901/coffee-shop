@@ -1,6 +1,6 @@
 .revealBoundary,
 .footer {
-    background: var(--background);
+    background: var(--surface-light);
     color: var(--foreground);
 }
 
