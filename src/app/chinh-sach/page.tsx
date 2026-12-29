@@ -21,7 +21,7 @@ export default function SalesPolicy() {
                 <li>Chọn loại cà phê, khối lượng mỗi túi và số lượng. Giá hiển thị bằng đồng Việt Nam theo lựa chọn trên trang sản phẩm.</li>
                 <li>Kiểm tra giỏ hàng, địa chỉ, phí giao và tổng tiền. Chọn “Chỉnh sửa giỏ hàng” nếu cần thay đổi. Có thể dừng trước khi gửi yêu cầu.</li>
                 <li>Sau khi bấm “Đặt hàng”, lưu mã đơn hàng. Mã này cho biết hệ thống đã nhận yêu cầu. Cửa hàng sẽ kiểm tra tồn kho và gọi để hai bên xác nhận nội dung đơn, giá, thời gian giao và số tiền cần thu.</li>
-                <li>Để <Link href="/tra-cuu-don-hang/">xem lại đơn hàng</Link>, dùng mã tra cứu riêng trên biên nhận cùng số điện thoại đặt hàng. Nếu mất mã, liên hệ cửa hàng để xác minh và nhận mã hỗ trợ.</li>
+                <li>Để <Link href="/tra-cuu-don-hang/">xem lại đơn hàng</Link>, nhập mã đơn hàng và số điện thoại đặt hàng. Nếu mất mã, vui lòng liên hệ cửa hàng để xác minh thông tin.</li>
                 <li>Thanh toán cho người giao hàng khi nhận đơn (COD). Nếu số tiền thu khác với số tiền đã xác nhận, hãy gọi cửa hàng để đối chiếu trước khi trả tiền.</li>
             </ol>
             <PolicyFields items={{ tax: "Thuế và chi phí khác", limits: "Điều kiện và giới hạn đặt hàng", cancellation: "Sửa hoặc hủy đơn" }} />

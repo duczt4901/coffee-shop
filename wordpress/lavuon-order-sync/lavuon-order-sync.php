@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Là Vườn – Đồng bộ tra cứu đơn hàng
  * Description: Đồng bộ trạng thái và chi tiết đơn WooCommerce với Worker Là Vườn qua REST có xác thực.
- * Version: 1.1.0
+ * Version: 1.2.0
  */
 
 namespace LaVuon\OrderSync;
@@ -88,24 +88,11 @@ function phone( $order ) {
     return preg_replace( '/^\+84/', '0', preg_replace( '/[\s.()-]/', '', $order->get_billing_phone() ) );
 }
 
-// Storefront codes are independent. This second credential also covers phone and historical orders.
-function code( $order ) {
-    return strtoupper( substr( hash_hmac( 'sha256', 'lavuon-lookup:' . $order->get_id() . ':' . phone( $order ), wp_salt( 'auth' ) ), 0, 24 ) );
-}
-
 function visible( $order ) {
     return $order && 'shop_order' === $order->get_type() && 'VND' === $order->get_currency()
         && ! in_array( $order->get_status(), array( 'trash', 'auto-draft', 'checkout-draft', 'draft' ), true )
         && preg_match( '/^0[35789][0-9]{8}$/D', phone( $order ) );
 }
-
-add_action( 'woocommerce_admin_order_data_after_order_details', static function ( $order ) {
-    if ( current_user_can( 'edit_shop_orders' ) && current_user_can( 'read_private_shop_orders' ) && visible( $order ) ) {
-        echo '<p class="form-field form-field-wide"><strong>Mã tra cứu cấp lại</strong><br><code>'
-            . esc_html( implode( '-', str_split( code( $order ), 4 ) ) )
-            . '</code><br>Chỉ cung cấp sau khi xác minh người đặt.</p>';
-    }
-} );
 
 function snapshot( $row ) {
     $id = (int) $row->order_id;
@@ -125,7 +112,7 @@ function snapshot( $row ) {
     $modified = $order->get_date_modified() ?: $order->get_date_created();
     return $key + array(
         'reference' => (string) $order->get_meta( 'lavuon_reference' ),
-        'phone' => phone( $order ), 'code' => code( $order ),
+        'phone' => phone( $order ),
         'details' => array(
             'number' => (string) $order->get_order_number(),
             'status' => (string) $order->get_status(),

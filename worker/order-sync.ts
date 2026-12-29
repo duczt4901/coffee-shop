@@ -5,7 +5,6 @@ import { wooCommerceOrderConfig } from "./woocommerce-order";
 const integer = z.number().int().nonnegative();
 const key = z.object({ id: integer.positive(), revision: integer.positive() });
 const snapshot = key.extend({
-    code: z.string().regex(/^[A-F0-9]{24}$/),
     reference: z.string(), phone: z.string().regex(/^0[35789]\d{8}$/),
     details: z.object({
         number: z.string(), status: z.string(), updated: integer,
@@ -60,6 +59,8 @@ export async function pollOrders(env: OrderEnv, send: typeof fetch = fetch, afte
     const state = await db.prepare(`UPDATE order_sync SET lease=?, lease_until=unixepoch()+50
         WHERE id=1 AND lease_until<=unixepoch() ${resume} RETURNING cursor,online,waiting_since`).bind(token).first<Lease>();
     if (!state) return;
+    let stage = "queue";
+    let status: number | undefined;
     try {
         const busy = await db.prepare(`SELECT 1 FROM order_requests
             WHERE state IN ('pending','processing') AND (state='processing' OR ready_at<=unixepoch()
@@ -68,13 +69,14 @@ export async function pollOrders(env: OrderEnv, send: typeof fetch = fetch, afte
         // Orders in review or waiting for a later retry do not block other updates.
         const wait = !!busy;
         const url = config.base + "/lavuon-sync" + (wait ? "" : "?after=" + state.cursor);
+        stage = "fetch";
         const reply = await send(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(12000),
             headers: { Authorization: config.authorization, "Cache-Control": "no-store" } }).catch(() => null);
-        if (!reply || reply.status >= 500 || reply.status === 429) {
-            await db.prepare("UPDATE woo_gate SET resume_at=MAX(resume_at,unixepoch()+60) WHERE id=1").run();
-            throw new Error("backend_offline");
-        }
-        if (reply.status !== 200) throw new Error("sync_unavailable");
+        // A failing lookup endpoint must not keep postponing every order write.
+        // The order consumer owns the retry delay for failed writes.
+        status = reply?.status;
+        if (reply?.status !== 200) throw new Error("sync_unavailable");
+        stage = "response";
         const data = responseSchema.parse(await reply.json());
         let cursor = state.cursor;
         if (data.revision < cursor || (wait && data.changes.length)) throw new Error("unexpected_revision");
@@ -82,10 +84,11 @@ export async function pollOrders(env: OrderEnv, send: typeof fetch = fetch, afte
             if (row.revision <= cursor || row.revision > data.revision) throw new Error("invalid_revision");
             cursor = row.revision;
         }
+        stage = "persist";
         if (data.changes.length) {
             // One atomic statement per page. Replay is safe even if the cursor write fails.
             await db.prepare(`INSERT INTO order_snapshots (woo_id,revision,reference,lookup_code,phone,details)
-                SELECT value->>'$.id',value->>'$.revision',value->>'$.reference',value->>'$.code',
+                SELECT value->>'$.id',value->>'$.revision',value->>'$.reference',NULL,
                     value->>'$.phone',value->>'$.details' FROM json_each(?)
                 WHERE EXISTS (SELECT 1 FROM order_sync WHERE id=1 AND lease=?)
                 ON CONFLICT(woo_id) DO UPDATE SET revision=excluded.revision,reference=excluded.reference,
@@ -111,6 +114,6 @@ export async function pollOrders(env: OrderEnv, send: typeof fetch = fetch, afte
             WHERE id=1 AND lease=?`).bind(cursor, Number(!wait && cursor === data.revision), Number(!!wait), token).run();
     } catch {
         await db.prepare(`UPDATE order_sync SET online=0,lease=NULL,lease_until=0 WHERE id=1 AND lease=?`).bind(token).run();
-        console.warn("order_sync_unavailable");
+        console.warn({ event: "order_sync_unavailable", stage, status });
     }
 }

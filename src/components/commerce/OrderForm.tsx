@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SubmitEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { policy, policyVersion } from "@/data/sales-policy";
 import { RevealLine } from "@/components/ui/EditorialReveal";
@@ -11,12 +11,11 @@ import { getShipping, loadCheckoutConfig, shippingPolicy, type StorefrontCheckou
 import { prepareCheckoutTurnstile } from "@/lib/checkout-turnstile";
 import { mark, type ReportStep, type Timeline } from "@/lib/order-progress";
 import { OrderProgress } from "./OrderProgress";
+import type { Receipt } from "./OrderReceipt";
 import { openCartDrawer } from "./cart-drawer";
 import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
 
-type ZaloReceipt = { url: string; code: string; expiresAt: number };
-type Receipt = { orderNumber?: string; subtotal: number; shipping: number | null; items: string[]; zalo?: ZaloReceipt; lookupCode?: string };
 type Outcome =
     | { state: "idle" | "sending" }
     | { state: "failed"; error: string; review?: boolean; unavailable?: boolean }
@@ -237,9 +236,8 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     }
                 } catch { /* Preserve the receipt even if cart storage fails. */ }
                 report("receipt", "done");
-                const summary = lines.map(line => `${line.product.name} · ${line.product.sizeLabel} × ${line.quantity} — ${formatPrice(line.lineTotal)}`);
                 const orderNumber = /^\d{10,}$/.test(result.orderNumber) ? result.orderNumber : undefined;
-                setOutcome({ state: "success", receipt: { orderNumber, subtotal, shipping, items: summary, zalo: result.zalo, lookupCode: result.lookupCode }, warning });
+                setOutcome({ state: "success", receipt: { orderNumber, subtotal, shipping, items: lines, zalo: result.zalo }, warning });
             });
         } catch {
             if (dispatched) setOutcome({ state: "unknown", reference: dispatched });
@@ -257,93 +255,6 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
         receipt: outcome.state === "success" ? outcome.receipt : null,
         warning: outcome.state === "success" ? outcome.warning : "",
         reloadConfig: () => { setConfig(undefined); setConfigVersion(n => n + 1); } };
-}
-
-function BuyerZaloReceipt({ zalo }: { zalo: ZaloReceipt }) {
-    const [expired, setExpired] = useState(false);
-    const notify = useToast();
-    useEffect(() => {
-        const timer = window.setTimeout(() => setExpired(true), Math.max(0, zalo.expiresAt - Date.now()));
-        return () => window.clearTimeout(timer);
-    }, [zalo.expiresAt]);
-    async function copyCode() {
-        try {
-            await navigator.clipboard.writeText(zalo.code);
-            notify({ tone: "success", message: "Đã sao chép mã Zalo." });
-        } catch {
-            notify({ tone: "warning", message: "Hãy chọn mã và sao chép thủ công." });
-        }
-    }
-    return (
-        <details className={styles.zaloReceipt}>
-            <summary>Nhận xác nhận qua Zalo</summary>
-            {expired ? <p>Mã Zalo đã hết hạn. Yêu cầu đặt hàng của bạn đã được ghi nhận.</p> : <>
-                <p>Sao chép mã rồi gửi trong tin nhắn riêng cho Bot Là Vườn Coffee. Mã dùng một lần trong 15 phút kể từ khi đặt hàng. Không chia sẻ mã với người khác.</p>
-                <div className={styles.zaloCode}>
-                    <code>{zalo.code}</code>
-                    <button type="button" className={styles.textLink} onClick={copyCode}>Sao chép mã</button>
-                </div>
-                <a className={styles.textLink} href={zalo.url} target="_blank" rel="noopener noreferrer">Mở Bot Là Vườn Coffee trên Zalo</a>
-            </>}
-        </details>
-    );
-}
-
-export function OrderReceipt({ receipt, children }: { receipt: Receipt; children?: ReactNode }) {
-    const notify = useToast();
-    const receiptRef = useRef<HTMLDivElement>(null);
-    const summary = [
-        "Là Vườn Coffee · Yêu cầu đặt hàng",
-        ...(receipt.orderNumber ? ["Mã đơn hàng: " + receipt.orderNumber] : []),
-        ...(receipt.lookupCode ? ["Mã tra cứu riêng tư: " + receipt.lookupCode, "https://lavuon.cafe/tra-cuu-don-hang/"] : []),
-        ...receipt.items,
-        "Tiền hàng tạm tính: " + formatPrice(receipt.subtotal),
-        "Phí giao hàng: " + (receipt.shipping === null ? "Cửa hàng xác nhận" : formatPrice(receipt.shipping)),
-        ...(receipt.shipping === null ? [] : ["Tổng dự kiến: " + formatPrice(receipt.subtotal + receipt.shipping)]),
-        "Thanh toán khi nhận hàng (COD). Chờ cửa hàng gọi xác nhận.",
-        "Phương thức giao: " + policy("carrier"), "Thời gian dự kiến: " + policy("delivery"),
-        "Thuế và chi phí khác: " + policy("tax"),
-    ];
-    useEffect(() => {
-        receiptRef.current?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0, behavior: "instant" });
-    }, []);
-    return (
-        <div ref={receiptRef} tabIndex={-1} className={styles.receipt} role="status">
-            {receipt.orderNumber && <p className={styles.receiptId}>Mã đơn hàng <strong><bdi>{receipt.orderNumber}</bdi></strong>{" "}
-                <button className={styles.textLink} type="button" onClick={async () => {
-                    try {
-                        await navigator.clipboard.writeText(receipt.orderNumber!);
-                        notify({ tone: "success", message: "Đã sao chép mã đơn hàng." });
-                    } catch { notify({ tone: "warning", message: "Hãy chọn mã và sao chép thủ công." }); }
-                }}>Sao chép mã đơn</button>
-            </p>}
-            {receipt.lookupCode && <p>
-                Mã tra cứu riêng tư<br />
-                <code className={styles.lookupCode}>{receipt.lookupCode}</code>{" "}
-                <button className={styles.textLink} type="button" onClick={async () => {
-                    try {
-                        await navigator.clipboard.writeText(receipt.lookupCode!);
-                        notify({ tone: "success", message: "Đã sao chép mã tra cứu." });
-                    } catch { notify({ tone: "warning", message: "Hãy chọn mã và sao chép thủ công." }); }
-                }}>Sao chép</button><br />
-                Lưu mã này hoặc tải bản tóm tắt để <Link className={styles.textLink} href="/tra-cuu-don-hang/">tra cứu đơn hàng</Link> bằng số điện thoại đặt hàng.
-            </p>}
-            <p>Đã nhận yêu cầu đặt hàng. Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng cùng số tiền cần thanh toán.</p>
-            <ul>{receipt.items.map((item, index) => <li key={index}>{item}</li>)}</ul>
-            <p>Tiền hàng tạm tính {formatPrice(receipt.subtotal)}<br />
-                {receipt.shipping === null ? "Phí giao hàng chờ xác nhận" : <>
-                    Phí giao hàng {formatPrice(receipt.shipping)}<br />
-                    <strong>Tổng dự kiến khi nhận hàng {formatPrice(receipt.subtotal + receipt.shipping)}</strong>
-                </>}
-            </p>
-            <p>Giao hàng · {policy("carrier")}<br />Thời gian dự kiến · {policy("delivery")}<br />Thuế và phí khác · {policy("tax")}</p>
-            <p><a className={styles.textLink} download={receipt.orderNumber ? `don-hang-${receipt.orderNumber}.txt` : "don-hang.txt"} data-transition-ignore
-                href={`data:text/plain;charset=utf-8,${encodeURIComponent(summary.join("\n"))}`}>Tải bản tóm tắt yêu cầu</a></p>
-            {receipt.zalo && <BuyerZaloReceipt zalo={receipt.zalo} />}
-            {children}
-        </div>
-    );
 }
 
 export function OrderForm({ order, informationId, hidden }: { order: ReturnType<typeof useOrder>; informationId: string; hidden?: boolean }) {

@@ -26,6 +26,7 @@
     margin-block: 2rem 1.5rem;
     text-align: left;
 }
+.challenge:empty { display: none; }
 .codeField {
     --code-gap: 0.35em;
     position: relative;

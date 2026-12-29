@@ -1,8 +1,11 @@
 "use client";
 
-import { useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { formatPrice } from "@/lib/commerce";
+import { loadCheckoutConfig } from "@/lib/checkout-config";
+import { LOOKUP_CHALLENGE_ACTION } from "@/lib/checkout-challenge";
+import { runTurnstile } from "@/lib/checkout-turnstile";
 import commerce from "@/components/commerce/Commerce.module.css";
 import styles from "./OrderLookup.module.css";
 
@@ -42,7 +45,7 @@ function Details({ order }: { order: Result }) {
     </section>;
 }
 
-function LookupCode({ busy }: { busy: boolean }) {
+function OrderNumberInput({ busy }: { busy: boolean }) {
     const [code, setCode] = useState("");
     const display = useRef<HTMLSpanElement>(null);
     // Keep the native input, selection and clipboard free of formatting characters.
@@ -52,13 +55,13 @@ function LookupCode({ busy }: { busy: boolean }) {
     }
     return (
         <span className={styles.codeField}>
-            <input name="code" required readOnly={busy} maxLength={48} autoCapitalize="characters" spellCheck={false}
+            <input name="code" required readOnly={busy} maxLength={48} inputMode="numeric" pattern="[0-9]{1,25}" spellCheck={false}
                 placeholder="XXXXXX XXXX" value={code}
                 onChange={({ currentTarget: input }) => {
                     const raw = input.value;
-                    const clean = raw.replace(/[-\s]/g, "");
+                    const clean = raw.replace(/[\s#-]/g, "");
                     if (clean !== raw) {
-                        const caret = raw.slice(0, input.selectionStart ?? raw.length).replace(/[-\s]/g, "").length;
+                        const caret = raw.slice(0, input.selectionStart ?? raw.length).replace(/[\s#-]/g, "").length;
                         input.value = clean;
                         input.setSelectionRange(caret, caret);
                     }
@@ -80,33 +83,46 @@ export function OrderLookup() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [order, setOrder] = useState<Result | null>(null);
+    const challenge = useRef<HTMLDivElement>(null);
+    const active = useRef<AbortController | null>(null);
+    useEffect(() => () => active.current?.abort(), []);
     function clear() { setError(""); setOrder(null); }
     async function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (busy) return;
+        if (active.current || !challenge.current) return;
+        const controller = new AbortController();
+        active.current = controller;
         const form = new FormData(event.currentTarget);
         clear();
         setBusy(true);
         try {
+            const { turnstileSiteKey } = await loadCheckoutConfig(controller.signal);
+            if (!turnstileSiteKey || !challenge.current) throw new Error();
+            const turnstileToken = await runTurnstile(challenge.current, turnstileSiteKey, controller.signal, LOOKUP_CHALLENGE_ACTION)
+                .catch(() => null);
+            if (!turnstileToken) return setError("Chưa xác minh được lượt tra cứu. Vui lòng thử lại.");
             const response = await fetch("/api/order-lookup", {
                 method: "POST", cache: "no-store", redirect: "error", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: form.get("code"), phone: form.get("phone") }), signal: AbortSignal.timeout(15000),
+                body: JSON.stringify({ code: form.get("code"), phone: form.get("phone"), turnstileToken }),
+                signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
             });
-            if (response.status === 404) setError("Không tìm thấy đơn hàng. Vui lòng kiểm tra mã tra cứu và số điện thoại đặt hàng.");
+            if (response.status === 404) setError("Không tìm thấy đơn hàng. Vui lòng kiểm tra mã đơn hàng và số điện thoại đặt hàng.");
+            else if (response.status === 403) setError("Chưa xác minh được lượt tra cứu. Vui lòng thử lại.");
             else if (response.status === 429) setError("Bạn đã tra cứu nhiều lần. Vui lòng thử lại sau một phút.");
             else if (!response.ok) throw new Error();
             else setOrder(await response.json());
         } catch { setError("Tạm thời chưa thể tra cứu đơn hàng. Vui lòng thử lại sau."); }
-        finally { setBusy(false); }
+        finally { active.current = null; setBusy(false); }
     }
     return <>
         <form method="post" className={styles.form} onSubmit={submit} onChange={clear} autoComplete="off">
-            <label className={commerce.field}>Mã tra cứu
-                <LookupCode busy={busy} />
+            <label className={commerce.field}>Mã đơn hàng
+                <OrderNumberInput busy={busy} />
             </label>
             <label className={commerce.field}>Số điện thoại đặt hàng
                 <input type="tel" name="phone" autoComplete="tel" required readOnly={busy} maxLength={25} />
             </label>
+            <div ref={challenge} data-reveal-skip className={styles.challenge} />
             <Button dark fullWidth type="submit" disabled={busy}>{busy ? "Đang tra cứu…" : "Tra cứu đơn hàng"}</Button>
         </form>
         <div aria-live="polite" aria-busy={busy} className={styles.feedback}>

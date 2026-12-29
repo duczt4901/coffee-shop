@@ -1,4 +1,5 @@
 import { CHECKOUT_CHALLENGE_ACTION } from "../src/lib/checkout-challenge";
+export { LOOKUP_CHALLENGE_ACTION } from "../src/lib/checkout-challenge";
 
 export interface CheckoutChallengeEnv {
     TURNSTILE_SITE_KEY?: string;
@@ -17,7 +18,7 @@ export function checkoutChallengeConfig(env: CheckoutChallengeEnv, hostname: str
     return { siteKey, secret, test: local && isTestKey(siteKey) && secret === testSecret };
 }
 
-export async function verifyCheckoutChallenge(token: string, hostname: string, config: NonNullable<ReturnType<typeof checkoutChallengeConfig>>, send: typeof fetch) {
+export async function verifyCheckoutChallenge(token: string, hostname: string, config: NonNullable<ReturnType<typeof checkoutChallengeConfig>>, send: typeof fetch, action = CHECKOUT_CHALLENGE_ACTION) {
     const response = await send("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
         method: "POST",
         body: new URLSearchParams({ secret: config.secret, response: token }),
@@ -33,5 +34,5 @@ export async function verifyCheckoutChallenge(token: string, hostname: string, c
     }
     return result.success === true && (config.test
         ? result.hostname === "example.com"
-        : result.hostname === hostname && result.action === CHECKOUT_CHALLENGE_ACTION);
+        : result.hostname === hostname && result.action === action);
 }

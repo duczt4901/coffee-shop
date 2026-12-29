@@ -104,7 +104,7 @@ function StoryPhoto({ src, alt, sizes, className, opening }: { src: string; alt:
     return (
         <div className={`${styles.photo} ${className}`} data-image-reveal-skip={opening ? undefined : true}>
             <ImageReveal parallax={32}>
-                <SkeletonImage src={src} alt={alt} fill sizes={sizes} loading={opening ? "eager" : "lazy"} />
+                <SkeletonImage src={src} alt={alt} fill sizes={sizes} loading={opening ? "eager" : "lazy"} fetchPriority={opening ? "high" : undefined} />
             </ImageReveal>
         </div>
     );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { preload } from "react-dom";
 import { ImmersivePage } from "@/components/layout/ImmersivePage";
 import { homeImages as images, pageVideos } from "@/data/page-images";
 import styles from "./HomeImmersivePage.module.css";
@@ -10,6 +11,8 @@ export function HomeImmersivePage({ heroContent, heroLabelledBy, children }: {
     heroLabelledBy: string;
     children: ReactNode;
 }) {
+    const poster = images.home_image_coffee_cherry_sorting_hero_poster;
+    if (poster) preload(poster, { as: "image", fetchPriority: "high" });
     const videoRef = useRef<HTMLVideoElement>(null);
     const controlRef = useRef<HTMLButtonElement>(null);
     const requestedPlayback = useRef<boolean | undefined>(undefined);
@@ -76,7 +79,7 @@ export function HomeImmersivePage({ heroContent, heroLabelledBy, children }: {
                         loop
                         playsInline
                         preload="none"
-                        poster={images.home_image_coffee_cherry_sorting_hero_poster}
+                        poster={poster}
                         aria-hidden="true"
                         onPlay={() => setPlaying(true)}
                         onPause={() => setPlaying(false)}

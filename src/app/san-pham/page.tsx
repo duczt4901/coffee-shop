@@ -49,7 +49,7 @@ export default function ProductsPage() {
                 <EditorialReveal root as="ul" className={styles.productGrid}>
                     {products.map((product, index) => (
                         <li key={product.slug} data-reveal-wrap>
-                            <ProductCard product={product} heading="h2" loading="eager" fetchPriority={index === 0 ? "high" : undefined} />
+                            <ProductCard product={product} heading="h2" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : undefined} />
                         </li>
                     ))}
                 </EditorialReveal>

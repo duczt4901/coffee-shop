@@ -15,7 +15,7 @@ export function CoffeeProcessSlideshow(): ReactElement {
                         {stories.map((story) => (
                             <article className={styles.slide} key={story.title} aria-label={story.title}>
                                 <div className={styles.media}>
-                                    <SkeletonImage className={styles.image} src={story.image} alt={`${story.title} cà phê Lâm Đồng`} fill sizes="100vw" loading="eager" />
+                                    <SkeletonImage className={styles.image} src={story.image} alt={`${story.title} cà phê Lâm Đồng`} fill sizes="100vw" loading="lazy" />
 
                                     <span className={styles.overlay} aria-hidden="true" />
                                 </div>

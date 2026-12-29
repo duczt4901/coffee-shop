@@ -16,7 +16,7 @@ export default function Page() {
             <section className={styles.lookup} data-section="order-lookup" aria-labelledby="lookup-title">
                 <header>
                     <h1 id="lookup-title">Tra cứu đơn hàng</h1>
-                    <p>Mã tra cứu có trên biên nhận và trong bản tóm tắt tải về sau khi đặt hàng.</p>
+                    <p>Nhập mã đơn hàng trên biên nhận và số điện thoại đã dùng khi đặt hàng.</p>
                 </header>
                 <OrderLookup />
                 <p>Chưa có mã hoặc đã mất mã? <Link href="/lien-he/">Liên hệ Là Vườn</Link></p>

@@ -29,8 +29,8 @@ export default function Privacy() {
         </> },
         { id: "bao-ve", title: "Bảo vệ thông tin", content: <>
             <p>Website sử dụng HTTPS để truyền dữ liệu, kiểm tra yêu cầu đặt hàng và giới hạn tần suất gửi. Hệ thống xử lý kết nối với cửa hàng ở phía máy chủ. Trên thiết bị dùng chung, người khác có thể thấy giỏ hàng hoặc nội dung bạn đã sao chép.</p>
-            <p>Khi <Link href="/tra-cuu-don-hang/">tra cứu đơn hàng</Link>, hệ thống đối chiếu mã tra cứu và số điện thoại với dữ liệu lưu trên Cloudflare. Trạng thái, mặt hàng và các khoản tiền được đồng bộ từ WooCommerce. Kết quả không hiển thị thông tin liên hệ hay địa chỉ giao hàng.</p>
-            <p>Giữ riêng mã tra cứu và bản tóm tắt tải về. Người có mã và số điện thoại đặt hàng có thể xem thông tin đơn. Nếu nghi ngờ có người dùng thông tin của bạn để đặt hàng, hãy báo qua kênh riêng bên dưới. Không đăng công khai mã đơn hàng, thông tin giao hàng hoặc mã nhận tin Zalo.</p>
+            <p>Khi <Link href="/tra-cuu-don-hang/">tra cứu đơn hàng</Link>, Cloudflare Turnstile kiểm tra lượt truy cập tự động. Hệ thống đối chiếu mã đơn hàng và số điện thoại với dữ liệu lưu trên Cloudflare. Kết quả gồm trạng thái, mặt hàng và các khoản tiền, không hiển thị thông tin liên hệ hay địa chỉ giao hàng.</p>
+            <p>Người có cả mã đơn hàng và số điện thoại đặt hàng có thể xem thông tin đơn. Hãy giữ riêng biên nhận, bản tóm tắt tải về và mã nhận tin Zalo. Nếu nghi ngờ có người dùng thông tin của bạn để đặt hàng, hãy báo qua kênh riêng bên dưới.</p>
         </> },
         { id: "quyen", title: "Xem, sửa hoặc xóa dữ liệu", content: <>
             <SupportContacts />

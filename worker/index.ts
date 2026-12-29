@@ -1,13 +1,13 @@
 import { orderSchema } from "../src/lib/orders";
 import { pollOrders } from "./order-sync";
-import { receiptCodes, findOrder } from "./order-lookup";
+import { receiptNumber, findOrder } from "./order-lookup";
 import { policyVersion } from "../src/data/sales-policy";
 import { protectCheckout, uncertainOrder, type CheckoutProtectionEnv, type CheckoutTrace } from "./checkout-protection";
 import { checkoutPolicy } from "./woocommerce-order";
 import { getShipping } from "../src/lib/checkout-config";
 import { ADDRESS_CATALOG_PATH } from "../src/lib/vietnam-addresses";
 import { currentAddressCatalog, refreshAddressCatalog, type AddressCatalogStore } from "./address-catalog";
-import { checkoutChallengeConfig, verifyCheckoutChallenge, type CheckoutChallengeEnv } from "./checkout-challenge";
+import { checkoutChallengeConfig, verifyCheckoutChallenge, LOOKUP_CHALLENGE_ACTION, type CheckoutChallengeEnv } from "./checkout-challenge";
 import { acceptOrder, previousAcceptance, consumeOrder, recoverOrders, type OrderEnv, type WorkContext } from "./order-processing";
 import { buyerBotUrl, receiptLifetime, receiveZaloWebhook } from "./zalo-receipt";
 
@@ -152,8 +152,8 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
         trace.reason = "accepted";
         const expiresAt = (accepted.acceptedAt + receiptLifetime) * 1000;
         const zalo = bot && accepted.code && expiresAt > Date.now() ? { url: bot, code: accepted.code, expiresAt } : undefined;
-        const codes = await receiptCodes(env.ORDERS_DB, input.reference);
-        return json({ accepted: true, reference: input.reference, zalo, ...codes }, 202);
+        const orderNumber = await receiptNumber(env.ORDERS_DB, input.reference);
+        return json({ accepted: true, reference: input.reference, zalo, orderNumber }, 202);
     } catch {
         // A failed D1 response can still mean a committed write. Retry with this UUID.
         trace.reason = "persistence_uncertain";
@@ -174,7 +174,13 @@ async function lookup(request: Request, env: Env) {
         if (env.LOOKUP_RATE_LIMITER && !(await env.LOOKUP_RATE_LIMITER.limit({
             key: request.headers.get("CF-Connecting-IP") || "unknown",
         })).success) return json({}, 429);
-        const order = await findOrder(env.ORDERS_DB, await readBody(request).catch(() => null), url.hostname);
+        const challenge = checkoutChallengeConfig(env, url.hostname);
+        if (!challenge) return json({}, 503);
+        const body = await readBody(request).catch(() => null);
+        const token = (body as { turnstileToken?: unknown } | null)?.turnstileToken;
+        if (typeof token !== "string" || !token.trim() || token.length > 2048 ||
+            !await verifyCheckoutChallenge(token, url.hostname, challenge, fetch, LOOKUP_CHALLENGE_ACTION)) return json({}, 403);
+        const order = await findOrder(env.ORDERS_DB, body, url.hostname);
         return order ? json(order) : json({}, 404);
     } catch {
         return json({}, 503);

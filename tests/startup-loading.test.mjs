@@ -39,6 +39,51 @@ test("home client imports exclude config validation, Lenis and Three.js from eag
     assert(!/\brequire\s*\(/.test(readFileSync("public/scripts/page-reveal.js", "utf8")));
 });
 
+test("background images follow layout after reveal and visible images, with two slots and no scroll", () => {
+    class Photo {
+        complete = false;
+        loading = "lazy";
+        constructor(top) { this.top = top; }
+        getBoundingClientRect() {
+            return { top: this.top, bottom: this.top + 100, left: 0, right: 100, width: 100, height: 100 };
+        }
+    }
+    const [hero, first, second, last] = [10, 1000, 1200, 3000].map(top => new Photo(top));
+    const root = Object.assign(new EventTarget(), { querySelectorAll: () => [last, second, hero, first] });
+    let covered = true, frame;
+    const window = Object.assign(new EventTarget(), { innerWidth: 400, innerHeight: 800 });
+    const document = Object.assign(new EventTarget(), { querySelector: () => covered });
+    const exports = {};
+    vm.runInNewContext(compile("src/lib/progressive-images.ts"), {
+        exports, document, window, navigator: {}, HTMLImageElement: Photo,
+        requestAnimationFrame(fn) { frame = fn; return 1; },
+        cancelAnimationFrame() { frame = undefined; },
+    });
+    const tick = () => { const run = frame; frame = undefined; run(); };
+    const finish = (image, type) => {
+        image.complete = true;
+        root.dispatchEvent(Object.defineProperty(new Event(type), "target", { value: image }));
+        tick();
+    };
+    const cleanup = exports.setupProgressiveImages(root);
+    tick();
+    assert.equal(first.loading, "lazy");
+    covered = false;
+    window.dispatchEvent(new Event("lavuon:reveal-done"));
+    tick();
+    assert.equal(hero.loading, "eager");
+    assert.equal(first.loading, "lazy");
+    finish(hero, "load");
+    assert.equal(first.loading, "eager");
+    assert.equal(second.fetchPriority, "low");
+    assert.equal(last.loading, "lazy");
+    finish(first, "error");
+    assert.equal(last.loading, "eager");
+    cleanup();
+    window.dispatchEvent(new Event("lavuon:reveal-done"));
+    assert.equal(frame, undefined);
+});
+
 function approach() {
     let entered, resolve, imported = 0, setups = 0, cleanups = 0;
     const pending = new Promise(yes => { resolve = yes; });

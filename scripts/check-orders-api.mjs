@@ -22,16 +22,16 @@ if (process.env.CREATE_LOCAL_COD_ORDER === "yes") {
     });
     const responses = process.env.CHECK_LOCAL_COD_GUARD === "yes"
         ? await Promise.all([send(), send()]) : [await send()];
-    let lookupCode;
+    let orderNumber;
     for (const response of responses) {
         assert.equal(response.status, 202);
         const receipt = await response.json();
         assert.equal(receipt.accepted, true);
         assert.equal(receipt.reference, reference);
         assert.match(receipt.orderNumber, /^\d{10,}$/);
-        assert.match(receipt.lookupCode, /^[A-F0-9]{4}(-[A-F0-9]{4}){5}$/);
-        lookupCode ??= receipt.lookupCode;
-        assert.equal(receipt.lookupCode, lookupCode);
+        assert.equal("lookupCode" in receipt, false);
+        orderNumber ??= receipt.orderNumber;
+        assert.equal(receipt.orderNumber, orderNumber);
     }
     console.log("Verify one D1 record and at most one local Woo order for", reference);
 } else console.log("Policy and method checks passed. No order submitted.");

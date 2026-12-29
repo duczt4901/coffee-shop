@@ -9,15 +9,15 @@ import { getCheckoutItems } from "@/lib/commerce";
 import { useCart } from "./useCart";
 import { CartItems } from "./CartItems";
 import { openCartDrawer } from "./cart-drawer";
-import { OrderForm, OrderReceipt, useOrder } from "./OrderForm";
-import { OrderProgress } from "./OrderProgress";
+import { OrderForm, useOrder } from "./OrderForm";
+import { OrderReceipt } from "./OrderReceipt";
 import styles from "./Commerce.module.css";
 
-function CheckoutLayout({ title, children }: { title?: string; children: ReactNode }) {
+function CheckoutLayout({ children }: { children: ReactNode }) {
     return (
         <article className={styles.page}>
             <div className={styles.container}>
-                <h1 className={title ? styles.heading : "sr-only"}>{title ?? "Thanh toán"}</h1>
+                <h1 className="sr-only">Thanh toán</h1>
                 <noscript>
                     <p className={styles.summaryNote}>
                         Thanh toán cần JavaScript để đọc giỏ hàng trên thiết bị và gửi đơn. Bạn có thể <Link href="/san-pham/" className={styles.textLink}>xem sản phẩm</Link> hoặc <Link href="/lien-he/" className={styles.textLink}>liên hệ cửa hàng để đặt hàng</Link>.
@@ -40,16 +40,14 @@ function Checkout({ requested }: { requested: string[] }) {
         selection: JSON.stringify(requested),
     });
 
+    if (order.receipt) {
+        return <OrderReceipt receipt={order.receipt} timeline={order.timeline} warning={order.warning} />;
+    }
+
     return (
-        <CheckoutLayout title={order.receipt ? "Cảm ơn bạn." : undefined}>
+        <CheckoutLayout>
             <EditorialReveal root key={String(cart.ready)}>
-                {order.receipt ? (
-                    <OrderReceipt receipt={order.receipt}>
-                        {order.warning && <p role="alert">{order.warning}</p>}
-                        <OrderProgress timeline={order.timeline} />
-                        <Button href="/san-pham/">Tiếp tục mua sắm</Button>
-                    </OrderReceipt>
-                ) : !cart.ready ? <p role="status">Đang tải giỏ hàng…</p> : (
+                {!cart.ready ? <p role="status">Đang tải giỏ hàng…</p> : (
                     <>
                         {requested.length === 0 && (
                             <section id="checkout-cart" data-reveal-wrap className={styles.checkoutCart} data-empty={noItems || undefined} aria-labelledby="checkout-cart-title">

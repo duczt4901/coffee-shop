@@ -5,13 +5,6 @@
     inline-size: var(--content-frame);
     margin-inline: auto;
 }
-.heading {
-    margin-block-end: var(--layout-gap);
-    font-size: var(--page-heading-size);
-    font-weight: 400;
-    line-height: 1;
-    letter-spacing: -0.04em;
-}
 .layout {
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(19rem, 1fr);
@@ -449,58 +442,6 @@
     color: #9a3829;
     font-size: 0.875rem;
     line-height: 1.6;
-}
-.lookupCode {
-    user-select: all;
-    overflow-wrap: anywhere;
-    font-weight: 500;
-}
-.receipt {
-    max-width: 48rem;
-    padding: 2rem;
-    border: 1px solid var(--line);
-}
-.receipt p {
-    margin-bottom: 1.5rem;
-    line-height: 1.8;
-}
-.receipt strong {
-    font-weight: 500;
-}
-.zaloReceipt {
-    border-block: 1px solid var(--line);
-    padding-block: 0.75rem;
-    font-size: 0.875rem;
-    line-height: 1.6;
-}
-.zaloReceipt summary {
-    cursor: pointer;
-    font-weight: 500;
-    padding-block: 0.375rem;
-}
-.zaloReceipt p {
-    margin-block: 0.5rem;
-}
-.zaloCode {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    margin-bottom: 0.75rem;
-}
-.zaloCode code {
-    user-select: all;
-    overflow-wrap: anywhere;
-}
-.zaloReceipt .textLink {
-    display: inline-block;
-    padding-block: 0.375rem;
-}
-.receiptId {
-    overflow-wrap: anywhere;
-    text-transform: none;
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
 }
 .cartLink {
     position: relative;

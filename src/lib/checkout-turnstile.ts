@@ -47,7 +47,7 @@ function loadTurnstile() {
     });
 }
 
-async function runCheckoutTurnstile(container: HTMLElement, siteKey: string, signal: AbortSignal) {
+export async function runTurnstile(container: HTMLElement, siteKey: string, signal: AbortSignal, action: string) {
     const turnstile = await loadTurnstile();
     signal.throwIfAborted();
     let widget: string | undefined;
@@ -61,7 +61,7 @@ async function runCheckoutTurnstile(container: HTMLElement, siteKey: string, sig
             timer = window.setTimeout(rejectChallenge, 110000);
             widget = turnstile.render(container, {
                 sitekey: siteKey,
-                action: CHECKOUT_CHALLENGE_ACTION,
+                action,
                 execution: "execute",
                 appearance: "interaction-only",
                 size: container.clientWidth < 300 ? "compact" : "flexible",
@@ -87,7 +87,7 @@ const refreshAfterMs = 4 * 60 * 1000;
 
 export function prepareCheckoutTurnstile(container: HTMLElement, siteKey: string) {
     const controller = new AbortController();
-    const run = () => runCheckoutTurnstile(container, siteKey, controller.signal);
+    const run = () => runTurnstile(container, siteKey, controller.signal, CHECKOUT_CHALLENGE_ACTION);
     let prepared: Promise<string> | undefined;
     let refreshAt = 0;
     let timer: number | undefined;

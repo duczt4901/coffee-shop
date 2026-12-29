@@ -378,8 +378,7 @@ test("202 commits once, strips tokens, rejects conflicts, recovers without a dis
     const results = await Promise.all(Array.from({ length: 10 }, () => submit(m.send, input, config)));
     for (const result of results) {
         assert.equal(result.status, 202);
-        assert.deepEqual(await result.json(), { accepted: true, reference: input.reference, orderNumber: publicNumber(sql),
-            lookupCode: String(row().lookup_code).match(/.{4}/g)?.join("-") });
+        assert.deepEqual(await result.json(), { accepted: true, reference: input.reference, orderNumber: publicNumber(sql) });
     }
     assert.equal(row().payload, JSON.stringify({ ...orderSchema.parse(input), shippingThreshold: 500000, shippingBaseFee: 30000 }));
     assert.equal((await submit(m.send, { ...input, notes: "changed" }, config)).status, 409);
@@ -768,22 +767,50 @@ test("late consumer cannot overwrite a newer lease, and interrupted notification
     sql.close();
 });
 
-test("private lookup, Woo outage, queue recovery, edits, replay and deletion", async t => {
+test("repeated lookup outages do not block queued Woo writes or override write backoff", async t => {
+    const { config, sql, messages, row } = fixture();
+    const woo = mockWoo();
+    await submit(woo.send, input, config);
+    sql.exec("UPDATE order_requests SET dispatch_at=0");
+    await pollOrders(config, async () => new Response(null, { status: 503 }));
+    await pollOrders(config, async () => { throw new Error("offline"); });
+    await recoverOrders(config);
+    assert.deepEqual(messages, [input.reference]);
+    t.mock.method(globalThis, "fetch", woo.send);
+    await consumeOrder(config, input.reference);
+    assert.equal(row().state, "completed");
+    assert.equal(woo.posts.length, 1);
+    sql.exec("UPDATE woo_gate SET resume_at=unixepoch()+300");
+    const gate = () => sql.prepare("SELECT resume_at FROM woo_gate").get()?.resume_at;
+    const deadline = gate();
+    await pollOrders(config, async () => new Response(null, { status: 429 }));
+    assert.equal(gate(), deadline);
+    sql.close();
+});
+
+test("order number lookup, Turnstile, Woo outage, queue recovery, edits, replay and deletion", async t => {
     const { config, sql, messages } = fixture();
     const m = mockWoo();
-    const { lookupCode } = await (await submit(m.send, input, config)).json();
-    assert.match(lookupCode, /^[A-F0-9]{4}(-[A-F0-9]{4}){5}$/);
-    const lookup = (code = lookupCode, phone = input.customer.phone) => worker.fetch(new Request(origin + "/api/order-lookup", {
+    const { orderNumber } = await (await submit(m.send, input, config)).json();
+    assert.match(orderNumber, /^\d{10}$/);
+    t.mock.method(globalThis, "fetch", m.send);
+    const lookup = (code = orderNumber, phone = input.customer.phone, turnstileToken = "lookup-token") => worker.fetch(new Request(origin + "/api/order-lookup", {
         method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
-        body: JSON.stringify({ code, phone }),
+        body: JSON.stringify({ code, phone, turnstileToken }),
     }), config);
     assert.equal((await lookup()).status, 503);
     config.LOOKUP_RATE_LIMITER = { async limit(){ return { success:false }; } };
     assert.equal((await lookup()).status, 429);
     config.LOOKUP_RATE_LIMITER = env.ORDER_RATE_LIMITER;
+    assert.equal((await lookup()).status, 403, "checkout token cannot authorize lookup");
+    m.challenge.action = "order_lookup";
+    assert.equal((await lookup(orderNumber,input.customer.phone,"")).status,403);
+    m.challenge.hostname = "other.example";
+    assert.equal((await lookup()).status,403);
+    m.challenge.hostname = "lavuon.cafe";
     assert.equal((await lookup(input.reference)).status, 404);
-    assert.equal((await lookup(lookupCode,"0900000000")).status, 404);
-    const receipt = await lookup();
+    assert.equal((await lookup(orderNumber,"0900000000")).status, 404);
+    const receipt = await lookup(orderNumber.slice(0,6) + " " + orderNumber.slice(6), "+84 912 345 678");
     assert.equal(receipt.headers.get("Cache-Control"),"no-store");
     const early = await receipt.json();
     assert.equal(early.total,268000);
@@ -805,7 +832,6 @@ test("private lookup, Woo outage, queue recovery, edits, replay and deletion", a
     assert.equal(cursor(),0);
     await recoverOrders(config);
     assert.deepEqual(messages, [input.reference]);
-    t.mock.method(globalThis, "fetch", m.send);
     await consumeOrder(config,input.reference);
     assert.equal(m.posts[0].meta_data.find((m: {key:string})=>m.key==="_lavuon_order_number")?.value,early.number);
     await pollOrders(config, async url => { urls.push(String(url)); return changes(8,snapshot)(); }, true);
@@ -814,8 +840,12 @@ test("private lookup, Woo outage, queue recovery, edits, replay and deletion", a
     await pollOrders(config, async url => { urls.push(String(url)); return changes(8)(); }, true);
     assert.equal(urls.length, 2, "no extra poll after deferred read was cleared");
     assert.equal((await (await lookup()).json()).status,"processing");
-    assert.equal((await (await lookup(snapshot.code)).json()).total,238000);
-    assert.equal((await (await lookup(snapshot.code)).json()).number,early.number);
+    assert.equal((await (await lookup()).json()).total,238000);
+    assert.equal((await lookup(snapshot.code)).status,404);
+    sql.exec("UPDATE order_snapshots SET phone='0900000000'");
+    assert.equal((await lookup()).status,404);
+    assert.equal((await lookup(orderNumber,"0900000000")).status,200);
+    sql.exec("UPDATE order_snapshots SET phone='0912345678'");
     await pollOrders(config,changes(9,{ ...snapshot, revision: 9, details: null }));
     assert.equal(cursor(),8);
     assert.equal((await (await lookup()).json()).status,"processing");
@@ -830,6 +860,13 @@ test("private lookup, Woo outage, queue recovery, edits, replay and deletion", a
     await pollOrders(config,changes(10,{id:1,revision:10,deleted:true}));
     assert.equal((await lookup()).status,404);
     assert.equal((await lookup(snapshot.code)).status,404);
+    await pollOrders(config, changes(11, {
+        id: 431, revision: 11, reference: "", phone: snapshot.phone,
+        details: { ...snapshot.details, number: "431" },
+    }));
+    assert.equal((await lookup("431")).status,200);
+    assert.equal((await lookup("431","0900000000")).status,404);
+    assert.equal((await lookup()).status,404);
     assert.equal(m.posts.length,1);
     sql.close();
 });
