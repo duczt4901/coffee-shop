@@ -3,6 +3,7 @@ import { aboutContent, homeContent } from "@/data/page-content";
 import type { ReactElement } from "react";
 
 import { CoffeeBagExperience } from "@/components/experience/CoffeeBagExperience";
+import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { createMetadata } from "@/lib/metadata";
 import { BenefitsSection } from "@/components/sections/home-page/BenefitsSection";
 import { ProcessGallerySection } from "@/components/sections/home-page/ProcessGallerySection";
@@ -28,6 +29,7 @@ export default function HomePage(): ReactElement {
                 </div>
             }
         >
+            <BreadcrumbSchema path="/" />
             <BenefitsSection />
             <div className={styles.sectionStack}>
                 <HomeOpeningSections />

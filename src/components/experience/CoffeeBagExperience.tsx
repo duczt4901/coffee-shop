@@ -27,11 +27,6 @@ export function CoffeeBagExperience(): ReactElement {
                         </p>
                     </div>
                     <CoffeeParallaxScene ref={modelRef} />
-                    <div className={styles.closingTrack}>
-                        <p data-display-copy className={`${styles.displayReveal} ${styles.closingCopy}`}>
-                            <span className="block">{content.bag_span_3}</span>
-                        </p>
-                    </div>
                 </div>
             </div>
 
@@ -40,7 +35,7 @@ export function CoffeeBagExperience(): ReactElement {
                     <h2 id="wholesale-title" data-reveal="words" className="text-xl font-semibold leading-tight sm:text-2xl">
                         {content.bag_h2_1}
                     </h2>
-                    <p data-reveal="lines" className="body-copy mt-6 text-foreground/70">
+                    <p data-reveal="lines" className="body-copy mx-auto mt-6 text-center text-foreground/70">
                         {content.bag_p_1}
                     </p>
                     <RevealLink href="/cung-cap/" className="mt-6">{siteContent.site_nav_wholesale}</RevealLink>

@@ -5,6 +5,7 @@ import { aboutImages, homeImages } from "@/data/page-images";
 import { EditorialDivider, EditorialPhoto as Photo } from "./ve-chung-toi/EditorialHero";
 import editorialStyles from "./ve-chung-toi/page.module.css";
 import styles from "./HomePage.module.css";
+import print from "@/styles/CoffeePrint.module.css";
 
 const journeyPhotos = [
     {
@@ -36,9 +37,9 @@ const journeyPhotos = [
 export function HomeOpeningSections() {
     return (
         <div className={styles.editorialOpening}>
-            <section data-section="coffee-intro" className={`${editorialStyles.editorialTypography} ${styles.introLayout}`} aria-labelledby="about-everyday-title">
+            <section data-section="coffee-intro" data-coffee-print="after bottom" className={`${editorialStyles.editorialTypography} ${styles.introLayout} ${print.corner}`} aria-labelledby="about-everyday-title">
                 <Photo className={styles.introPhoto} src={aboutImages.about_image_ripe_coffee_cherries} alt="Sắc đỏ và xanh của những trái cà phê chín" sizes="(min-width: 721px) 36vw, 100vw" />
-                <EditorialReveal as="div" className={styles.introCopy}>
+                <EditorialReveal as="div" className={styles.introCopy} data-coffee-print="before">
                     <h2 id="about-everyday-title">
                         {content.about_h2_7}
                         <br />
@@ -51,10 +52,10 @@ export function HomeOpeningSections() {
 
             <FeaturedProducts limit={4} className={styles.featuredShelf} />
 
-            <EditorialDivider className={styles.storyDivider} />
+            <EditorialDivider className={styles.storyDivider} coffeePrint="after" />
 
             <section data-section="coffee-journey" className={editorialStyles.editorialTypography} aria-labelledby="home-journey-title">
-                <EditorialReveal as="header" data-section-text-split className={styles.journeyHeader}>
+                <EditorialReveal as="header" data-section-text-split className={styles.journeyHeader} data-coffee-print="before bottom">
                     <h2 id="home-journey-title" data-reveal="words">{home.home_journey_title}</h2>
                     <div data-reveal-wrap className={styles.journeySummary}>
                         <p data-reveal="lines">{home.home_journey_intro}</p>

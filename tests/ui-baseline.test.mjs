@@ -42,6 +42,8 @@ modules["@/lib/site-config"] = { siteConfig: modules["@/lib/database"].database 
 modules["@/data/page-content"] = load("src/data/page-content.ts");
 modules["@/data/page-images"] = load("src/data/page-images.ts");
 modules["@/lib/commerce"] = load("src/lib/commerce.ts", { "../data/products": load("src/data/products.ts") });
+modules["@/lib/checkout-config"] = load("src/lib/checkout-config.ts", { "../data/page-content": modules["@/data/page-content"] });
+modules["@/lib/shipping-copy"] = load("src/lib/shipping-copy.ts");
 
 function load(file, overrides = {}, globals = {}) {
     const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
@@ -223,7 +225,8 @@ test("benefits use a labeled strip, empty icon slots and a native modal dialog",
     assert.equal((html.match(/commandfor="home-benefits-details" command="show-modal"/g) ?? []).length, 3);
     assert.match(html, /<form method="dialog"><button type="submit" autofocus=""/);
     const { homeContent } = modules["@/data/page-content"];
-    assert(html.includes(renderToStaticMarkup(React.createElement("dd", null, homeContent.home_benefit_2_description))), "the dialog preserves the CMS shipping policy copy");
+    const shippingCopy = modules["@/lib/shipping-copy"].formatShippingCopy(homeContent.home_benefit_2_description);
+    assert(html.includes(renderToStaticMarkup(React.createElement("dd", null, shippingCopy))), "the dialog renders the CMS shipping policy copy");
 });
 
 test("only the home header starts transparent over its hero in the server HTML", () => {
@@ -235,12 +238,14 @@ test("only the home header starts transparent over its hero in the server HTML",
 });
 
 test("footer places contact information below navigation and keeps a separate consultation form", () => {
-    const linkMarker = load("src/components/ui/LinkMarker.tsx");
+    const button = load("src/components/ui/Button.tsx", { "./RollingLabel": load("src/components/ui/RollingLabel.tsx") });
     const { SiteFooter } = load("src/components/layout/SiteFooter.tsx", {
-        "@/components/ui/LinkMarker": linkMarker,
+        "@/components/ui/Button": button,
+        "@/data/contact": { ...modules["@/data/contact"], SEO_ADDRESS: ["Lorem ipsum"], SEO_EMAIL: "lorem@example.com" },
         "@/components/ui/ContactForm": load("src/components/ui/ContactForm.tsx", {
-            "./Button": load("src/components/ui/Button.tsx"),
-            "./LinkMarker": linkMarker,
+            "./Button": button,
+            "next/navigation": { usePathname: () => "/", useSearchParams: () => new URLSearchParams() },
+            "@/lib/wholesale": { wholesaleSelection: () => "" },
         }, { process: { env: {} } }),
         "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
         "@/lib/site-config": { siteConfig: JSON.parse(readFileSync("src/data/db.json", "utf8")) },
@@ -254,16 +259,17 @@ test("footer places contact information below navigation and keeps a separate co
     };
     const primary = ["/ve-chung-toi/", "/cau-chuyen/", "/san-pham/", "/cung-cap/"];
     assert.deepEqual(footerLinks("footer-explore-title"), primary);
-    assert.deepEqual(footerLinks("footer-menu-title"), ["/", "/faq/", "/lien-he/"]);
+    assert.deepEqual(footerLinks("footer-menu-title"), ["/", "/faq/", "/tra-cuu-don-hang/", "/chinh-sach/", "/bao-mat/", "/lien-he/"]);
+    assert.match(footer, /href="\/tra-cuu-don-hang\/">Tra cứu đơn hàng<\/a>/);
     const consultation = footer.match(/<section class="consultation" aria-labelledby="footer-consultation-title">[\s\S]*?<\/section>/)?.[0] ?? "";
     assert.match(consultation, /Cùng Vườn chọn hạt phù hợp\.[\s\S]*?<form[^>]*>[\s\S]*?name="name"[\s\S]*?name="contactInfo"[\s\S]*?Sao chép nội dung rồi gửi cho Vườn trong Zalo\.[\s\S]*?Soạn tin nhắn Zalo[\s\S]*?<\/form>/);
-    assert.match(footer, /<div class="navigationColumn"><nav aria-labelledby="footer-menu-title"[\s\S]*?<\/nav><section[^>]*aria-labelledby="footer-contact-title"><h2[^>]*>Liên hệ<\/h2><address>/);
+    assert.match(footer, /<div class="navigationColumn"><nav aria-labelledby="footer-menu-title"[\s\S]*?<\/nav><address[^>]+aria-label="Liên hệ"/);
     assert.match(footer, /© Là Vườn Coffee/);
     assert.doesNotMatch(footer, /Chậm một chút, đậm một ngày/);
-    assert.match(footer, /<address>[\s\S]*Lorem ipsum[\s\S]*href="https:\/\/zalo\.me\/0356597539"[\s\S]*lorem@example\.com[\s\S]*<\/address>/);
+    assert.match(footer, /<address[^>]*>[\s\S]*Lorem ipsum[\s\S]*href="https:\/\/zalo\.me\/0356597539"[\s\S]*lorem@example\.com[\s\S]*<\/address>/);
     assert.match(coffee, /data-footer-coffee-media/);
     assert.deepEqual([...coffee.matchAll(/<a[^>]*href="([^"]+)"/g)].map(([, href]) => href), ["/san-pham/", "/cung-cap/"]);
-    assert.equal((coffee.match(/<svg aria-hidden="true"[^>]*><path d="M0 0h10v10Z"/g) ?? []).length, 2);
+    assert.equal((coffee.match(/data-label=/g) ?? []).length, 2);
     assert(!html.includes("data-reveal-pending"));
 });
 
@@ -295,7 +301,7 @@ test("checkout keeps its static entry point when availability is managed by WooC
 });
 
 test("header hides when scrolling down from 80% of the stable viewport and tracks the home hero separately", () => {
-    for (const pathname of ["/", "/san-pham/trung-toan-coffee-robusta/"]) {
+    for (const pathname of ["/", "/san-pham/ca-phe-robusta-lam-dong/"]) {
         let effect, sync, stopped = false, state, bottom = 900;
         const events = { scrollY: 0, innerHeight: 900 };
         const { SiteHeader } = load("src/components/layout/SiteHeader.tsx", {

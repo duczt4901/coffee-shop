@@ -33,6 +33,15 @@
     margin-block-end: var(--product-space);
 }
 
+.product [data-section="related-products"] .heading::before {
+    content: "";
+    display: block;
+    width: calc(clamp(5.5rem, 10vw, 9rem) + var(--coffee-sprig-grow));
+    aspect-ratio: 2;
+    margin: 0 auto 1rem;
+    background: url("/images/brand/canh-ca-phe/nhanh-nho.webp") center / contain no-repeat;
+}
+
 .label {
     font: 500 var(--product-label-size)/1.15 var(--font-lexend), sans-serif;
     letter-spacing: 0.05em;

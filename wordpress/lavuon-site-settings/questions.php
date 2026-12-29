@@ -182,8 +182,43 @@ function transfer_content() {
 	update_option( 'lavuon_content_version', 2 );
 }
 
+// Explicit, one-time import. Never overwrite edited questions or republish drafts.
+add_action( 'admin_post_lavuon_practical_faq', static function () {
+	if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'publish_posts' ) || ! migrated() ) wp_die( 'Không thể nhập câu hỏi.' );
+	check_admin_referer( 'lavuon-practical-faq' );
+	$rows = json_decode( file_get_contents( __DIR__ . '/practical-faq.json' ), true );
+	if ( ! $rows || get_option( 'lavuon_practical_faq_done' ) || ! add_option( 'lavuon_faq_import_lock', time(), '', false ) ) wp_die( 'Kiểm tra trạng thái nhập câu hỏi.' );
+	register_shutdown_function( static function () { delete_option( 'lavuon_faq_import_lock' ); } );
+	foreach ( $rows as $index => $row ) {
+		$key = 'practical-' . $index;
+		$found = get_posts( [
+			'post_type' => QUESTION_TYPE, 'post_status' => [ 'publish', 'draft', 'private', 'pending', 'trash', 'future' ],
+			'meta_key' => '_lavuon_practical', 'meta_value' => $key, 'fields' => 'ids',
+		] );
+		if ( $found ) continue;
+		$id = wp_insert_post( wp_slash( [
+			'post_type' => QUESTION_TYPE, 'post_status' => 'publish', 'menu_order' => 40 + $index,
+			'post_title' => $row['question'], 'post_content' => $row['answer'],
+			'meta_input' => [ '_lavuon_practical' => $key, '_lavuon_topic' => $row['topic'] ],
+		] ), true );
+		if ( is_wp_error( $id ) ) wp_die( esc_html( $id->get_error_message() ) );
+	}
+	update_option( 'lavuon_practical_faq_done', 1 );
+	wp_safe_redirect( admin_url( 'edit.php?post_type=' . QUESTION_TYPE ) );
+	exit;
+} );
+
 function render_migration() {
 	$active = migrated();
+	if ( $active && ! get_option( 'lavuon_practical_faq_done' ) ) {
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'lavuon-practical-faq' ); ?>
+			<input type="hidden" name="action" value="lavuon_practical_faq">
+			<?php submit_button( 'Thêm 9 câu hỏi thực tế vào Hỏi đáp' ); ?>
+		</form>
+		<?php
+	}
 	echo '<p>' . ( $active ? 'Đang dùng thư viện Hỏi đáp và cấu hình chung. Các trường cũ vẫn được lưu.' : 'Nguồn hiện tại là các trang ACF. Sao chép 17 câu hỏi, quyền lợi, lựa chọn của trang bán sỉ và ngưỡng giao hàng. Giữ lại dữ liệu gốc.' ) . '</p>';
 	echo '<p>Chỉ chuyển nguồn sau khi đã sao lưu và đối chiếu với bản dựng tương thích. Khi quay lại nguồn cũ, thay đổi ở thư viện mới vẫn được lưu riêng.</p>';
 	?>

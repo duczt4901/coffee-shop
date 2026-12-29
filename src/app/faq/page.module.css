@@ -14,11 +14,23 @@
     padding-block: var(--section-space) var(--layout-gap);
 }
 .hero h1 {
-    max-width: 60rem;
+    position: relative;
+    padding-inline-end: min(24vw, 20rem);
     font-size: var(--page-heading-size);
     font-weight: 400;
     line-height: 1.1;
     letter-spacing: -0.055em;
+}
+.hero h1::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    inline-size: calc(min(21vw, 17rem) + var(--coffee-sprig-grow));
+    aspect-ratio: 2;
+    background: url("/images/brand/canh-ca-phe/nhanh-nho.webp") center / contain no-repeat;
+    pointer-events: none;
 }
 
 .layout {
@@ -162,6 +174,15 @@
     padding-inline: var(--faq-answer-insets, 0 2rem);
     overflow: hidden;
 }
+.relatedLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    padding-block-end: 1.5rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
 .answer p {
     @apply body-copy;
     max-inline-size: var(--faq-answer-max-width, var(--reading-width));
@@ -172,6 +193,23 @@
     margin-block-start: var(--section-space);
     margin-inline-start: auto;
     padding-block-end: var(--section-space);
+}
+@media (min-width: 64rem) {
+    .contact {
+        position: relative;
+    }
+    .contact::before {
+        content: "";
+        position: absolute;
+        right: calc(100% + 1rem);
+        bottom: 0;
+        inline-size: min(20rem, calc(100vw - 49rem));
+        block-size: 100%;
+        background: url("/images/brand/canh-ca-phe/canh-ru-net.webp") center / contain no-repeat;
+        filter: var(--coffee-line-filter);
+        opacity: var(--coffee-line-opacity);
+        pointer-events: none;
+    }
 }
 .contact p {
     margin-bottom: 1.5rem;

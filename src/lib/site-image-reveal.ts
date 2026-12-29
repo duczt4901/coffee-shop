@@ -6,6 +6,7 @@ const pendingAttribute = "data-image-reveal-pending";
 const zoomAttribute = "data-image-reveal-zoom";
 const skipSelector = "[data-image-reveal-skip]";
 const sequenceSelector = "[data-image-reveal-sequence]";
+const printSelector = "[data-coffee-print]";
 const revealTiming = { duration: REVEAL.duration, easing: REVEAL.easing };
 const fadeFrames = [{ opacity: 0 }, { opacity: 1 }];
 const zoomFrames = [{ "--image-reveal-progress": "0" }, { "--image-reveal-progress": "1" }];
@@ -36,9 +37,10 @@ function animateImage(image: HTMLImageElement, frame: Element, delay: number) {
 export function setupSiteImageReveal(root: HTMLElement) {
     if (typeof IntersectionObserver === "undefined" || typeof root.animate !== "function") return;
 
-    const shown = new WeakSet<HTMLImageElement>();
+    const shown = new WeakSet<Element>();
     return observeMotion("(prefers-reduced-motion: no-preference)", () => {
         const pending = new Map<HTMLImageElement, { frame: Element; trigger: Element }>();
+        const prints = new Set<Element>();
         const inView = new Set<Element>();
         const startedSequences = new WeakSet<Element>();
         const active = new Map<HTMLImageElement, Animation>();
@@ -82,6 +84,12 @@ export function setupSiteImageReveal(root: HTMLElement) {
                 play(image, image.animate(fadeFrames, { ...revealTiming, delay: index * REVEAL.elementStagger, fill: "backwards" }));
             });
         };
+        const untrackPrint = (host: Element) => {
+            prints.delete(host);
+            inView.delete(host);
+            observer.unobserve(host);
+            host.removeAttribute("data-print-pending");
+        };
         const sync = () => {
             if (!inView.size || root.querySelector("[data-page-reveal][data-reveal-state='waiting']:not([hidden])")) return;
             const viewport = getScrollViewportHeight();
@@ -89,6 +97,18 @@ export function setupSiteImageReveal(root: HTMLElement) {
             const atPageEnd = window.scrollY + window.innerHeight >= page.scrollHeight - 1;
 
             for (const trigger of inView) {
+                if (prints.has(trigger)) {
+                    const rect = trigger.getBoundingClientRect();
+                    // A print at the foot of a long article enters much later than its host.
+                    const height = trigger.matches('[data-coffee-print~="bottom"]')
+                        ? Math.min(rect.height, viewport * 0.2)
+                        : rect.height;
+                    if (isRevealVisible({ top: rect.bottom - height, height }, viewport, atPageEnd)) {
+                        shown.add(trigger);
+                        untrackPrint(trigger);
+                    }
+                    continue;
+                }
                 if (!(trigger instanceof HTMLImageElement)) {
                     if (startedSequences.has(trigger) || isRevealVisible(trigger.getBoundingClientRect(), viewport, atPageEnd)) revealSequence(trigger);
                     continue;
@@ -129,9 +149,17 @@ export function setupSiteImageReveal(root: HTMLElement) {
             if (window.__lavuonReveal?.imageStarts?.has(image)) inView.add(image);
             observer.observe(trigger);
         };
+        const trackPrint = (host: Element) => {
+            if (shown.has(host) || prints.has(host)) return;
+            prints.add(host);
+            host.setAttribute("data-print-pending", "");
+            observer.observe(host);
+        };
         const scan = (element: Element) => {
             if (element instanceof HTMLImageElement) track(element);
             element.querySelectorAll("img").forEach(track);
+            if (element.matches(printSelector)) trackPrint(element);
+            element.querySelectorAll(printSelector).forEach(trackPrint);
         };
         const changes = new MutationObserver(records => {
             for (const { addedNodes } of records) {
@@ -139,6 +167,9 @@ export function setupSiteImageReveal(root: HTMLElement) {
             }
             for (const image of pending.keys()) {
                 if (!root.contains(image)) untrack(image);
+            }
+            for (const host of prints) {
+                if (!root.contains(host)) untrackPrint(host);
             }
         });
         const settle = (event: Event) => {
@@ -170,6 +201,7 @@ export function setupSiteImageReveal(root: HTMLElement) {
             window.removeEventListener("lavuon:entry-ready", sync);
             window.removeEventListener("lavuon:reveal-done", sync);
             for (const image of pending.keys()) image.removeAttribute(pendingAttribute);
+            for (const host of prints) host.removeAttribute("data-print-pending");
             for (const [image, animation] of active) {
                 animation.cancel();
                 image.removeAttribute(zoomAttribute);

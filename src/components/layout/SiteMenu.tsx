@@ -67,6 +67,7 @@ export function SiteMenu({ ref, enhanced, open, pathname, links, onClose }: Site
                             aria-haspopup="dialog"
                             aria-controls="cart-drawer"
                         >{content.site_drawer_cart}</Link>
+                        <Link href="/tra-cuu-don-hang/" onClick={onClose} aria-current={pathname === "/tra-cuu-don-hang/" ? "page" : undefined}>Tra cứu đơn hàng</Link>
                         <Link href="/faq/" onClick={onClose} aria-current={pathname === "/faq/" ? "page" : undefined}>{content.site_nav_faq}</Link>
                     </nav>
                     <nav aria-label="Liên hệ Là Vườn">

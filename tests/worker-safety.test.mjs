@@ -9,10 +9,13 @@ const orders = typeScriptModuleURL(new URL("../src/lib/orders.ts", import.meta.u
     zod: import.meta.resolve("zod"),
     "./commerce": commerce,
 });
+const checkoutConfig = typeScriptModuleURL(new URL("../src/lib/checkout-config.ts", import.meta.url), {
+    "../data/page-content": typeScriptModuleURL(new URL("../src/data/page-content.ts", import.meta.url)),
+});
 const wooOrders = typeScriptModuleURL(new URL("../worker/woocommerce-order.ts", import.meta.url), {
     zod: import.meta.resolve("zod"),
     "../src/lib/orders": orders,
-    "../src/lib/checkout-config": typeScriptModuleURL(new URL("../src/lib/checkout-config.ts", import.meta.url)),
+    "../src/lib/checkout-config": checkoutConfig,
 });
 const protection = typeScriptModuleURL(new URL("../worker/checkout-protection.ts", import.meta.url));
 const challenge = typeScriptModuleURL(new URL("../worker/checkout-challenge.ts", import.meta.url), {
@@ -27,19 +30,76 @@ const addressWorker = typeScriptModuleURL(new URL("../worker/address-catalog.ts"
     "../public/data/vietnam-addresses.json": `data:text/javascript,export const version=${JSON.stringify(seed.version)}`,
 });
 const { refreshAddressCatalog } = await import(addressWorker);
+const zaloReceipt = typeScriptModuleURL(new URL("../worker/zalo-receipt.ts", import.meta.url), {
+    "./woocommerce-order": wooOrders, "../src/lib/orders": orders, "../src/lib/commerce": commerce,
+    "../wordpress/zalo-template.json": "data:text/javascript,export default " +
+        encodeURIComponent(readFileSync(new URL("../wordpress/zalo-template.json", import.meta.url), "utf8")),
+    "../src/lib/checkout-config": checkoutConfig,
+});
 const { default: worker } = await importTypeScript(new URL("../worker/index.ts", import.meta.url), {
+    "./order-sync": typeScriptModuleURL(new URL("../worker/order-sync.ts", import.meta.url), {
+        zod: import.meta.resolve("zod"), "./woocommerce-order": wooOrders,
+    }),
+    "./order-lookup": typeScriptModuleURL(new URL("../worker/order-lookup.ts", import.meta.url), {
+        "../src/lib/commerce": commerce,
+    }),
+    "../src/data/sales-policy": typeScriptModuleURL(new URL("../src/data/sales-policy.ts", import.meta.url), {
+        "./page-content": typeScriptModuleURL(new URL("../src/data/page-content.ts", import.meta.url)),
+    }),
+    "../src/lib/checkout-config": checkoutConfig,
     "../src/lib/orders": orders,
     "../src/lib/commerce": commerce,
     "./woocommerce-order": wooOrders,
-    "./zalo-receipt": typeScriptModuleURL(new URL("../worker/zalo-receipt.ts", import.meta.url), {
-        "../src/lib/orders": orders, "../src/lib/commerce": commerce,
+    "./zalo-receipt": zaloReceipt,
+    "./order-processing": typeScriptModuleURL(new URL("../worker/order-processing.ts", import.meta.url), {
+        "../src/lib/checkout-config": checkoutConfig, "./woocommerce-order": wooOrders, "./zalo-receipt": zaloReceipt,
     }),
-    "./order-processing": typeScriptModuleURL(new URL("../worker/order-processing.ts", import.meta.url), { "./woocommerce-order": wooOrders }),
     "./checkout-protection": protection,
     "./checkout-challenge": challenge,
     "./sync": sync,
     "../src/lib/vietnam-addresses": addresses,
     "./address-catalog": addressWorker,
+});
+
+test("Zalo webhook accepts a recent private /id with both secrets and replies only to that chat", async t => {
+    const env = { ZALO_PAIR_CODE: "pair12345678", ZALO_BOT_TOKEN: "demo-token",
+        ZALO_WEBHOOK_SECRET: "webhook-secret-for-local-testing-only", ZALO_CUSTOMER_MODE: "off", ZALO_OWNER_ENABLED: "false" };
+    const message = { chat: { id: "mine", chat_type: "PRIVATE" }, from: { is_bot: false },
+        text: "/id pair12345678", date: Date.now(), message_id: "msg" };
+    const calls = [], tasks = [];
+    t.mock.method(globalThis, "fetch", async (url, init) => {
+        calls.push({ method: url.split("/").pop(), body: JSON.parse(init.body), redirect: init.redirect });
+        return Response.json({ ok: true, result: { message_id: "reply" } });
+    });
+    const path = "https://lavuon.cafe/api/zalo/webhook";
+    const run = async ({ extra, change, url = path, secret = env.ZALO_WEBHOOK_SECRET } = {}) => {
+        const request = new Request(url, { method: "POST", headers: { "X-Bot-Api-Secret-Token": secret },
+            body: JSON.stringify({ event_name: "message.text.received", message: { ...message, ...change } }) });
+        return (await worker.fetch(request, { ...env, ...extra }, { waitUntil: task => tasks.push(task) })).status;
+    };
+    assert.equal((await worker.fetch(new Request(path), env)).status, 405);
+    assert.equal(await run({ secret: "invalid" }), 403);
+    assert.equal(await run({ extra: { ZALO_WEBHOOK_SECRET: "" }, secret: "" }), 403);
+    const shortKey = { ZALO_WEBHOOK_SECRET: "test-key-123" };
+    assert.equal(await run({ extra: shortKey, secret: shortKey.ZALO_WEBHOOK_SECRET, change: { text: "ping" } }), 200);
+    assert.equal(await run({ extra: { ...shortKey, ZALO_CUSTOMER_MODE: "buyer_bot" }, secret: shortKey.ZALO_WEBHOOK_SECRET }), 403);
+    assert.equal(await run({ extra: { ZALO_WEBHOOK_SECRET: env.ZALO_PAIR_CODE }, secret: env.ZALO_PAIR_CODE }), 403);
+    assert.equal(await run({ url: path.replace("lavuon.cafe", "preview.example") }), 403);
+    for (const extra of [{ ZALO_CHAT_ID: "saved" }, { ZALO_OWNER_ENABLED: "true" },
+        { ZALO_PAIR_CODE: "" }, { ZALO_BOT_TOKEN: "" }]) assert.equal(await run({ extra }), 200);
+    for (const change of [{ text: "/id wrong" }, { text: "/id" }, { chat: { id: "group", chat_type: "GROUP" } },
+        { date: Date.now() - 360000 }, { date: "invalid" }, { from: { is_bot: true } }]) {
+        assert.equal(await run({ change }), 200);
+    }
+    assert.equal(calls.length, 0);
+    assert.equal(await run(), 200);
+    await Promise.all(tasks);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, "sendMessage");
+    assert.equal(calls[0].redirect, "manual");
+    assert.equal(calls[0].body.chat_id, "mine");
+    assert.match(calls[0].body.text, /mine/);
+    assert.doesNotMatch(calls[0].body.text, /pair12345678|demo-token|webhook-secret/);
 });
 
 test("landing and catalog routes work without WooCommerce or a rate limiter", async () => {

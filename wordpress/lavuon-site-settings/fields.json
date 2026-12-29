@@ -36,11 +36,12 @@
   },
   "home_benefit_2_description": {
     "label": "Quyền lợi · Mục 2 · Nội dung",
-    "default": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+    "default": "Miễn phí giao hàng cho đơn từ {free_shipping}. Đơn dưới mức này có phí giao hàng cố định {shipping_fee}.",
     "allowMissing": true,
     "type": "textarea",
-    "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên.",
+    "instructions": "Giữ {free_shipping} cho ngưỡng miễn phí và {shipping_fee} cho phí cố định trong WooCommerce → Phí giao hàng.",
     "legacyTokens": [
+      "Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
       "500.000đ",
       "500.000 ₫"
     ]
@@ -184,6 +185,127 @@
     "allowMissing": true,
     "type": "email",
     "instructions": "Dùng cho footer và trang Liên hệ. Để trống để ẩn."
+  },
+  "site_policy_seller": {
+    "label": "Tên chủ thể bán hàng theo đăng ký",
+    "default": "[trống]",
+    "allowMissing": true
+  },
+  "site_policy_representative": {
+    "label": "Người đại diện theo pháp luật (nếu có)",
+    "default": "[trống]",
+    "allowMissing": true
+  },
+  "site_policy_registration": {
+    "label": "Số đăng ký hoặc mã số thuế, ngày cấp và nơi cấp theo loại hình",
+    "default": "[trống]",
+    "allowMissing": true
+  },
+  "site_policy_address": {
+    "label": "Địa chỉ đăng ký của bên bán",
+    "default": "[trống]",
+    "allowMissing": true
+  },
+  "site_policy_email": {
+    "label": "Email tiếp nhận khiếu nại và yêu cầu về dữ liệu",
+    "default": "[trống]",
+    "allowMissing": true
+  },
+  "site_policy_tax": {
+    "label": "Thuế và chi phí khác đã gồm hoặc chưa gồm trong giá",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_limits": {
+    "label": "Điều kiện bán hàng, giới hạn số lượng và thời gian nhận đơn",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_area": {
+    "label": "Phạm vi giao hàng và khu vực hạn chế",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_carrier": {
+    "label": "Phương thức và đơn vị vận chuyển",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_delivery": {
+    "label": "Thời gian giao dự kiến theo khu vực",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_tracking": {
+    "label": "Tra cứu vận đơn, trách nhiệm của đơn vị vận chuyển và xử lý giao trễ",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_inspection": {
+    "label": "Đồng kiểm khi nhận hàng",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_cancellation": {
+    "label": "Điều kiện sửa hoặc hủy đơn theo từng giai đoạn",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_returns": {
+    "label": "Điều kiện, thời hạn yêu cầu đổi trả và hoàn tiền",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_return_route": {
+    "label": "Cách gửi lại hàng, địa chỉ nhận và thời gian xử lý",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_return_fee": {
+    "label": "Bên chịu phí đổi trả theo từng trường hợp",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_refund": {
+    "label": "Phương thức và thời hạn hoàn tiền",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_response": {
+    "label": "Thời hạn phản hồi ban đầu khi tiếp nhận khiếu nại",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_resolution": {
+    "label": "Thời hạn dự kiến giải quyết theo từng loại yêu cầu",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_retention": {
+    "label": "Thời hạn lưu hoặc cách xác định theo nhóm dữ liệu, gồm đơn hàng và tin nhắn",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
+  },
+  "site_policy_recipients": {
+    "label": "Đơn vị xử lý dữ liệu khác và việc chuyển dữ liệu ra nước ngoài (nếu có)",
+    "default": "[trống]",
+    "allowMissing": true,
+    "type": "textarea"
   },
   "site_footer_explore": {
     "label": "Footer · Tiêu đề cột Khám phá",

@@ -103,7 +103,7 @@ if (require.main === module) {
                 result.story.bodyFontSizes.every((value) => value >= 15),
                 `${label}: body text too small`,
             );
-            assert.equal(result.story.chapterPositions.length, 6, `${label}: missing story chapters`);
+            assert.equal(result.story.chapterPositions.length, 8, `${label}: missing story chapters`);
             assert(result.story.chapterPositions.every((position) => position === "static"), `${label}: story chapters must stay in normal flow`);
             if (result.width <= 1000) assert(result.story.introWidth > result.width * 0.7, `${label}: intro trapped in a desktop grid column`);
         }

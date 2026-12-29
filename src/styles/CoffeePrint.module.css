@@ -1,0 +1,87 @@
+/* Two print layers. Only the line drawing can extend behind the copy. */
+.canopy,
+.sprigs,
+.corner,
+.etching {
+    position: relative;
+    isolation: isolate;
+}
+
+.canopy::before,
+.sprigs::before,
+.corner::after,
+.etching::before,
+.canopy::after,
+.sprigs::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.canopy::before,
+.sprigs::before {
+    filter: var(--coffee-line-filter);
+}
+
+.etching::before {
+    /* Dark background on the wholesale enquiry panel. */
+    filter: var(--coffee-white-filter);
+    opacity: 0.112;
+    background:
+        url("/images/brand/canh-ca-phe/tan-goc-net.webp") left -2vw bottom -2vw / min(25vw, 27rem) auto no-repeat,
+        url("/images/brand/canh-ca-phe/canh-vuon-net.webp") right -1vw center / min(18vw, 20rem) auto no-repeat;
+}
+
+.canopy::before {
+    background: url("/images/brand/canh-ca-phe/nhanh-nho-net.webp") left 8vw bottom 9% / min(24vw, 25rem) auto no-repeat;
+    opacity: var(--coffee-line-opacity);
+}
+
+.canopy::after {
+    background:
+        url("/images/brand/canh-ca-phe/tan-goc.webp") left -2.5vw bottom -2vw / min(25vw, 30rem) auto no-repeat,
+        url("/images/brand/canh-ca-phe/canh-vuon.webp") right -1vw top 30% / min(17vw, 20rem) auto no-repeat;
+}
+
+.sprigs::before {
+    background: url("/images/brand/canh-ca-phe/canh-ru-net.webp") left -0.5vw top 30% / min(16vw, 14rem) auto no-repeat;
+    opacity: var(--coffee-line-opacity);
+}
+
+.sprigs::after {
+    background: url("/images/brand/canh-ca-phe/canh-vuon.webp") right -0.5vw bottom 12% / min(13vw, 13rem) auto no-repeat;
+}
+
+@media (max-width: 47.999rem) {
+    .etching::before {
+        background-size: calc(9rem + var(--coffee-print-grow)) auto, calc(6rem + var(--coffee-sprig-grow)) auto;
+        background-position: left -2rem bottom -2rem, right -1rem top -1rem;
+        opacity: 0.07;
+    }
+    .canopy::before { display: none; }
+
+    .canopy::after {
+        background-size: calc(7.5rem + var(--coffee-print-grow)) auto, calc(4.5rem + var(--coffee-sprig-grow)) auto;
+        background-position: left -1rem bottom -0.75rem, right -0.5rem top -0.25rem;
+    }
+
+    .sprigs::after {
+        background-size: calc(3.5rem + var(--coffee-sprig-grow)) auto;
+        background-position: right -0.25rem top 0.75rem;
+    }
+
+    .sprigs::before {
+        background-size: calc(4rem + var(--coffee-sprig-grow)) auto;
+        background-position: left -0.25rem top;
+        opacity: calc(var(--coffee-line-opacity) * 0.75);
+    }
+}
+
+.corner::after {
+    inset: auto auto 0 0;
+    width: var(--corner-width);
+    aspect-ratio: 1;
+    background: url("/images/brand/canh-ca-phe/tan-goc.webp") left -1rem bottom -1rem / contain no-repeat;
+}

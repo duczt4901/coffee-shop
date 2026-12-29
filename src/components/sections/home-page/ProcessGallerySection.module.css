@@ -6,6 +6,42 @@
 
 .sectionHeading {
     @apply flex flex-col items-center justify-center pb-section text-center md:px-6;
+    position: relative;
+    isolation: isolate;
+}
+
+.sectionHeading::before,
+.sectionHeading::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.sectionHeading::before {
+    left: calc(-1 * var(--page-gutter));
+    top: -2rem;
+    width: min(12vw, 12rem);
+    aspect-ratio: 5 / 8;
+    background: url("/images/brand/canh-ca-phe/canh-ru.webp") left top / contain no-repeat;
+}
+
+.sectionHeading::after {
+    right: calc(-1 * var(--page-gutter));
+    bottom: 0;
+    width: calc(min(20vw, 20rem) + var(--coffee-sprig-grow));
+    aspect-ratio: 1;
+    transform: scaleX(-1);
+    background: url("/images/brand/canh-ca-phe/tan-goc-net.webp") left bottom / contain no-repeat;
+    filter: var(--coffee-line-filter);
+    opacity: var(--coffee-line-opacity);
+}
+
+@media (max-width: 47.999rem) {
+    .sectionHeading::before {
+        top: -3.5rem;
+        width: calc(3.5rem + var(--coffee-sprig-grow));
+    }
 }
 
 .sectionKicker,
@@ -86,10 +122,33 @@
 .storyDescription,
 .quoteText {
     @apply body-copy;
+    text-align: center;
 }
 
 .sampleFeature {
     @apply flex flex-1 flex-col items-center justify-center gap-10;
+    position: relative;
+    isolation: isolate;
+}
+
+.sampleFeature::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 8%;
+    left: calc(100% - 0.25rem);
+    width: min(13vw, 6.5rem);
+    aspect-ratio: 2 / 3;
+    background: url("/images/brand/canh-ca-phe/canh-vuon.webp") center / contain no-repeat;
+    transform: scaleX(-1);
+    pointer-events: none;
+}
+
+@media (48rem <= width < 60rem) {
+    .sampleFeature::before { display: none; }
+}
+@media (min-width: 60rem) {
+    .sampleFeature::before { width: min(6rem, calc(22vw - 10rem)); }
 }
 
 .samplePhoto {
@@ -124,8 +183,8 @@
 
     .stickyPhoto {
         position: sticky;
-        inset-block-start: calc(var(--visible-header-height) + var(--gallery-gap));
+        inset-block-start: var(--gallery-gap);
         aspect-ratio: auto;
-        block-size: max(0px, calc(var(--content-viewport-height) - 2 * var(--gallery-gap)));
+        block-size: var(--home-feature-height);
     }
 }

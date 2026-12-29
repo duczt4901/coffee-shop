@@ -1,0 +1,47 @@
+[
+    {
+        "topic": "ca-phe",
+        "question": "Túi 200 g, 500 g và 1 kg pha được bao nhiêu ly?",
+        "answer": "Nếu mỗi ly dùng 20 g cà phê, túi 200 g pha được 10 ly, túi 500 g được 25 ly và túi 1 kg được 50 ly. Nếu bạn uống hai ly mỗi ngày, túi 200 g đủ cho khoảng 5 ngày. Với công thức khác, lấy khối lượng túi chia cho số gam bột mỗi ly."
+    },
+    {
+        "topic": "cach-pha",
+        "question": "Phin chảy ào hoặc gần như tắc, nên chỉnh gì trước?",
+        "answer": "Rửa sạch lỗ lọc, dàn đều bột và đặt nắp gài nhẹ tay. Nếu phin vẫn chảy nhanh và vị loãng, thử xay mịn hơn một nấc. Nếu nước gần như không xuống, thử xay thô hơn. Giữ nguyên lượng nước và bột để dễ so sánh."
+    },
+    {
+        "topic": "cach-pha",
+        "question": "Pha với sữa và đá thì cà phê bị loãng, làm sao để giữ vị?",
+        "answer": "Thử giữ nguyên lượng bột, giảm một chút nước pha và nếm phần cốt trước khi thêm sữa. Nếu cốt đã đủ đậm, thêm sữa từng ít một rồi cho đá ngay trước khi uống."
+    },
+    {
+        "topic": "bao-quan",
+        "question": "Tôi mua túi lớn nhưng uống ít, nên chia ra thế nào?",
+        "answer": "Chia thành các phần đủ dùng trong vài ngày, cho vào túi kín, khô và ghi lại ngày mở cùng hạn dùng trên bao bì. Chỉ mở phần đang dùng để những phần còn lại ít tiếp xúc với không khí."
+    },
+    {
+        "topic": "dat-hang",
+        "question": "Có mã đơn hàng rồi thì đơn đã được xác nhận chưa?",
+        "answer": "Mã đơn hàng cho biết hệ thống đã nhận yêu cầu. Hãy giữ mã và chờ cửa hàng liên hệ để chốt hàng còn sẵn, địa chỉ, phí giao và tổng tiền. Đơn COD được thanh toán khi nhận hàng."
+    },
+    {
+        "topic": "dat-hang",
+        "question": "Mất mạng sau khi bấm Đặt hàng, có nên đặt lại không?",
+        "answer": "Mở lại trang thanh toán trên cùng trình duyệt và giữ nguyên dữ liệu trang web. Nếu chưa rõ kết quả, chọn “Gửi lại yêu cầu” với thông tin như lần trước hoặc liên hệ cửa hàng để kiểm tra. Chỉ chọn “Tôi đã đối soát với cửa hàng” sau khi có kết quả kiểm tra."
+    },
+    {
+        "topic": "dat-hang",
+        "question": "Phí giao hàng có tính riêng cho từng túi không?",
+        "answer": "Phí tính một lần cho cả đơn. Bạn có thể thêm nhiều loại cà phê trong cùng giỏ. Hãy kiểm tra các sản phẩm đã chọn và dòng Phí giao hàng trong phần Đơn hàng của bạn trước khi gửi."
+    },
+    {
+        "topic": "hop-tac",
+        "question": "Quán dùng khoảng bao nhiêu kg cà phê mỗi tháng?",
+        "answer": "Lấy số ly mỗi ngày nhân với số gam cà phê cho mỗi ly và số ngày mở cửa, rồi chia cho 1.000. Ví dụ, 40 ly × 18 g × 26 ngày là 18,72 kg. Tính riêng phần dùng để chỉnh máy và thử món."
+    },
+    {
+        "topic": "hop-tac",
+        "question": "Nên thử mẫu cà phê cho quán như thế nào để so sánh công bằng?",
+        "answer": "Pha thử từng mẫu bằng thiết bị của quán. Ghi lượng bột, lượng nước, thời gian pha và lượng cốt thu được. Thử cả cốt và món bán chạy nhất với cùng lượng sữa, đá. So sánh thêm chi phí hạt cho một ly."
+    }
+]

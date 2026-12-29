@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { productHeading } from "@/lib/product-url";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useLayoutEffect, useState, type ReactNode } from "react";
 import { FaqItem } from "@/app/faq/FaqContent";
 import { homeContent, siteContent, wholesaleContent } from "@/data/page-content";
 import { wholesaleHref } from "@/lib/wholesale";
@@ -23,15 +25,11 @@ const wholesaleLinks = [
     { title: wholesaleContent.wholesale_benefit_3_title, description: wholesaleContent.wholesale_benefit_3_description, sample: true },
 ];
 
-// When an answer makes the sticky column taller than the viewport, let the
-// document scroll far enough to reach its bottom before it sticks.
-function trackPurchaseHeight(form: HTMLDivElement) {
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-        form.style.setProperty("--purchase-height", `${entry.contentRect.height}px`);
-    });
-    observer.observe(form);
-    return () => observer.disconnect();
+// Keep the purchase form in the static HTML. Only the URL listener needs a client boundary.
+function VariationFromUrl({ select }: { select: (requested: string | null) => void }) {
+    const requested = useSearchParams().get("variation");
+    useLayoutEffect(() => { select(requested); }, [requested, select]);
+    return null;
 }
 
 export function ProductPurchase({ product, children, promotion, orderDetails }: {
@@ -58,6 +56,13 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
         ? `Khối lượng này đã có ${MAX_QUANTITY} gói trong giỏ.`
         : quantity > remaining ? `Bạn có thể thêm tối đa ${remaining} gói của khối lượng này.` : "";
     const purchaseDisabled = !cart.ready || !available || checkingOut || Boolean(limitMessage);
+
+    const selectFromUrl = useCallback((requested: string | null) => {
+        const option = product.variations?.find(item => String(item.id) === requested);
+        setVariationId(option?.id ?? getInitialProductOption(product).id);
+        setQuantity(1);
+        setError("");
+    }, [product]);
 
     function changeQuantity(value: number) {
         setQuantity(value);
@@ -95,10 +100,13 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
 
     return (
         <EditorialReveal as="section" root data-header-hero data-section="product-purchase" aria-labelledby="product-title" className={styles.purchaseLayout}>
+            {product.variations && (
+                <Suspense fallback={null}><VariationFromUrl select={selectFromUrl} /></Suspense>
+            )}
             <ProductMainImage product={product} />
-            <div ref={trackPurchaseHeight} data-product-purchase-hero data-reveal-wrap className={styles.purchaseForm}>
+            <div data-product-purchase-hero data-reveal-wrap className={styles.purchaseForm}>
                 <header>
-                    <h1 id="product-title" data-reveal="words" className={styles.purchaseTitle}>{product.name}</h1>
+                    <h1 id="product-title" data-reveal="words" className={styles.purchaseTitle}>{productHeading(product)}</h1>
                     <p data-reveal="lines" className={styles.tagline}>{product.tagline}</p>
                 </header>
                 {available && (
@@ -121,6 +129,9 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
                                     checked={option.id === selected.id}
                                     disabled={checkingOut || !product.available || !option.available}
                                     onChange={() => {
+                                        const url = new URL(window.location.href);
+                                        url.searchParams.set("variation", String(option.id));
+                                        window.history.replaceState(null, "", url);
                                         setVariationId(option.id);
                                         changeQuantity(1);
                                     }}

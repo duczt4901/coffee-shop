@@ -1,4 +1,5 @@
 import { faqContent, wholesaleContent } from "./page-content";
+import { formatShippingCopy } from "@/lib/shipping-copy";
 
 type Question = { id: string; topic: string; question: string; answer: string };
 type Library = { library: Question[]; productSelection: string[] };
@@ -25,7 +26,8 @@ function readLibrary(content: Record<string, unknown>): Library {
     };
 }
 
-const { library, productSelection } = readLibrary(faqContent);
+const { library: entries, productSelection } = readLibrary(faqContent);
+const library = entries.map(item => ({ ...item, answer: formatShippingCopy(item.answer) }));
 const byId = new Map(library.map(item => [item.id, item]));
 function selected(keys: string[]) {
     return keys.flatMap(key => {

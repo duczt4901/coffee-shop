@@ -54,7 +54,10 @@ test("responsive pictures preserve image sizing/events and let the browser choos
     const { SkeletonImage } = load("SkeletonImage", { useState: () => [null, () => {}] });
     const picture = SkeletonImage({ src: "/product.webp", alt: "Coffee", fill: true, sizes: "50vw", className: "contain" });
     assert.equal(picture.type, "picture");
-    assert.equal(picture.props.style.display, "contents");
+    assert.equal(picture.props.style.position, "absolute");
+    assert.equal(picture.props.style.inset, 0);
+    const inline = SkeletonImage({ src: "/product.webp", alt: "Coffee", width: 320, height: 400 });
+    assert.equal(inline.props.style.display, "contents");
     const [source, image] = picture.props.children;
     assert.equal(source.props.sizes, "50vw");
     assert.equal(source.props.style.display, "none", "metadata must not become a flex item and add a gap");

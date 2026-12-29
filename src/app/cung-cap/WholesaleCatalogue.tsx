@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { productHeading, productHref } from "@/lib/product-url";
 import { Button } from "@/components/ui/Button";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { EditorialReveal, RevealLine } from "@/components/ui/EditorialReveal";
@@ -64,7 +65,7 @@ export function WholesaleCatalogue() {
     };
 
     return (
-        <section id="bang-gia-si" className={styles.catalogue} aria-labelledby="wholesale-catalogue-title">
+        <section id="bang-gia-si" className={styles.catalogue} data-coffee-print="before after" aria-labelledby="wholesale-catalogue-title">
             <EditorialReveal>
                 <header className={styles.sectionHeading}>
                     <h2 id="wholesale-catalogue-title" data-reveal="words">{catalogueTitle}</h2>
@@ -107,7 +108,7 @@ export function WholesaleCatalogue() {
                                     <RevealLine className={styles.rule} />
                                     <div className={styles.rowContent} data-reveal="block">
                                         <h3 className={styles.productName}>
-                                            <Link href={`/san-pham/${product.slug}/`}>{product.name}</Link>
+                                            <Link href={productHref(product)}>{productHeading(product)}</Link>
                                             <span className={styles.packSizes}>
                                                 {getProductOptions(product)
                                                     .filter(option => option.available)

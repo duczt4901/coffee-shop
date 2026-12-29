@@ -111,23 +111,32 @@ export async function readSiteSettings(client, env, baseUrl) {
     });
 }
 
-export async function verifyRelease(env = process.env, send = fetch) {
-    if (!env.LAVUON_RELEASE_TARGET) return;
-    assert(["preview", "production"].includes(env.LAVUON_RELEASE_TARGET), "Invalid release target");
-    assert.equal(env.CMS_BUILD_SOURCE, "live", "Managed releases require live synchronization");
+export function releaseMetadata(env = process.env) {
+    const target = env.LAVUON_RELEASE_TARGET || "production";
+    assert(["preview", "production"].includes(target), "Unknown release target");
+    const build = env.WORKERS_CI_BUILD_UUID;
+    const marker = build ? createHash("sha256").update(build).digest("hex") : undefined;
+    const commit = env.WORKERS_CI_COMMIT_SHA;
+    if (target === "preview") assert(marker && /^[a-f0-9]{40}$/.test(commit), "Missing Cloudflare preview build metadata");
+    return { target, marker, commit };
+}
+
+export async function readReleaseRevision(env = process.env, send = fetch) {
     assert.notEqual(env.WORDPRESS_BLOG_PUBLIC, "true", "Blog publication is disabled");
     const baseUrl = env.WOOCOMMERCE_API_BASE_URL || defaultBase;
     const client = createWordPressClient({ baseUrl, fetch: send, timeoutMs: 45000 });
-    const settings = await retryWordPressRead(() => client.getSiteSettings());
+    const { target, marker, commit } = releaseMetadata(env);
+    const query = marker ? { lv_build: marker, lv_target: target, lv_commit: commit ?? "" } : undefined;
+    const settings = await retryWordPressRead(() => client.getSiteSettings(query));
     assert(settings.storefront && settings.revision, "Missing migrated CMS data");
-    assert.equal(settings.revision, env.LAVUON_RELEASE_REVISION, "WordPress changed after the release request");
+    return settings.revision;
 }
 
-export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
+export async function generatePages({ expectedRevision, baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
     const client = createWordPressClient({ baseUrl, fetch: send, timeoutMs: 45000 });
     const ids = configuredPageIds(env, baseUrl);
     const settings = await readSiteSettings(client, env, baseUrl);
-    if (env.LAVUON_RELEASE_TARGET) assert.equal(settings?.revision, env.LAVUON_RELEASE_REVISION, "Release version mismatch");
+    if (expectedRevision) assert.equal(settings?.revision, expectedRevision, "WordPress changed during sync");
     const managed = settings?.storefront;
     if (managed) {
         const ids = new Set(managed.faq.map(item => item.id));
@@ -196,6 +205,18 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
         assert(!field.transparent || image.alpha, `Image ${label} needs a transparent PNG or WebP`);
         return image.src;
     }
+    // Core Site Icon is independent of the header wordmark and Yoast organization logo.
+    const iconId = await retryWordPressRead(() => client.getSiteIcon());
+    if (iconId) {
+        const { bytes } = await attachment(iconId, "site_icon", "image/png,image/jpeg,image/webp", 10);
+        const input = sharp(bytes, { limitInputPixels: 40000000 });
+        const info = await input.metadata();
+        assert(["png", "jpeg", "webp"].includes(info.format) && !info.pages, "Unsupported WordPress Site Icon");
+        const icon = await input.rotate().resize(64, 64, { fit: "contain", background: "#00000000" }).png().toBuffer();
+        const hash = createHash("sha256").update(icon).digest("hex").slice(0, 16);
+        siteSeo.icon = `/images/pages/wp-${iconId}-${hash}.png`;
+        assets.set(siteSeo.icon, icon);
+    }
     for (const [name, config] of Object.entries(pageFields)) {
         const id = name === "site" && settings ? undefined : ids[name];
         const page = id ? await retryWordPressRead(() => client.getPage(id)).catch(error => {
@@ -221,6 +242,7 @@ export async function generatePages({ baseUrl = process.env.WOOCOMMERCE_API_BASE
             if (managed && name === "home") {
                 if (key.startsWith("home_benefit")) value = settings.fields[key];
                 if (key === "home_free_shipping_threshold") value = managed.threshold;
+                if (key === "home_shipping_fee") value = managed.shippingFee;
             }
             if (managed && name === "wholesale" && key === "wholesale_faq_selection") {
                 fields[key] = managed.selection.wholesale;

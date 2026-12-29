@@ -1,5 +1,8 @@
 "use client";
-import { faqContent as content } from "@/data/page-content";
+import Link from "next/link";
+import { faqContent as content, productsContent, siteContent } from "@/data/page-content";
+import { products } from "@/data/products";
+import { productHeading, productHref } from "@/lib/product-url";
 import { faqGroups as categories } from "@/data/faq";
 import { faqImages, pageImageAlt } from "@/data/page-images";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
@@ -9,6 +12,39 @@ import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useEnhancedDisclosure } from "@/components/ui/useEnhancedDisclosure";
 import styles from "./page.module.css";
+
+const picks: Record<string, unknown> = productsContent;
+const recommendations = [picks.products_pick_1, picks.products_pick_2, picks.products_pick_3];
+const choices: Record<string, number[]> = { q3: [0, 2], q7: [0, 1, 2], q9: [0, 1], q11: [0, 2] };
+const destinations: Record<string, [string, string]> = {
+    q1: ["/san-pham/", siteContent.site_drawer_products],
+    q5: ["/cau-chuyen/", siteContent.site_nav_story],
+    q23: ["/san-pham/", siteContent.site_nav_products],
+    q25: ["/chinh-sach/#giao-hang", "Giao hàng và kiểm hàng"],
+    q27: ["/chinh-sach/#dat-hang", "Sửa hoặc hủy đơn"],
+    q29: ["/chinh-sach/#doi-tra", "Đổi trả và hoàn tiền"],
+    q31: ["/cung-cap/", siteContent.site_nav_wholesale],
+    q33: ["/lien-he/", siteContent.site_nav_contact],
+};
+
+function CoffeeAnswer({ id, answer }: { id: string; answer: string }) {
+    const links = (choices[id] ?? []).flatMap(index => {
+        const product = products.find(item => item.wooId === recommendations[index] && item.available);
+        return product ? [[productHref(product), productHeading(product)]] : [];
+    });
+    if (destinations[id]) links.push(destinations[id]);
+    if (id === "q27" || id === "q29") links.push(["/lien-he/", siteContent.site_nav_contact]);
+    return (
+        <>
+            <p>{answer}</p>
+            {links.length > 0 && (
+                <ul className={styles.relatedLinks}>
+                    {links.map(([href, label]) => <li key={href}><Link href={href}>{label}</Link></li>)}
+                </ul>
+            )}
+        </>
+    );
+}
 
 export function FaqItem({ question, answer, id, name }: { question: string; answer: ReactNode; id: string; name?: string }) {
     const { detailsRef, panelRef, enhanced, open, nativeOpen, setOpen } = useEnhancedDisclosure();
@@ -104,7 +140,7 @@ export function FaqContent() {
             <div className={styles.container}>
                 <EditorialReveal>
                     <header className={styles.hero}>
-                        <h1 data-reveal="words">{content.faq_h1_1}</h1>
+                        <h1 data-reveal="words" data-coffee-print="after">{content.faq_h1_1}</h1>
                         {faqImages.faq_image_intro && <SkeletonImage src={faqImages.faq_image_intro} alt={pageImageAlt[faqImages.faq_image_intro] ?? ""} width={1600} height={900} sizes="(min-width: 1000px) 50vw, 100vw" className="my-8 aspect-video w-full object-cover" />}
                     </header>
                 </EditorialReveal>
@@ -139,14 +175,14 @@ export function FaqContent() {
                                     </h2>
                                 </EditorialReveal>
                                 {questions.map(({id: key, question, answer}, index) => (
-                                    <FaqItem key={key} id={`${id}-${index}`} question={question} answer={answer} />
+                                    <FaqItem key={key} id={`${id}-${index}`} question={question} answer={<CoffeeAnswer id={key} answer={answer} />} />
                                 ))}
                             </section>
                         ))}
                     </div>
                 </div>
                 <EditorialReveal>
-                    <section className={styles.contact} aria-labelledby="faq-contact-title">
+                    <section className={styles.contact} data-coffee-print="before" aria-labelledby="faq-contact-title">
                         <p data-reveal="lines">{content.faq_p_2}</p>
                         <h2 data-reveal="words" id="faq-contact-title">
                             {content.faq_h2_1}

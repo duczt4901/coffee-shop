@@ -9,7 +9,7 @@ import styles from "./ProcessGallerySection.module.css";
 export function ProcessGallerySection(): ReactElement {
     return (
         <section data-section="coffee-processing" data-image-reveal-skip className={styles.processingSection} aria-labelledby="process-gallery-title">
-            <EditorialReveal as="header" className={styles.sectionHeading}>
+            <EditorialReveal as="header" className={styles.sectionHeading} data-coffee-print="before after">
                 <p data-reveal="block" className={styles.sectionKicker}>
                     {content.process_p_1}
                 </p>
@@ -61,7 +61,7 @@ export function ProcessGallerySection(): ReactElement {
                                 </p>
                             </EditorialReveal>
 
-                            <div className={styles.sampleFeature}>
+                            <div className={styles.sampleFeature} data-coffee-print="before">
                                 <div className={styles.samplePhoto}>
                                     <ImageReveal parallax={60}>
                                         <Image src={images.home_image_coffee_processing_stages} alt="" fill sizes="(min-width: 768px) 20rem, 70vw" className={styles.photoImage} />

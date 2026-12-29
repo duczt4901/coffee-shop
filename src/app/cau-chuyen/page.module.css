@@ -1,27 +1,21 @@
 @reference "../../styles/globals.css";
 
 .page {
-    --story-gap: var(--layout-gap);
     --story-space: var(--section-space-large);
     --story-accent: #85482f;
     background: var(--background);
     color: var(--foreground);
 }
 
-.shell {
-    inline-size: var(--content-frame);
-    margin-inline: auto;
-}
-
 .opening {
-    padding-block-start: var(--section-space);
+    padding: var(--section-space) var(--page-gutter) clamp(2.5rem, 5vw, 5rem);
 }
 
 .intro {
     display: grid;
     justify-items: center;
     gap: 1rem;
-    inline-size: min(48rem, calc(100% - var(--page-gutter) * 2));
+    inline-size: min(48rem, 100%);
     margin-inline: auto;
     text-align: center;
 }
@@ -37,11 +31,10 @@
 }
 
 .intro h1,
-.heading h2,
-.lead,
-.fact strong {
+.heading h2 {
     font-weight: 400;
 }
+
 
 .intro h1 {
     font-size: var(--page-heading-size);
@@ -56,14 +49,8 @@
     font-style: normal;
 }
 
-.introTheme {
-    font-size: clamp(1.35rem, 1rem + 1vw, 2rem);
-    line-height: 1.25;
-    text-wrap: balance;
-}
-
 .introLede,
-.copy > p:not(.lead, .fact) {
+.brewLede {
     @apply body-copy;
 }
 
@@ -78,15 +65,41 @@
     text-transform: uppercase;
 }
 
-.openingPhoto {
-    aspect-ratio: 3 / 1;
-    margin-block-start: clamp(2.5rem, 5vw, 5rem);
+.panorama {
+    --sprig-width: calc(clamp(5rem, 12vw, 14rem) + var(--coffee-sprig-grow));
+    position: relative;
+    isolation: isolate;
+    margin: 0 var(--header-gutter);
 }
 
-@media (width > 48rem) {
-    .openingPhoto {
-        margin-inline: 1.6667vw;
-    }
+.panorama::before,
+.panorama::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    bottom: calc(var(--sprig-width) * -0.41);
+    inline-size: var(--sprig-width);
+    aspect-ratio: 1;
+    background:
+        url("/images/brand/canh-ca-phe/nhanh-nho.webp") center top / contain no-repeat,
+        url("/images/brand/canh-ca-phe/canh-vuon.webp") left 8% top 89% / 57% auto no-repeat;
+    pointer-events: none;
+}
+.panorama::before {
+    left: calc(var(--header-gutter) * -0.76);
+    transform: scaleY(-1) rotate(-4deg);
+}
+.panorama::after {
+    right: calc(var(--header-gutter) * -0.76);
+    transform: rotate(184deg);
+}
+
+.openingPhoto {
+    aspect-ratio: 3 / 1;
+    border-radius: 0;
+}
+@media (max-width: 47.999rem) {
+    .openingPhoto { aspect-ratio: 2 / 1; }
 }
 
 .photo {
@@ -98,107 +111,75 @@
 
 .photo img { object-fit: cover; }
 
-.caption {
-    margin-block-start: 1rem;
+.journey {
+    max-inline-size: 98rem;
+    margin-inline: auto;
+    padding-inline: var(--page-gutter);
+    padding-block: var(--story-space) var(--section-space);
+}
+
+.journey .heading {
+    margin-block-end: var(--layout-gap);
     text-align: center;
 }
 
-.split {
+.brewHeading {
     display: grid;
-    align-items: center;
-    gap: var(--story-gap);
-    padding-block: var(--story-space);
+    gap: 0.75rem;
+    justify-items: center;
+}
+.brewLede { text-align: center; }
+.brewHeading h3 {
+    font-family: var(--font-cormorant-upright), Georgia, serif;
+    font-weight: 400;
 }
 
-.splitPhoto { aspect-ratio: 5 / 4; }
-
-.copy,
-.heading {
-    display: grid;
-    gap: 1rem;
-    min-inline-size: 0;
-}
-
-.copy {
-    align-content: start;
-    max-inline-size: 57ch;
-    font-size: clamp(1rem, 0.92rem + 0.25vw, 1.125rem);
-    line-height: 1.7;
-}
-
-.heading { gap: 0.55rem; }
-
-.heading h2 {
+.heading h2,
+.brewHeading h3 {
     font-size: var(--section-heading-size);
     line-height: 1;
     letter-spacing: -0.04em;
     text-wrap: balance;
 }
 
-.page .lead {
-    font-size: clamp(1.5rem, 1.2rem + 0.75vw, 2rem);
-    line-height: 1.28;
-    text-wrap: pretty;
-}
-
-.fact {
-    display: flex;
-    align-items: baseline;
-    gap: 0.65rem;
-    border-block-start: 1px solid var(--line);
-    padding-block-start: 0.75rem;
-    font-size: 0.875rem;
-}
-
-.fact strong {
-    color: var(--story-accent);
-    font-size: 2rem;
-    line-height: 1;
-    white-space: nowrap;
-}
-
-.chapters {
-    display: grid;
-    gap: var(--section-space);
-    padding-block: var(--section-space) var(--story-space);
-}
-
-.chapter {
-    display: grid;
-    align-content: start;
-    gap: clamp(1.5rem, 2.6vw, 3rem);
-}
-
-.chapterPhoto { aspect-ratio: 4 / 3; }
-
-.roast {
-    background: color-mix(in srgb, var(--background) 85%, #c7ac8b);
-}
-
 .brew {
     display: grid;
-    gap: clamp(2rem, 5vw, 5rem);
-    padding-block: var(--story-space);
+    gap: var(--space);
 }
 
-.centerCopy {
-    justify-self: center;
-    text-align: center;
+.brew::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    bottom: 0;
+    right: 0;
+    inline-size: calc(min(23vw, 19rem) + var(--coffee-print-grow));
+    aspect-ratio: 2;
+    background: url("/images/brand/canh-ca-phe/nhanh-nho-net.webp") center / contain no-repeat;
+    filter: var(--coffee-line-filter);
+    opacity: var(--coffee-line-opacity);
+    pointer-events: none;
 }
 
-.copy.centerCopy > p {
-    justify-self: center;
-    text-align: center;
+.brewPhoto {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--step-photo-radius);
 }
-
-.brewPhoto { aspect-ratio: 4 / 3; }
 
 @media (min-width: 48rem) {
-    .split,
-    .chapters {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: clamp(2.5rem, 6vw, 7rem);
-    }
-
     .brewPhoto { aspect-ratio: 2.08; }
+}
+
+@media (width < 62rem) {
+    .brewPhoto {
+        order: -1;
+        width: var(--step-image-width, 100%);
+        aspect-ratio: 3 / 2;
+        justify-self: center;
+        margin-bottom: 1.25rem;
+    }
+}
+
+@media (min-width: 62rem) {
+    .brew figcaption { margin-top: calc(var(--heading-gap) - var(--space)); }
 }

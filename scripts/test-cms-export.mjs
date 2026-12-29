@@ -43,6 +43,11 @@ const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
     const route = url.searchParams.get("rest_route") ?? url.pathname.replace("/index.php/wp-json", "");
     hits.push(route);
+    if (route === "/") {
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ site_icon: 501 }));
+        return;
+    }
     if (route === "/lavuon/v1/site-settings" || route.startsWith("/lavuon/v1/product-seo/")) {
         const payload = route === "/lavuon/v1/site-settings" ? {
             fields: { site_address_1: "CMS Địa chỉ chung", site_email: "hello@lavuon.example", site_nav_order: ["wholesale", "products"], site_contact_title: "CMS Liên hệ toàn site", site_explore_title: "CMS Khám phá" },
@@ -62,11 +67,14 @@ const server = createServer((request, response) => {
         const [name, id] = binding;
         const config = pageFields[name];
         const acf = Object.fromEntries(Object.entries(config.fields).map(([key, field]) => [key, field.default]));
-        if (config.path === "/san-pham/") Object.assign(acf, { products_h1_1: "CMS Trang sản phẩm", products_specs_heading: "CMS Thông số hạt", products_shipping_note: "CMS Giao hàng từ {free_shipping}", products_promotion_note: "CMS Ưu đãi", products_details_title: "CMS Về hạt", products_info_title: "CMS Chi tiết cà phê", products_returns_title: "CMS Hỗ trợ đổi trả", products_h2_1: "Hành trình CMS đã bỏ" });
-        if (name === "faq") Object.assign(acf, { faq_question_answer_26: "CMS giao miễn phí từ {free_shipping}.", faq_question_answer_30: "CMS liên hệ khi nhận hàng có vấn đề." });
+        if (config.path === "/san-pham/") Object.assign(acf, { products_h1_1: "CMS Trang sản phẩm", products_specs_heading: "CMS Thông số hạt", products_gallery_title: "CMS Album", products_promotion_note: "CMS Ưu đãi", products_details_title: "CMS Về hạt", products_info_title: "CMS Chi tiết cà phê", products_returns_title: "CMS Hỗ trợ đổi trả", products_h2_1: "Hành trình CMS đã bỏ" });
+        if (name === "faq") Object.assign(acf, { faq_question_answer_26: "CMS giao hàng {shipping_fee}, miễn phí từ {free_shipping}.", faq_question_answer_30: "CMS liên hệ khi nhận hàng có vấn đề." });
         if (name === "home") Object.assign(acf, {
+            home_free_shipping_threshold: 645000,
+            home_shipping_fee: 27500,
             home_benefit_1_title: "CMS Quyền lợi",
-            home_benefit_2_description: "CMS phí giao hàng từ {free_shipping}.",
+            home_benefit_2_title: "CMS Giao hàng từ {free_shipping}",
+            home_benefit_2_description: "CMS phí {shipping_fee} cho đơn dưới {free_shipping}.",
             home_benefit_3_description: "CMS xác nhận COD trước khi giao.",
             home_benefits_label: "Tiêu đề thanh CMS đã bỏ",
         });
@@ -139,6 +147,10 @@ try {
     }
     await run([next, "build"], env);
     await run(["scripts/finalize-static-export.mjs"], env);
+    const icon = readFileSync("out/index.html", "utf8").match(/<link rel="icon" href="(\/images\/pages\/wp-501-[a-f0-9]{16}\.png)"/)?.[1];
+    assert.ok(icon, "The WordPress Site Icon must replace the fallback");
+    const iconBytes = readFileSync(`out${icon}`);
+    assert.deepEqual([iconBytes.readUInt32BE(16), iconBytes.readUInt32BE(20)], [64, 64]);
     assert.ok(!existsSync(`out${stale}`) && existsSync(`public${stale}`));
     await run(["scripts/check-static-export.mjs"]);
     assert.ok(hits.includes("/wp/v2/posts") && hits.includes("/wp/v2/categories"));
@@ -155,6 +167,10 @@ try {
     assert.ok(accentedPost.includes('href="https://lavuon.cafe/bai-viet/c%C3%A0-ph%C3%AA/"'));
     const productHtml = readFileSync(`out/san-pham/${product.slug}/index.html`, "utf8");
     assert.match(productHtml, /<title>CMS SEO sản phẩm riêng<\/title>/);
+    const feed = readFileSync("out/merchant.xml", "utf8");
+    assert.match(feed, /<g:price>27500 VND<\/g:price>/);
+    assert.match(feed, /<g:price_threshold>645000 VND<\/g:price_threshold>/);
+    assert.doesNotMatch(feed, /ca-phe-bien-the/, "Exclude products marked noindex by Yoast");
     assert.match(productHtml, /BreadcrumbList[\s\S]+CMS Trang chủ[\s\S]+CMS Nhãn sản phẩm/);
     assert.doesNotMatch(productHtml, /purchaseBreadcrumb|product-story-title/);
     assert.doesNotMatch(readFileSync("out/sitemap.xml", "utf8"), /ca-phe-bien-the/);
@@ -165,16 +181,26 @@ try {
     assert.match(productHtml, /CMS Thông số hạt[\s\S]*data-product-specs[\s\S]*Xuất xứ[\s\S]*data-product-information[\s\S]*data-section="explore"[\s\S]*CMS Khám phá[\s\S]*data-section="faq"[\s\S]*data-section="related-products"/);
     const explore = productHtml.match(/<section[^>]*data-section="explore"[\s\S]*?<\/section>/)?.[0];
     assert.match(explore, /href="\/ve-chung-toi\/"[\s\S]*CMS Ảnh đại diện[\s\S]*href="\/cau-chuyen\/"[\s\S]*href="\/cung-cap\/"/);
-    assert.match(productHero, /aria-label="Xem ảnh 2 · CMS Ảnh bộ sưu tập"/);
-    assert.doesNotMatch(productHero, /aria-label="Xem ảnh 3 · /, "Use the WooCommerce gallery when it is present");
-    assert.doesNotMatch(productHero, /<details|purchase-delivery|purchase-payment|CMS xác nhận COD trước khi giao/);
-    assert.match(productHero, /href="\/lien-he\/\?hat=robusta#footer-consultation-title"[\s\S]*Nhận báo giá sỉ[\s\S]*CMS Giá theo sản lượng[\s\S]*href="\/lien-he\/\?hat=robusta&amp;mau-thu=1#footer-consultation-title"[\s\S]*CMS Thử hạt/);
+    const gallery = productHtml.match(/<ul\b[^>]*data-product-gallery[^>]*>[\s\S]*?<\/ul>/)?.[0];
+    assert.ok(gallery && productHtml.indexOf(gallery) > productHtml.indexOf("data-product-description"), "The album follows the description");
+    assert.match(gallery, /aria-label="CMS Album"/);
+    assert.equal(gallery.match(/<img\b/g)?.length, 1, "Only the WooCommerce album photo should appear");
+    assert.match(gallery, /<li>[\s\S]*<img\b[^>]*alt="CMS Ảnh bộ sưu tập"/);
+    const albumSrc = gallery.match(/<img\b[^>]* src="(\/images\/products\/wp-17-[a-f0-9]+\.webp)"/)?.[1];
+    assert.ok(albumSrc && readFileSync("out" + albumSrc).equals(galleryImage), "Export the original WooCommerce album photo");
+    assert.equal(productHero.match(/<details name="product-purchase"/g)?.length, 3);
+    assert.match(productHero, /href="\/lien-he\/\?hat=robusta&amp;sp=17#footer-consultation-title"[\s\S]*Nhận báo giá sỉ[\s\S]*CMS Giá theo sản lượng[\s\S]*href="\/lien-he\/\?hat=robusta&amp;sp=17&amp;mau-thu=1#footer-consultation-title"[\s\S]*CMS Thử hạt/);
     assert.match(productHero, /data-product-price="true"[\s\S]*123\.000 ₫[\s\S]*Khối lượng[\s\S]*aria-label="Số lượng"[\s\S]*data-product-add[\s\S]*Mua ngay/);
-    assert.match(productHero, /data-product-purchase-bar[\s\S]*data-purchase-notices[\s\S]*CMS Giao hàng từ 500\.000 ₫[\s\S]*CMS Ưu đãi[\s\S]*data-product-add/);
+    assert.match(productHero, /data-product-purchase-bar[\s\S]*data-purchase-notices[\s\S]*CMS Giao hàng từ 645\.000 ₫[\s\S]*CMS Ưu đãi[\s\S]*<dialog\b[\s\S]*CMS xác nhận COD trước khi giao[\s\S]*<\/dialog>[\s\S]*data-product-add/);
     assert.doesNotMatch(productHero, /CMS Về hạt|product-details-title/);
-    assert.doesNotMatch(productHero, /data-product-purchase-bar[\s\S]*<svg|purchase-dialog|aria-haspopup="dialog"|name="product-weight"|href="\/san-pham\/ca-phe-bien-the\//);
+    const actions = productHero.match(/<button\b[^>]*data-product-(?:add|buy)[^>]*>[\s\S]*?<\/button>/g);
+    assert.equal(actions?.length, 2);
+    for (const action of actions) assert.doesNotMatch(action, /<svg|aria-haspopup="dialog"/);
+    assert.doesNotMatch(productHero, /purchase-dialog|name="product-weight"|href="\/san-pham\/ca-phe-bien-the\//);
     const variableHtml = readFileSync(`out/san-pham/${variableProduct.slug}/index.html`, "utf8");
-    assert.doesNotMatch(variableHtml, /aria-label="Xem ảnh 2 · /, "Single images have no navigation or generic slides");
+    const fallbackGallery = variableHtml.match(/<ul\b[^>]*data-product-gallery[^>]*>[\s\S]*?<\/ul>/)?.[0];
+    assert.equal(fallbackGallery?.match(/<img\b/g)?.length, 1);
+    assert.match(fallbackGallery, /src="\/images\/coffee\/sun-dried-coffee-cherries\.webp"/);
     assert.match(variableHtml, /type="radio"[^>]*name="product-weight"[^>]*value="102"[\s\S]*500 g<small>Tạm hết hàng<\/small><\/span>/);
     const radios = [...variableHtml.matchAll(/<input type="radio"[^>]*name="product-weight"[^>]*>/g)].map(match => match[0]);
     assert.equal(radios.length, 2);
@@ -195,13 +221,19 @@ try {
     const inlinePhoto = productInformation.match(/<img src="(\/images\/products\/wp-17-[a-f0-9]+\.webp)" alt="Phin cà phê" width="\d+" height="\d+" loading="lazy"/)?.[1];
     assert.ok(inlinePhoto && existsSync(`out${inlinePhoto}`), "Product description images must be copied into the static export");
     assert.match(productHtml, /data-section="faq"[\s\S]*id="product-faq-returns-question"[\s\S]*CMS Hỗ trợ đổi trả[\s\S]*CMS liên hệ khi nhận hàng có vấn đề\./);
-    assert.match(productHtml, /xem phí giao hàng và ưu đãi miễn phí khi đặt hàng/);
+    assert.match(productHero, /CMS phí 27\.500 ₫ cho đơn dưới 645\.000 ₫/);
     assert.ok(productHtml.includes("BEST SELLER") || readFileSync("out/san-pham/index.html", "utf8").includes("BEST SELLER"));
     assert.ok(!productHtml.includes("UNSAFE_CATALOG_SCRIPT") && !productHtml.includes(`127.0.0.1:${port}`), "No unsafe content or CMS assets may reach HTML");
     assert.equal(hits.filter(route => route === "/wc/store/v1/products").length, 2, "Only the prebuild may fetch the catalog and its variations");
     assert.equal(hits.filter(route => route === "/fixture-product.webp").length, 1, "Images are mirrored once during prebuild");
     assert.equal(hits.filter(route => route === "/fixture-description.webp").length, 1, "Inline product images are mirrored during prebuild");
     const listing = readFileSync("out/san-pham/index.html", "utf8");
+    const cards = [...listing.matchAll(/<a\b[^>]*data-product-card[^>]*>[\s\S]*?<\/a>/g)];
+    assert.equal(cards.length, 2);
+    for (const [card] of cards) {
+        assert.match(card, /data-product-details[\s\S]*Cà phê build[\s\S]*Đậm &amp; thơm\.[\s\S]*123\.000/);
+        assert.doesNotMatch(card, /Lâm Đồng, Việt Nam/);
+    }
     assert.match(listing, /id="bo-suu-tap"[\s\S]*?<\/section><section[^>]*aria-labelledby="coffee-ritual-title"/);
     assert.doesNotMatch(listing, /journey-title|Hành trình CMS đã bỏ/);
     assert.ok(listing.includes("CMS Trang sản phẩm") && listing.includes("CMS SEO Sản phẩm") && listing.includes("Mô tả SEO từ WordPress"), "Page copy and Yoast must be present in exported HTML");
@@ -213,6 +245,7 @@ try {
     const wholesale = readFileSync("out/cung-cap/index.html", "utf8");
     const about = readFileSync("out/ve-chung-toi/index.html", "utf8");
     assert.match(home, /CMS Quyền lợi/);
+    assert.match(home, /CMS phí 27\.500 ₫ cho đơn dưới 645\.000 ₫/);
     assert.doesNotMatch(home, /Tiêu đề thanh CMS đã bỏ|Dòng giới thiệu CMS đã bỏ/);
     assert.doesNotMatch(about, /Dòng nguồn gốc CMS đã bỏ|Đoạn văn CMS đã bỏ khỏi divider|overlapPhoto|leftPhotos|rightPhotos|widePhoto|Trò chuyện cùng Là Vườn/);
     assert.doesNotMatch(about, /Hẹn nhau một tách/);
@@ -221,15 +254,20 @@ try {
     assert.match(home, /property="og:image" content="https:\/\/lavuon\.cafe\/images\/pages\//);
     for (const html of [home, contact, wholesale]) assert.match(html, /CMS Địa chỉ chung/);
     for (const html of [home, contact, wholesale, about]) {
-        const footer = html.match(/<footer data-site-footer="true"[\s\S]*?<\/footer>/)?.[0] ?? "";
-        assert.match(footer, /id="footer-consultation-title"[^>]*>CMS Liên hệ toàn site<\/h2>[\s\S]*?<form\b/);
+        const consultationRegion = html === contact ? html.match(/<main\b[\s\S]*?<\/main>/) : html.match(/<footer data-site-footer="true"[\s\S]*?<\/footer>/);
+        assert.match(consultationRegion?.[0] ?? "", /id="footer-consultation-title"[^>]*>CMS Liên hệ toàn site<\/h2>[\s\S]*?<form\b/);
         assert.doesNotMatch(html, /data-site-contact="true"/);
     }
+    assert.equal((contact.match(/<form\b/g) ?? []).length, 1);
     assert.match(contact, /mailto:hello@lavuon\.example/);
     assert.doesNotMatch(contact, /mailto:ipsum@example\.com/);
     assert.match(wholesale, /CMS Bán sỉ/);
-    assert.match(wholesale, /id="wholesale-benefits-title"[^>]*>CMS Lợi ích hợp tác<\/h2>[\s\S]*id="wholesale-process-title"[\s\S]*id="wholesale-standards-title"[^>]*>Thông tin từng dòng hạt<\/h2>[\s\S]*id="wholesale-faq-title"/);
-    assert.match(wholesale, /xem phí giao hàng và ưu đãi miễn phí khi đặt hàng/);
+    assert.match(wholesale, /id="wholesale-benefits-title"[^>]*>CMS Lợi ích hợp tác<\/h2>[\s\S]*id="wholesale-process-title"[\s\S]*id="wholesale-standards-title"[\s\S]*id="wholesale-faq-title"/);
+    const standardsTitle = wholesale.match(/<h2 id="wholesale-standards-title"[^>]*>(.*?)<\/h2>/)?.[1];
+    assert.equal(standardsTitle, pageFields.wholesale.fields.wholesale_standards_title.default);
+    for (const html of [productHtml, wholesale, readFileSync("out/faq/index.html", "utf8")]) {
+        assert.match(html, /CMS giao hàng 27\.500 ₫, miễn phí từ 645\.000 ₫/);
+    }
     console.log("CMS fixture static export passed in isolation.");
 } finally {
     process.chdir(project);

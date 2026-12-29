@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Là Vườn Site Settings
  * Description: Storefront settings and Yoast SEO for the static Là Vườn website.
- * Version: 2.0.0
+ * Version: 2.5.0
  * Requires PHP: 7.4
  */
 
@@ -16,6 +16,7 @@ const MENU = 'lavuon-site-settings';
 
 require_once __DIR__ . '/editor.php';
 require_once __DIR__ . '/questions.php';
+require_once __DIR__ . '/cloudflare.php';
 require_once __DIR__ . '/publishing.php';
 
 function fields() {
@@ -75,6 +76,10 @@ function sanitize_settings( $input ) {
 			continue;
 		}
 		$value = clean_field( $input[ $key ], $field );
+		if ( $key === 'site_policy_email' && $value !== '' && $value !== '[trống]' && ! is_email( $value ) ) {
+			add_settings_error( OPTION, $key, 'Kiểm tra email tiếp nhận khiếu nại.' );
+			return $saved;
+		}
 		if ( ( ! empty( $field['required'] ) && ( $value === '' || $value === [] ) ) ||
 			( $value === '' && is_scalar( $input[ $key ] ) && trim( $input[ $key ] ) !== '' ) ) {
 			add_settings_error( OPTION, $key, sprintf( 'Vui lòng kiểm tra mục “%s”.', $field['label'] ) );
@@ -156,6 +161,7 @@ function render_settings() {
 		</nav>
 		<p><?php echo esc_html( $hint ); ?></p>
 		<?php if ( $tab === 'publish' ) : render_publication();
+		elseif ( $tab === 'cloudflare' ) : render_cloudflare();
 		elseif ( $tab === 'migration' ) : render_migration();
 		else : ?>
 		<form method="post" action="options.php">
@@ -229,7 +235,10 @@ add_action( 'rest_api_init', static function () {
 	] );
 } );
 
-function public_settings() {
+function public_settings( $request = null ) {
+	if ( $request && ! release_matches( $request ) ) {
+		return new \WP_Error( 'lavuon_release_changed', 'Hãy dựng lại bản xem trước.', [ 'status' => 409 ] );
+	}
 	$fields = values();
 	$media = array_intersect_key( $fields, array_filter( fields(), static function ( $field ) {
 		return ( $field['type'] ?? '' ) === 'image';
@@ -255,6 +264,7 @@ function public_settings() {
 		$result['storefront'] = [
 			'version' => 2,
 			'threshold' => shipping_threshold(),
+			'shippingFee' => shipping_fee(),
 			'faq' => published_questions(),
 			'selection' => question_selection(),
 		];

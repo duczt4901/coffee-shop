@@ -35,7 +35,7 @@ for (const [name, page] of Object.entries(pageFields)) {
     for (const [section, group] of Object.entries(editorLayout(name, fields))) {
         for (const [key, label] of Object.entries(group)) {
             const text = key in page.fields;
-            const dest = key === "home_free_shipping_threshold" ? "WooCommerce / Phí giao hàng" :
+            const dest = ["home_free_shipping_threshold", "home_shipping_fee"].includes(key) ? "WooCommerce / Phí giao hàng" :
                 /^home_benefit/.test(key) ? "Là Vườn / Quyền lợi" :
                 /^(faq_question_answer_|wholesale_faq_selection)/.test(key) ? "Hỏi đáp" :
                 /^site_(name|short_name|title|description|image_share)$/.test(key) ? "Yoast / WordPress" :

@@ -67,7 +67,26 @@ const mediaGroups = names.map(name => group(name, "Ảnh và video · ", "Ảnh 
         return_format: "id", library: "all", required: 0, max_size: 20, mime_types: "mp4",
     })),
 ]));
+const template = require("../wordpress/zalo-template.json");
 const outputs = [
+    ["lavuon-site-settings/acf-cloudflare.json", [{
+        key: "group_lavuon_cloudflare", title: "Là Vườn · Cloudflare",
+        location: [], active: true, show_in_rest: 0,
+        fields: Object.entries(require("../wordpress/cloudflare-fields.json")).map(([target, label]) => ({
+            key: "field_lavuon_cloudflare_" + target, name: "lavuon_cloudflare_" + target, label, type: "password",
+        })),
+    }]],
+    ["lavuon-zalo/acf-zalo.json", [{
+        key: "group_lavuon_zalo", title: "Là Vườn · Thông báo Zalo",
+        location: [], active: true, show_in_rest: 0,
+        fields: [{
+            key: "field_" + template.name, name: template.name, label: template.label,
+            type: "textarea", rows: 13, maxlength: 1500, new_lines: "",
+            default_value: template.default,
+            instructions: "Chèn biến trong ngoặc nhọn theo bảng bên dưới. Để trống rồi lưu để khôi phục mẫu mặc định.",
+        }],
+        lavuon_variables: template.variables,
+    }]],
     ["lavuon-site-settings/layout.json", Object.fromEntries(names.map(name => [name, {
         id: ids[name], title: pageFields[name].title, path: pageFields[name].path,
         sections: editorLayout(name, { ...pageFields[name].fields, ...pageImageFields[name], ...pageVideoFields[name] }),

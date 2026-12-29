@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { importTypeScript, typeScriptModuleURL } from "../scripts/lib/import-typescript.mjs";
 
 const moduleURL = (code) => `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
+// Enable the optional blog only inside this isolated test process.
+process.env.WORDPRESS_BLOG_PUBLIC = "true";
 let fixtureId = 0;
 async function loadBlog(fixture = {}) {
     const wordpressURL = moduleURL(`
@@ -117,6 +119,7 @@ test("blog metadata and sitemap use the public canonical domain and escaped path
     const databaseURL = moduleURL(`export const database = ${JSON.stringify(database)};`);
     const { createMetadata } = await importTypeScript(new URL("../src/lib/metadata.ts", import.meta.url), {
         "@/lib/database": databaseURL,
+        "@/data/page-images": typeScriptModuleURL(new URL("../src/data/page-images.ts", import.meta.url)),
         "@/data/page-content": typeScriptModuleURL(new URL("../src/data/page-content.ts", import.meta.url)),
     });
     const blog = await loadBlog();
@@ -127,6 +130,7 @@ test("blog metadata and sitemap use the public canonical domain and escaped path
 
     const { default: sitemap } = await importTypeScript(new URL("../src/app/sitemap.ts", import.meta.url), {
         "@/lib/database": databaseURL,
+        "@/lib/product-url": typeScriptModuleURL(new URL("../src/lib/product-url.ts", import.meta.url)),
         "@/data/products": typeScriptModuleURL(new URL("../src/data/products.ts", import.meta.url)),
         "@/data/page-content": "data:text/javascript,export const pageSeo={};export const siteSeo={};",
         "@/lib/wordpress-blog": moduleURL(`

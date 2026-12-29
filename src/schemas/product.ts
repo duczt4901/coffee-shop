@@ -1,12 +1,14 @@
 import { z } from "zod";
 
 const text = z.string().trim().min(1);
+const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const imagePath = z.string().regex(/^\/images\/products\/wp-\d+-[a-f0-9]{16}\.(?:webp|png|jpg)$/);
 const priceVnd = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
 export const productSchema = z.object({
     wooId: z.number().int().positive(),
-    slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    slug,
+    sku: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/).optional(),
     name: text,
     category: text,
     tagline: text,
@@ -22,6 +24,7 @@ export const productSchema = z.object({
     varieties: text,
     altitude: text,
     roast: text,
+    labelInfo: z.record(z.string(), text).optional(),
     available: z.boolean(),
     badge: text.optional(),
 });

@@ -27,6 +27,7 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     const expensive = { ...clone(), id: 21, slug: "vuot-gioi-han", prices: { ...fixture.prices, price: String(Number.MAX_SAFE_INTEGER) } };
     const withGallery = {
         ...clone(),
+        attributes: [...fixture.attributes, { name: "Bảo quản", terms: [{ name: "Khô &amp; thoáng" }] }],
         description: `${fixture.description}<figure><img src="/gallery.webp" srcset="/another.webp 2x" alt="Ảnh chi tiết" onerror="UNSAFE_CATALOG_SCRIPT()"><figcaption>Nhãn cà phê</figcaption></figure><img src="https://external.example/not-allowed.webp">`,
         images: [{ ...fixture.images[0], alt: "Mặt trước" }, { src: "https://cms.example/gallery.webp", alt: "Mặt sau &amp; nhãn" }],
     };
@@ -46,6 +47,8 @@ test("build fetches every page once, decodes text, mirrors images and shares pri
     assert.equal(hits.filter(hit => hit.includes("/wc/store/")).length, 2);
     assert.equal(result[0].tagline, "Đậm & thơm.");
     assert.equal(result[0].origin, "Lâm Đồng, Việt Nam");
+    assert.deepEqual(result[0].labelInfo, { "Bảo quản": "Khô & thoáng" });
+    assert.equal(result[1].labelInfo, undefined);
     assert.equal(result[0].varieties, "Catimor, Typica");
     assert.equal(result[0].badge, "BEST SELLER");
     assert.equal(result[0].priceVnd, 123000);
@@ -146,6 +149,9 @@ test("CMS, validation and media failures preserve the complete previous snapshot
         ["missing pagination", async () => Response.json([fixture])],
         ["empty catalog", async () => page([], 0, 0)],
         ["duplicate products", async () => page([fixture, fixture])],
+        ["SKU collides with another slug", async input => String(input).includes("coffee.webp")
+            ? new Response(image, { headers: { "Content-Type": "image/webp" } })
+            : page([fixture, { ...fixture, id: fixture.id + 1, slug: "other-product", sku: fixture.slug }])],
         ["invalid price", async input => String(input).includes("coffee.webp") ? new Response(image, { headers: { "Content-Type": "image/webp" } }) : page([badPrice])],
         ["wrong currency", async () => page([badCurrency])],
         ["missing attribute", async input => String(input).includes("coffee.webp") ? new Response(image, { headers: { "Content-Type": "image/webp" } }) : page([missingAttribute])],

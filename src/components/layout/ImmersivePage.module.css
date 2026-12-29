@@ -10,7 +10,6 @@
 .heroMedia {
     position: absolute;
     inset: 0;
-    inset-block-start: calc(-1 * var(--site-header-height));
     z-index: 0;
     overflow: clip;
     background: oklch(14.5% 0 0);
@@ -39,7 +38,7 @@
     position: relative;
     z-index: 10;
     display: grid;
-    min-block-size: var(--hero-viewport-height);
+    min-block-size: var(--stable-viewport-height);
 }
 
 .heroBackdrop {

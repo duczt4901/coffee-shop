@@ -1,0 +1,20 @@
+{
+  "name": "lavuon_zalo_owner_template",
+  "label": "Mẫu tin báo đơn mới",
+  "default": "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: {order_id}\n\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\n\n{products}\n\nTiền hàng tạm tính: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\n\nChờ kiểm tra tồn kho và xác nhận phí giao hàng.\nDanh sách đơn: {order_url}",
+  "variables": {
+    "order_id": "Mã đơn hàng theo ngày đặt và số thứ tự toàn hệ thống, ví dụ 2612290015.",
+    "products": "Danh sách sản phẩm, khối lượng và số gói, mỗi loại một dòng.",
+    "quantity": "Tổng số gói trong đơn.",
+    "subtotal": "Tiền hàng tạm tính theo giá trên website.",
+    "shipping_fee": "Miễn phí nếu đủ điều kiện, nếu chưa có phí sẽ hiện “Chờ xác nhận”.",
+    "total": "Tổng tạm tính. Nếu phí chưa xác định, ghi rõ chưa gồm phí giao hàng.",
+    "order_url": "Liên kết danh sách đơn WooCommerce. Khi Bot báo tin, đơn có thể chưa đồng bộ xong.",
+    "customer_name": "Họ tên người đặt.",
+    "phone": "Số điện thoại người đặt.",
+    "email": "Email người đặt. Hiện “Không cung cấp” khi để trống.",
+    "address": "Địa chỉ giao hàng gồm số nhà, phường/xã và tỉnh/thành.",
+    "notes": "Ghi chú của khách. Hiện “Không có” nếu để trống."
+  },
+  "fallback": "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: {order_id}\n\n{products}\n\nTiền hàng tạm tính: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\n\nChờ kiểm tra tồn kho và xác nhận phí giao hàng.\nDanh sách đơn: {order_url}"
+}

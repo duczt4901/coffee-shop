@@ -1,4 +1,5 @@
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
+import { productHeading } from "@/lib/product-url";
 import type { Product } from "@/data/products";
 import styles from "./Commerce.module.css";
 
@@ -9,7 +10,7 @@ export function ProductMainImage({ product }: { product: Product }) {
         <div data-product-media data-reveal-wrap data-reveal="block" data-image-reveal-skip className={styles.purchaseMedia}>
             <Image
                 src={product.image}
-                alt={product.imageAlt || product.name}
+                alt={product.imageAlt || productHeading(product)}
                 width={1200}
                 height={1200}
                 loading="eager"
@@ -38,7 +39,7 @@ export function ProductGallery({ product, title, fallback }: {
                 <li key={photo.src}>
                     <Image
                         src={photo.src}
-                        alt={photo.alt || product.name}
+                        alt={photo.alt || productHeading(product)}
                         width={1200}
                         height={photo.src === fallback ? 720 : 1200}
                         loading="lazy"

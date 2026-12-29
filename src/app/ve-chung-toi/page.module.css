@@ -25,8 +25,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--about-gap);
-    min-block-size: calc(var(--hero-viewport-height) + 10rem);
-    padding: calc(clamp(10rem, 16vw, 20rem) - var(--site-header-height)) var(--page-gutter) clamp(14rem, 21vw, 25rem);
+    min-block-size: var(--stable-viewport-height);
+    padding: var(--about-space) var(--page-gutter);
     color: var(--background);
     text-align: center;
 }
@@ -34,10 +34,6 @@
     max-inline-size: 58rem;
     font-size: var(--page-heading-size);
     line-height: 1.05;
-}
-.aboutPage .heroHeading {
-    min-block-size: var(--hero-viewport-height);
-    padding: var(--about-space) var(--page-gutter);
 }
 .eyebrow {
     font-family: var(--font-lexend), Arial, sans-serif;
@@ -70,7 +66,18 @@
 .aboutSections {
     display: grid;
     gap: var(--about-space);
-    padding-block: var(--about-space);
+    padding-block-start: var(--about-space);
+}
+.closing {
+    padding: 0 20vw var(--about-space);
+}
+.closing::before, .closing::after {
+    transform: scaleX(-1);
+}
+@media (max-width: 47.999rem) {
+    .closing {
+        padding: 6.75rem 0 7.5rem;
+    }
 }
 .centerCopy {
     display: flex;
@@ -83,6 +90,25 @@
 .sectionGallery {
     display: grid;
     gap: var(--section-space);
+}
+@media (min-width: 64rem) {
+    .values {
+        position: relative;
+        isolation: isolate;
+    }
+    .values::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: calc(-1 * var(--about-space));
+        left: 0;
+        inline-size: min(15vw, 15rem);
+        aspect-ratio: 5 / 8;
+        background: url("/images/brand/canh-ca-phe/canh-ru-net.webp") left top / contain no-repeat;
+        filter: var(--coffee-line-filter);
+        opacity: var(--coffee-line-opacity);
+        pointer-events: none;
+    }
 }
 .centerCopy {
     max-inline-size: 47rem;
@@ -131,10 +157,6 @@
     text-align: center;
 }
 @media (max-width: 45rem) {
-    .heroHeading {
-        min-block-size: calc(var(--hero-viewport-height) + 4rem);
-        padding-block: calc(10rem - var(--site-header-height)) 13rem;
-    }
     .heroHeading .eyebrow { max-inline-size: 18rem; }
     .threePhotos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .threePhotos > :nth-child(3) { display: none; }

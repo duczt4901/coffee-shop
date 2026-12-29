@@ -1,8 +1,7 @@
-import Image from "next/image";
+import { ProcessSteps } from "@/components/sections/ProcessSteps";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { EditorialHero } from "@/app/ve-chung-toi/EditorialHero";
 import editorialStyles from "@/app/ve-chung-toi/page.module.css";
-import { BrandMark } from "@/components/layout/BrandIntro";
 import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
@@ -14,6 +13,7 @@ import { createMetadata } from "@/lib/metadata";
 import { wholesaleHref } from "@/lib/wholesale";
 import { WholesaleCatalogue } from "./WholesaleCatalogue";
 import styles from "./page.module.css";
+import print from "@/styles/CoffeePrint.module.css";
 
 export const metadata = createMetadata({
     path: "/cung-cap/",
@@ -62,13 +62,13 @@ export default function WholesalePage() {
                 <WholesaleCatalogue />
 
                 <section className={styles.benefits} aria-labelledby="wholesale-benefits-title">
-                    <header className={styles.benefitsHeading} data-reveal-skip>
+                    <header className={styles.benefitsHeading} data-coffee-print="after" data-reveal-skip>
                         <h2 id="wholesale-benefits-title">{content.wholesale_benefits_title}</h2>
                     </header>
                     <EditorialReveal root as="ul" className={styles.benefitRows} role="list">
                         {benefits.map(({ title, description, image, alt }, index) => (
                             <li key={index} className={styles.benefitRow} data-reveal-wrap>
-                                <div data-reveal="block" className={styles.benefitImage}>
+                                <div data-reveal="block" className={styles.benefitImage} data-coffee-print={index === 1 ? "after" : undefined}>
                                     <SkeletonImage
                                         src={image}
                                         alt={alt}
@@ -88,39 +88,13 @@ export default function WholesalePage() {
                 </section>
 
                 <section className={styles.process} aria-labelledby="wholesale-process-title">
-                    <EditorialReveal>
-                        <header className={editorialStyles.centerCopy}>
-                            <h2 id="wholesale-process-title" data-reveal="words">{content.wholesale_process_title}</h2>
-                        </header>
+                    <EditorialReveal as="header" className={`${styles.processHeading} ${print.sprigs}`} data-coffee-print="before after">
+                        <h2 id="wholesale-process-title" data-reveal="words">{content.wholesale_process_title}</h2>
                     </EditorialReveal>
-                    <EditorialReveal>
-                        <ol className={styles.steps} role="list">
-                            {steps.map(({ title, description, illustration, branded }, index) => (
-                                <li key={index} data-reveal-step={index}>
-                                    <div data-reveal="block" className={styles.stepContent}>
-                                        <h3>{title}</h3>
-                                        <div className={styles.stepArtwork}>
-                                            <Image
-                                                src={illustration}
-                                                alt=""
-                                                width={640}
-                                                height={480}
-                                                loading="lazy"
-                                                unoptimized
-                                                className={styles.stepIllustration}
-                                                data-image-reveal-skip
-                                            />
-                                            {branded && <BrandMark />}
-                                        </div>
-                                        <p>{description}</p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ol>
-                    </EditorialReveal>
+                    <ProcessSteps steps={steps} />
                 </section>
 
-                {standards.length > 0 && <section className={styles.standards} aria-labelledby="wholesale-standards-title">
+                {standards.length > 0 && <section className={styles.standards} data-coffee-print="after bottom" aria-labelledby="wholesale-standards-title">
                     <div className={styles.standardsLayout}>
                         <EditorialReveal as="header" className={styles.standardsCopy}>
                             <h2 id="wholesale-standards-title" data-reveal="words">{content.wholesale_standards_title}</h2>
@@ -140,7 +114,7 @@ export default function WholesalePage() {
                     headingClassName={styles.sectionHeading}
                 />
 
-                <section id="nhan-bao-gia" className={styles.contact} aria-labelledby="wholesale-contact-title">
+                <section id="nhan-bao-gia" className={`${styles.contact} ${print.etching}`} data-coffee-print="before" aria-labelledby="wholesale-contact-title">
                     <EditorialReveal>
                         <div className={editorialStyles.centerCopy}>
                             <h2 id="wholesale-contact-title" data-reveal="words">{content.wholesale_contact_title}</h2>

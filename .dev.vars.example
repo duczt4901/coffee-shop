@@ -3,6 +3,18 @@ WOO_ORDER_ENDPOINT=https://localhost:8443/wp-json/wc/v3/orders
 WOO_CONSUMER_KEY=
 WOO_CONSUMER_SECRET=
 CHECKOUT_PAUSED=false
+# Cloudflare Worker runtime only. Never put real bot credentials in this file.
+ZALO_OWNER_ENABLED=false
+ZALO_CUSTOMER_MODE=off
+ZALO_BOT_TOKEN=
+ZALO_WEBHOOK_SECRET=
+# Temporary only. Remove after saving ZALO_CHAT_ID.
+ZALO_PAIR_CODE=
+ZALO_CHAT_ID=
+# Optional buyer_bot (opt-in) or zbs (paid). See docs/zalo-owner.md.
+ZALO_BOT_URL=
+ZBS_TEMPLATE_ID=
+ZBS_ACCESS_TOKEN=
 # Cloudflare's dummy Turnstile keys are accepted only on localhost.
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

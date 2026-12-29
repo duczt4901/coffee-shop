@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { ContactForm } from "@/components/ui/ContactForm";
 import { Button } from "@/components/ui/Button";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
-import { CONTACT_ADDRESS, CONTACT_EMAIL, PHONE_HREF, ZALO_PHONE, ZALO_URL } from "@/data/contact";
+import { SEO_ADDRESS, SEO_EMAIL, PHONE_HREF, ZALO_PHONE, ZALO_URL } from "@/data/contact";
 import { contactContent, siteContent as content } from "@/data/page-content";
 import { siteImages } from "@/data/page-images";
 import { enhanceWhenVisible } from "@/lib/enhance-when-visible";
@@ -17,6 +17,9 @@ const primaryLinks = siteConfig.header.headerItems;
 const siteLinks = [
     { href: siteConfig.header.href, ariaLabel: content.site_nav_home },
     { href: "/faq/", ariaLabel: content.site_nav_faq },
+    { href: "/tra-cuu-don-hang/", ariaLabel: "Tra cứu đơn hàng" },
+    { href: "/chinh-sach/", ariaLabel: "Chính sách mua hàng" },
+    { href: "/bao-mat/", ariaLabel: "Bảo mật và cookie" },
     { href: "/lien-he/", ariaLabel: content.site_nav_contact },
 ];
 
@@ -27,7 +30,6 @@ const coffeeLinks = [
 
 export function SiteFooter() {
     const coffeeRef = useRef<HTMLElement>(null);
-    const consultationHeadingRef = useRef<HTMLHeadingElement>(null);
     const pathname = usePathname();
     const onContactPage = pathname === "/lien-he/" || pathname === "/lien-he";
 
@@ -38,14 +40,14 @@ export function SiteFooter() {
     }, [pathname]);
 
     useEffect(() => {
-        if (location.hash === "#footer-consultation-title") consultationHeadingRef.current?.focus({ preventScroll: true });
+        if (location.hash === "#footer-consultation-title") document.getElementById("footer-consultation-title")?.focus({ preventScroll: true });
     }, [pathname]);
 
     return (
         <>
             <div data-footer-reveal className={styles.revealBoundary}>
                 <footer data-site-footer className={styles.footer}>
-                    <div className={styles.columns}>
+                    <div className={onContactPage ? styles.navigationColumns : styles.columns}>
                         <nav aria-labelledby="footer-explore-title" className={styles.explore}>
                             <h2 id="footer-explore-title" className={styles.heading}>{content.site_footer_explore}</h2>
                             <ul>
@@ -71,10 +73,10 @@ export function SiteFooter() {
 
                             {!onContactPage && (
                                 <address className={styles.contact} aria-label={content.site_footer_contact}>
-                                    {CONTACT_ADDRESS.length > 0 && (
+                                    {SEO_ADDRESS.length > 0 && (
                                         <p>
                                             <span className={styles.contactLabel}>{contactContent.contact_h2_1}</span>
-                                            {CONTACT_ADDRESS.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}
+                                            {SEO_ADDRESS.map((line, index) => <span key={index}>{index > 0 && <br />}{line}</span>)}
                                         </p>
                                     )}
                                     {(ZALO_PHONE || content.site_zalo_url) && (
@@ -87,23 +89,23 @@ export function SiteFooter() {
                                             <a href={ZALO_URL}>Zalo</a>
                                         </p>
                                     )}
-                                    {CONTACT_EMAIL && (
+                                    {SEO_EMAIL && (
                                         <p>
                                             <span className={styles.contactLabel}>Email</span>
-                                            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                                            <a href={`mailto:${SEO_EMAIL}`}>{SEO_EMAIL}</a>
                                         </p>
                                     )}
                                 </address>
                             )}
                         </div>
 
-                        <section className={styles.consultation} aria-labelledby="footer-consultation-title">
-                            <h2 ref={consultationHeadingRef} id="footer-consultation-title" tabIndex={-1} className={styles.consultationTitle}>{content.site_contact_title}</h2>
+                        {!onContactPage && <section className={styles.consultation} aria-labelledby="footer-consultation-title">
+                            <h2 id="footer-consultation-title" tabIndex={-1} className={styles.consultationTitle}>{content.site_contact_title}</h2>
                             <ContactForm />
-                        </section>
+                        </section>}
                     </div>
 
-                    <div className={styles.bottom}>
+                    <div className={styles.bottom} data-coffee-print="after">
                         <small>© {siteConfig.footer.copyright}</small>
                     </div>
                 </footer>

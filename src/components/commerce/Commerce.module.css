@@ -179,7 +179,7 @@
     position: sticky;
     inset-block-start: calc(var(--visible-header-height) + 0.75rem);
     padding: clamp(1.5rem, 3vw, 2.5rem);
-    background: #eae5db;
+    background: var(--white);
 }
 .summary h2,
 .sectionTitle {
@@ -215,6 +215,15 @@
     margin-block: 0.5rem 1.5rem;
     font-size: 1.1rem;
 }
+.privacyNotice, .confirmations {
+    margin-block: 1rem;
+    font-size: var(--label-size);
+    line-height: 1.6;
+}
+.privacyNotice a, .confirmations a { text-decoration: underline; text-underline-offset: 0.2em; }
+.confirmations { display: grid; gap: 0.875rem; }
+.confirmations label { display: flex; gap: 0.65rem; align-items: flex-start; cursor: pointer; }
+.confirmations input { flex: none; width: 1.125rem; height: 1.125rem; margin-top: 0.12rem; accent-color: var(--foreground); }
 .summaryNote {
     margin-top: 1rem;
     font-size: 0.8rem;
@@ -441,6 +450,11 @@
     font-size: 0.875rem;
     line-height: 1.6;
 }
+.lookupCode {
+    user-select: all;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
 .receipt {
     max-width: 48rem;
     padding: 2rem;
@@ -530,7 +544,7 @@
     place-items: center;
     align-self: start;
     min-inline-size: 0;
-    background: var(--surface);
+    background: var(--white);
 }
 
 .purchasePackshot {
@@ -748,7 +762,7 @@
     .purchaseMedia {
         width: 100%;
         aspect-ratio: 1;
-        max-height: clamp(11rem, calc(var(--hero-viewport-height) - 32.75rem), 60svh);
+        max-height: clamp(11rem, calc(var(--stable-viewport-height) - 32.75rem), 60svh);
     }
     .purchaseForm { --form-gap: 1.75rem; }
     .purchasePrice { margin-top: 1.25rem; }
@@ -764,20 +778,16 @@
         column-gap: 5%;
     }
     .purchaseMedia {
-        height: calc(var(--hero-viewport-height) - 2 * var(--product-inset));
+        height: calc(var(--stable-viewport-height) - 2 * var(--product-inset));
     }
     .purchaseForm {
         --form-gap: clamp(1.25rem, 8svh - 2.5rem, 2.75rem);
         grid-column: 2;
         grid-row: 1 / span 2;
         align-self: start;
-        min-block-size: calc(var(--content-viewport-height) - 2 * var(--product-inset));
-        justify-content: center;
+        margin-block-start: 1.5rem;
         position: sticky;
-        inset-block-start: min(
-            var(--visible-header-height) + var(--product-inset),
-            var(--stable-viewport-height) - var(--purchase-height, 0px) - var(--product-inset)
-        );
+        inset-block-start: calc(var(--visible-header-height) + var(--product-inset));
     }
     .wholesale {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -811,7 +821,7 @@
 @media (max-width: 55.999rem) and (max-height: 46rem) {
     .purchaseLayout { gap: 1rem; }
     .purchaseForm { --form-gap: 1rem; }
-    .purchaseMedia { max-height: clamp(9rem, calc(var(--hero-viewport-height) - 30rem), 30svh); }
+    .purchaseMedia { max-height: clamp(9rem, calc(var(--stable-viewport-height) - 30rem), 30svh); }
     .purchaseActions :is([data-product-add], [data-product-buy]) { min-height: 3rem; }
 }
 

@@ -112,6 +112,10 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
         });
 
         const attribute = name => wordPressText(item.attributes.find(attr => attr.name === name)?.terms.map(term => term.name).join(", ") ?? "");
+        const labelInfo = Object.fromEntries([
+            "Thành phần", "Hạn sử dụng", "Hướng dẫn sử dụng", "Bảo quản", "Cảnh báo",
+            "Đơn vị chịu trách nhiệm", "Thông tin dinh dưỡng",
+        ].map(label => [label, attribute(label)]).filter(([, value]) => value));
         const [primary, ...rest] = item.images;
         const { src: image } = await imageFor(primary.src);
         const imageAlt = wordPressText(primary.alt ?? "");
@@ -126,6 +130,7 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
         const product = productSchema.parse({
             wooId: item.id,
             slug: item.slug,
+            ...(/^[a-zA-Z0-9_-]{1,100}$/.test(item.sku ?? "") ? { sku: item.sku } : {}),
             name: wordPressText(item.name),
             category: wordPressText(item.categories[0].name),
             tagline: wordPressText(item.short_description),
@@ -141,6 +146,7 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
             varieties: attribute("Giống"),
             altitude: attribute("Độ cao"),
             roast: attribute("Mức rang"),
+            ...(Object.keys(labelInfo).length ? { labelInfo } : {}),
             available: defaultVariation?.available ?? available,
             ...(attribute("Nhãn") ? { badge: attribute("Nhãn") } : {}),
         });
@@ -165,6 +171,15 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
                 const crumbs = yoastBreadcrumbs(head, (item, last) => last ? path : item === `${cmsOrigin}/` ? "/" : undefined);
                 if (crumbs.length) seo[product.slug].breadcrumbs = crumbs;
             }
+        }
+    }
+
+    // Both keys can arrive from saved carts. Reject ambiguous identities before publishing.
+    const owners = new Map();
+    for (const product of products) {
+        for (const key of [product.slug, product.sku].filter(Boolean)) {
+            assert(!owners.has(key) || owners.get(key) === product.wooId, "Ambiguous WooCommerce SKU or slug: " + key);
+            owners.set(key, product.wooId);
         }
     }
 

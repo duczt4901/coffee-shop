@@ -55,4 +55,7 @@
 .formHint,
 .notice {
     font-size: 0.875rem;
+    line-height: 1.6;
 }
+
+.privacyLink { text-decoration: underline; text-underline-offset: 0.2em; }

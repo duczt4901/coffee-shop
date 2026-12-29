@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { generatePages, pageFields, pageImageFields, retryDelay } from "../scripts/generate-pages.mjs";
-import { importTypeScript } from "../scripts/lib/import-typescript.mjs";
+import { importTypeScript, typeScriptModuleURL } from "../scripts/lib/import-typescript.mjs";
 
 test("Retry-After respects seconds and HTTP dates without bypassing the minimum backoff", () => {
     const now = Date.UTC(2026, 11, 1);
@@ -24,27 +24,81 @@ function fixture() {
     }]));
 }
 
+test("WooCommerce shipping settings override older ACF fields, including a custom fixed fee", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "coffee-fees-"));
+    const root = pathToFileURL(`${directory}/`);
+    const pages = fixture();
+    const storefront = {
+        version: 2, threshold: 600000, shippingFee: 24000,
+        faq: [
+            { id: "q25", topic: "dat-hang", question: "Phí giao hàng?", answer: "Phí {shipping_fee}, miễn phí từ {free_shipping}." },
+            { id: "q29", topic: "dat-hang", question: "Đổi trả?", answer: "Test" },
+        ],
+        selection: { wholesale: [], products: [] },
+    };
+    const send = async url => {
+        const path = new URL(url).pathname;
+        if (path === "/wp-json/") return Response.json({ site_icon: 0 });
+        if (path.endsWith("/site-settings")) return Response.json({
+            fields: { ...Object.fromEntries(Object.entries(pageFields.site.fields).map(([key, field]) => [key, field.default])),
+                ...pages[pageFields.home.id].acf },
+            images: {}, seo: { name: "Test", description: "Test" }, storefront,
+        });
+        return Response.json(pages[Number(path.split("/").pop())]);
+    };
+    try {
+        const sync = () => generatePages({ root, baseUrl: "https://cms.example/wp-json/", fetch: send, env: { WORDPRESS_SITE_SETTINGS: "true" } });
+        await sync();
+        const data = await readFile(new URL("src/data/page-content.ts", root), "utf8");
+        assert.match(data, /"home_free_shipping_threshold": 600000/);
+        assert.match(data, /"home_shipping_fee": 24000/);
+        assert(data.includes(storefront.faq[0].answer), "sync must preserve shipping placeholders in the FAQ library");
+        storefront.shippingFee = -1;
+        await assert.rejects(sync);
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
 test("page copy and Yoast change only on sync; invalid CMS data preserves the complete snapshot", async () => {
     const directory = await mkdtemp(join(tmpdir(), "coffee-pages-"));
     const root = pathToFileURL(`${directory}/`);
     const pages = fixture();
     const hits = [];
     const send = async url => {
+        if (new URL(url).pathname === "/wp-json/") return Response.json({ site_icon: 0 });
         hits.push(String(url));
         return Response.json(pages[Number(new URL(url).pathname.split("/").pop())]);
     };
     const options = { root, baseUrl: "https://cms.example/wp-json/", fetch: send, env: {} };
     try {
+        const story = pages[pageFields.story.id].acf;
+        for (const key of Object.keys(story)) {
+            if (key.startsWith("story_step_")) delete story[key];
+        }
+        story.story_step_2_title = "Đợi quả chín";
+        story.story_step_dispatch_title = "Soạn đơn và giao hàng";
+        story.story_strong_1 = "3–4";
+        story.story_span_2 = "lượt hái theo độ chín của quả";
         pages[pageFields.products.id].acf.products_h1_1 = '<script>UNSAFE()</script>Hương vị &amp; Vườn';
         delete pages[pageFields.products.id].acf.products_returns_title;
         pages[pageFields.products.id].acf.products_details_title = "Tiêu đề thông số đã bỏ";
         pages[pageFields.products.id].acf.products_info_title = "Tiêu đề mô tả đã bỏ";
         pages[pageFields.products.id].acf.products_title_1 = "Field cũ của hành trình đã bỏ";
+        delete pages[pageFields.home.id].acf.home_shipping_fee;
+        delete pages[pageFields.contact.id].acf.contact_message_label;
+        pages[pageFields.contact.id].acf.contact_intro_1 = "Để chọn hạt, hãy kể Vườn nghe bạn uống đen hay thêm sữa và dùng dụng cụ gì.";
         pages[pageFields.contact.id].acf.contact_email_1 = "contact@legacy.example";
         pages[pageFields.contact.id].acf.contact_address_1 = "Địa chỉ nguồn cũ";
         await generatePages(options);
         const file = new URL("src/data/page-content.ts", root);
         const first = await readFile(file, "utf8");
+        assert.match(first, /"home_shipping_fee": 30000/);
+        assert.match(first, /"contact_message_label": "Nội dung"/);
+        assert(first.includes(pageFields.contact.fields.contact_intro_1.default));
+        assert.equal(first.match(/"story_step_[a-z]+_description":/g)?.length, 7);
+        assert.match(first, /"story_step_brew_title": "Pha và thưởng thức"/);
+        assert.doesNotMatch(first, /story_strong_1|story_span_2|story_step_2_title|story_step_dispatch_title/);
         assert.match(first, /"site_email": "contact@legacy\.example"/);
         assert.match(first, /"site_address_1": "Địa chỉ nguồn cũ"/);
         assert.match(first, /"products_returns_title": "Đổi trả và hỗ trợ"/);
@@ -82,6 +136,7 @@ test("page copy and Yoast change only on sync; invalid CMS data preserves the co
 
 test("metadata uses page Yoast text with the public frontend canonical", async () => {
     const { createMetadata } = await importTypeScript(new URL("../src/lib/metadata.ts", import.meta.url), {
+        "@/data/page-images": typeScriptModuleURL(new URL("../src/data/page-images.ts", import.meta.url)),
         "@/lib/database": `data:text/javascript,export const database=${encodeURIComponent(JSON.stringify({ site: { url: "https://lavuon.cafe", name: "Là Vườn Coffee", title: "Fallback", description: "Fallback", language: "vi", locale: "vi_VN", keywords: [] } }))}`,
         "@/data/page-content": `data:text/javascript,export const defaultShareImage="/default.webp";export const siteSeo={};export const pageSeo=${encodeURIComponent(JSON.stringify({ "/san-pham/": { title: "Yoast title", description: "Yoast description", ogTitle: "Social title", image: "/product-list.webp", twitterCreator: "@lavuon", ogLocale: "vi_VN", canonical: "https://lavuon.cafe/san-pham/" } }))}`,
     });
@@ -118,6 +173,7 @@ test("page image selections are mirrored locally at build time and invalid media
         const url = new URL(input);
         hits.push(url.pathname);
         assert.equal(init.redirect, "error");
+        if (url.pathname === "/wp-json/") return Response.json({});
         if (url.pathname === "/photo.webp") {
             if (limited) return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
             if (!timedOut) {

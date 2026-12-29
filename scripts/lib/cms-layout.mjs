@@ -2,7 +2,7 @@
 const sections = {
     home: [
         ["Mở đầu", /^(hero_|home_video_|home_image_coffee_cherry_sorting)/],
-        ["Quyền lợi mua hàng", /^home_(benefit|free_shipping)/],
+        ["Quyền lợi mua hàng", /^home_(benefit|free_shipping|shipping_fee)/],
         ["Hành trình", /^home_(journey|image_(lam_dong|coffee_cherry_harvest|sun_dried|journey))/],
         ["Giới thiệu Là Vườn", /^(process_|home_image_(coffee_|raised_))/],
         ["Cà phê cho quán", /^(bag_|home_image_(beans|scene))/],
@@ -17,11 +17,8 @@ const sections = {
     ],
     story: [
         ["Mở đầu", /story_(eyebrow_1|chapter_|h1_|em_1|lede_1|image_lam_dong_coffee_farm$)/],
-        ["Vùng trồng", /story_(eyebrow_2|h2_1|em_2|lede_2|p_1|strong_1|span_1|image_lam_dong)/],
-        ["Thu hái", /story_(eyebrow_3|h2_2|em_3|lede_3|p_2|strong_2|span_2|image_coffee_harvest)/],
-        ["Sơ chế", /story_(eyebrow_4|h2_3|em_4|p_[34]|image_coffee_drying)/],
-        ["Rang", /story_(eyebrow_5|h2_[45]|em_5|lede_4|p_5|image_coffee_roast)/],
-        ["Pha chế", /^story_/],
+        ["Từ cây đến tách · 7 bước", /^story_(step_(?!brew_)|image_(?!coffee_drinks_assortment))/],
+        ["Bước 07 · Pha và thưởng thức", /^story_/],
     ],
     products: [
         ["Danh mục", /products_(h1|p_1|h2|li_|pick_|reveallink)/],
@@ -29,7 +26,7 @@ const sections = {
         ["Chi tiết sản phẩm", /^products_/],
     ],
     contact: [
-        ["Mở đầu", /contact_(h1|intro|image_intro)/],
+        ["Mở đầu", /contact_(h1|intro|message_label|image_intro)/],
         ["Địa chỉ và điện thoại", /contact_(h2_[12]|reveallink_1)/],
         ["Email và liên kết", /^contact_/],
     ],
@@ -53,6 +50,7 @@ const sections = {
         ["Liên hệ", /^site_(phone|email|zalo|address)/],
         ["Khám phá Là Vườn", /^site_(image_)?explore/],
         ["Footer và tư vấn", /^site_(footer|contact)/],
+        ["Chính sách bán hàng", /^site_policy_/],
         ["Thương hiệu", /^site_/],
     ],
 };

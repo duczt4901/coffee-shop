@@ -11,6 +11,7 @@
         "dev:api": "wrangler dev --port 8787 --compatibility-date 2026-08-06 --assets public",
         "build": "node scripts/prepare-cms.mjs && node scripts/generate-page-reveal.mjs && node scripts/generate-image-placeholders.mjs && node scripts/check-coffee-bean-atlas.mjs && node scripts/check-coffee-framing-css.mjs && next build && node scripts/finalize-static-export.mjs",
         "sync:cms": "node scripts/prepare-cms.mjs --live",
+        "zalo:owner": "node scripts/pair-zalo-owner.mjs",
         "sync:pages": "node scripts/generate-pages.mjs",
         "export:fields": "node scripts/export-wordpress-fields.mjs",
         "test:pages": "node --test tests/wordpress-pages.test.mjs",

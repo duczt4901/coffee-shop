@@ -6,7 +6,8 @@ export type { Product } from "../schemas/product";
 export const products: Product[] = [
     {
         "wooId": 17,
-        "slug": "trung-toan-coffee-robusta",
+        "slug": "ca-phe-robusta-lam-dong",
+        "sku": "LV-RB-LD",
         "name": "Là Vườn Coffee Robusta",
         "category": "Robusta",
         "tagline": "Đậm vị chocolate và hạt rang, hợp pha phin đen hoặc espresso.",
@@ -43,7 +44,8 @@ export const products: Product[] = [
     },
     {
         "wooId": 19,
-        "slug": "trung-toan-coffee-arabica",
+        "slug": "ca-phe-arabica-cau-dat",
+        "sku": "LV-AR-CD",
         "name": "Là Vườn Coffee Arabica",
         "category": "Arabica",
         "tagline": "Hương hoa, vị trái cây chín và chút chua thanh, hợp pha tay hoặc espresso.",
@@ -80,7 +82,8 @@ export const products: Product[] = [
     },
     {
         "wooId": 21,
-        "slug": "trung-toan-coffee-robusta-500g",
+        "slug": "ca-phe-robusta-di-linh-honey",
+        "sku": "LV-RB-DL-HONEY",
         "name": "Là Vườn Coffee Robusta Large Pack",
         "category": "Robusta",
         "tagline": "Robusta Di Linh gợi vị caramel, hợp với phin đen hoặc một chút sữa.",
@@ -118,7 +121,8 @@ export const products: Product[] = [
     },
     {
         "wooId": 23,
-        "slug": "trung-toan-coffee-robusta-1000g",
+        "slug": "ca-phe-robusta-dak-nong-1kg",
+        "sku": "LV-RB-DN-1KG",
         "name": "Là Vườn Coffee Robusta Grand Pack",
         "category": "Robusta",
         "tagline": "Vị cacao vẫn rõ khi thêm sữa đặc và đá, hợp với người pha phin mỗi ngày.",
@@ -136,17 +140,18 @@ export const products: Product[] = [
 ];
 
 export const productDescriptions: Record<string, string> = {
-    "trung-toan-coffee-robusta": "<p>Nếu bạn thích uống đen, hãy thử một ngụm ngay khi phin vừa nhỏ hết. Vị chocolate đến trước, sau đó là hương hạt rang và chút ngọt còn lại khi tách nguội dần.</p>\n<p><img src=\"/images/products/wp-17-5d5d2b8da473568e.webp\" alt=\"Người thu hoạch đeo giỏ đầy quả cà phê chín đỏ giữa vườn cây\" width=\"1920\" height=\"1280\" loading=\"lazy\" /></p>\n<p>Quả Robusta được phơi nguyên trái trước khi tách vỏ. Trong phần Thông tin hạt cà phê, cách sơ chế này được ghi là Natural. Với gói hạt từ Lâm Đồng, mức rang đậm giúp vị cà phê vẫn rõ khi thêm đá.</p>\n<p><img src=\"/images/products/wp-17-9b4e1c273ca95e3d.webp\" alt=\"Quả cà phê được trải đều trên giàn để phơi nguyên trái\" width=\"1920\" height=\"970\" loading=\"lazy\" /></p>\n<p>Pha một phin như thường ngày rồi chia làm hai phần. Giữ một phần nóng, phần còn lại thêm vài viên đá. Lần pha sau, thử điều chỉnh lượng nước theo phần bạn thích hơn.</p>",
-    "trung-toan-coffee-arabica": "<p>Nếu thích một tách cà phê nhẹ và thơm, bạn có thể bắt đầu với Arabica Cầu Đất pha tay. Khi tách còn ấm, hãy thử ngửi hương hoa trước khi nhấp ngụm đầu. Để nguội một chút, vị ngọt của trái cây chín sẽ dễ nhận ra hơn.</p>\n<p>Gói này kết hợp hai giống Catimor và Typica, sơ chế ướt. Hạt được rang vừa. Nếu thích uống một tách nhỏ có vị quả chín đậm hơn, bạn có thể thử cùng dòng hạt ấy trên máy espresso.</p>",
-    "trung-toan-coffee-robusta-500g": "<p>Khi pha phin đen, hãy để ý vị ngọt gợi caramel ở cuối ngụm. Nếu bạn thường uống cà phê sữa, thử thêm sữa từng chút một để tìm độ ngọt vừa đủ mà vẫn nhận ra vị của hạt.</p>\n<p>Dòng Robusta này được sơ chế theo phương pháp Honey. Một phần lớp nhầy của quả được giữ lại trên hạt trong lúc phơi. Bạn có thể so sánh với Robusta sơ chế tự nhiên bằng cách pha hai phin với cùng lượng cà phê và nước.</p>",
-    "trung-toan-coffee-robusta-1000g": "<p>Gói Robusta Đắk Nông hợp với những buổi sáng bạn muốn một ly sữa đá đậm vị. Khuấy cà phê với một ít sữa đặc trước khi thêm đá, rồi nếm thử. Thêm sữa dần để giữ được vị cacao và hậu ngọt của hạt rang đậm.</p>\n<p>Nếu nhà bạn pha nhiều phin mỗi ngày, gói một ký giúp bạn đỡ phải mở túi mới thường xuyên. Có thể chia một phần nhỏ vào hũ kín để dùng hằng ngày, đóng kỹ túi còn lại và cất ở nơi khô mát.</p>"
+    "ca-phe-robusta-lam-dong": "<p>Nếu bạn thích uống đen, hãy thử một ngụm ngay khi phin vừa nhỏ hết. Vị chocolate đến trước, sau đó là hương hạt rang và chút ngọt còn lại khi tách nguội dần.</p>\n<p><img src=\"/images/products/wp-17-5d5d2b8da473568e.webp\" alt=\"Người thu hoạch đeo giỏ đầy quả cà phê chín đỏ giữa vườn cây\" width=\"1920\" height=\"1280\" loading=\"lazy\" /></p>\n<p>Quả Robusta được phơi nguyên trái trước khi tách vỏ. Trong phần Thông tin hạt cà phê, cách sơ chế này được ghi là Natural. Với gói hạt từ Lâm Đồng, mức rang đậm giúp vị cà phê vẫn rõ khi thêm đá.</p>\n<p><img src=\"/images/products/wp-17-9b4e1c273ca95e3d.webp\" alt=\"Quả cà phê được trải đều trên giàn để phơi nguyên trái\" width=\"1920\" height=\"970\" loading=\"lazy\" /></p>\n<p>Pha một phin như thường ngày rồi chia làm hai phần. Giữ một phần nóng, phần còn lại thêm vài viên đá. Lần pha sau, thử điều chỉnh lượng nước theo phần bạn thích hơn.</p>",
+    "ca-phe-arabica-cau-dat": "<p>Nếu thích một tách cà phê nhẹ và thơm, bạn có thể bắt đầu với Arabica Cầu Đất pha tay. Khi tách còn ấm, hãy thử ngửi hương hoa trước khi nhấp ngụm đầu. Để nguội một chút, vị ngọt của trái cây chín sẽ dễ nhận ra hơn.</p>\n<p>Gói này kết hợp hai giống Catimor và Typica, sơ chế ướt. Hạt được rang vừa. Nếu thích uống một tách nhỏ có vị quả chín đậm hơn, bạn có thể thử cùng dòng hạt ấy trên máy espresso.</p>",
+    "ca-phe-robusta-di-linh-honey": "<p>Khi pha phin đen, hãy để ý vị ngọt gợi caramel ở cuối ngụm. Nếu bạn thường uống cà phê sữa, thử thêm sữa từng chút một để tìm độ ngọt vừa đủ mà vẫn nhận ra vị của hạt.</p>\n<p>Dòng Robusta này được sơ chế theo phương pháp Honey. Một phần lớp nhầy của quả được giữ lại trên hạt trong lúc phơi. Bạn có thể so sánh với Robusta sơ chế tự nhiên bằng cách pha hai phin với cùng lượng cà phê và nước.</p>",
+    "ca-phe-robusta-dak-nong-1kg": "<p>Gói Robusta Đắk Nông hợp với những buổi sáng bạn muốn một ly sữa đá đậm vị. Khuấy cà phê với một ít sữa đặc trước khi thêm đá, rồi nếm thử. Thêm sữa dần để giữ được vị cacao và hậu ngọt của hạt rang đậm.</p>\n<p>Nếu nhà bạn pha nhiều phin mỗi ngày, gói một ký giúp bạn đỡ phải mở túi mới thường xuyên. Có thể chia một phần nhỏ vào hũ kín để dùng hằng ngày, đóng kỹ túi còn lại và cất ở nơi khô mát.</p>"
 };
 
 export const productSeo: Record<string, PageSeo> = {
-    "trung-toan-coffee-robusta": {
-        "title": "Là Vườn Coffee Robusta - Là Vườn Coffee",
-        "ogTitle": "Là Vườn Coffee Robusta - Là Vườn Coffee",
-        "ogDescription": "Đậm vị chocolate và hạt rang, hợp pha phin đen hoặc espresso.",
+    "ca-phe-robusta-lam-dong": {
+        "title": "Cà phê Robusta Lâm Đồng rang đậm, pha phin | Là Vườn Coffee",
+        "description": "Robusta Lâm Đồng sơ chế Natural, rang đậm, có vị chocolate và hạt rang. Hợp pha phin đen hoặc espresso. Chọn gói 200 g, 500 g hoặc 1 kg.",
+        "ogTitle": "Cà phê Robusta Lâm Đồng rang đậm, pha phin | Là Vườn Coffee",
+        "ogDescription": "Robusta Lâm Đồng sơ chế Natural, rang đậm, có vị chocolate và hạt rang. Hợp pha phin đen hoặc espresso. Chọn gói 200 g, 500 g hoặc 1 kg.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -160,7 +165,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:16+00:00",
-        "modifiedTime": "2026-12-22T08:43:46+00:00",
+        "modifiedTime": "2026-12-27T16:32:19+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -174,14 +179,15 @@ export const productSeo: Record<string, PageSeo> = {
             },
             {
                 "name": "Là Vườn Coffee Robusta",
-                "path": "/san-pham/trung-toan-coffee-robusta/"
+                "path": "/san-pham/ca-phe-robusta-lam-dong/"
             }
         ]
     },
-    "trung-toan-coffee-arabica": {
-        "title": "Là Vườn Coffee Arabica - Là Vườn Coffee",
-        "ogTitle": "Là Vườn Coffee Arabica - Là Vườn Coffee",
-        "ogDescription": "Hương hoa, vị trái cây chín và chút chua thanh, hợp pha tay hoặc espresso.",
+    "ca-phe-arabica-cau-dat": {
+        "title": "Cà phê Arabica Cầu Đất pha lọc | Là Vườn Coffee",
+        "description": "Arabica Cầu Đất sơ chế ướt, rang vừa, thơm hương hoa và trái cây chín. Hợp pha tay hoặc espresso nếu bạn thích một tách cà phê chua thanh.",
+        "ogTitle": "Cà phê Arabica Cầu Đất pha lọc | Là Vườn Coffee",
+        "ogDescription": "Arabica Cầu Đất sơ chế ướt, rang vừa, thơm hương hoa và trái cây chín. Hợp pha tay hoặc espresso nếu bạn thích một tách cà phê chua thanh.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -195,7 +201,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:18+00:00",
-        "modifiedTime": "2026-12-22T08:44:20+00:00",
+        "modifiedTime": "2026-12-27T16:32:28+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -209,14 +215,15 @@ export const productSeo: Record<string, PageSeo> = {
             },
             {
                 "name": "Là Vườn Coffee Arabica",
-                "path": "/san-pham/trung-toan-coffee-arabica/"
+                "path": "/san-pham/ca-phe-arabica-cau-dat/"
             }
         ]
     },
-    "trung-toan-coffee-robusta-500g": {
-        "title": "Là Vườn Coffee Robusta Large Pack - Là Vườn Coffee",
-        "ogTitle": "Là Vườn Coffee Robusta Large Pack - Là Vườn Coffee",
-        "ogDescription": "Robusta Di Linh gợi vị caramel, hợp với phin đen hoặc một chút sữa.",
+    "ca-phe-robusta-di-linh-honey": {
+        "title": "Cà phê Robusta Di Linh sơ chế Honey | Là Vườn Coffee",
+        "description": "Robusta tuyển chọn từ Di Linh, Lâm Đồng, sơ chế Honey và rang vừa đậm cho phin. Xem đặc tính hạt và các cỡ gói của Là Vườn Coffee.",
+        "ogTitle": "Cà phê Robusta Di Linh sơ chế Honey | Là Vườn Coffee",
+        "ogDescription": "Robusta tuyển chọn từ Di Linh, Lâm Đồng, sơ chế Honey và rang vừa đậm cho phin. Xem đặc tính hạt và các cỡ gói của Là Vườn Coffee.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -230,7 +237,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:19+00:00",
-        "modifiedTime": "2026-12-22T08:44:49+00:00",
+        "modifiedTime": "2026-12-27T16:32:35+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -244,14 +251,15 @@ export const productSeo: Record<string, PageSeo> = {
             },
             {
                 "name": "Là Vườn Coffee Robusta Large Pack",
-                "path": "/san-pham/trung-toan-coffee-robusta-500g/"
+                "path": "/san-pham/ca-phe-robusta-di-linh-honey/"
             }
         ]
     },
-    "trung-toan-coffee-robusta-1000g": {
-        "title": "Là Vườn Coffee Robusta Grand Pack - Là Vườn Coffee",
-        "ogTitle": "Là Vườn Coffee Robusta Grand Pack - Là Vườn Coffee",
-        "ogDescription": "Vị cacao vẫn rõ khi thêm sữa đặc và đá, hợp với người pha phin mỗi ngày.",
+    "ca-phe-robusta-dak-nong-1kg": {
+        "title": "Cà phê Robusta Đắk Nông 1 kg pha sữa đá | Là Vườn Coffee",
+        "description": "Robusta Đắk Nông gói 1 kg, sơ chế Natural và rang đậm cho phin. Vị cacao vẫn rõ khi thêm sữa đặc và đá, phù hợp để pha mỗi ngày.",
+        "ogTitle": "Cà phê Robusta Đắk Nông 1 kg pha sữa đá | Là Vườn Coffee",
+        "ogDescription": "Robusta Đắk Nông gói 1 kg, sơ chế Natural và rang đậm cho phin. Vị cacao vẫn rõ khi thêm sữa đặc và đá, phù hợp để pha mỗi ngày.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -265,7 +273,7 @@ export const productSeo: Record<string, PageSeo> = {
             }
         ],
         "publishedTime": "2026-11-17T17:16:21+00:00",
-        "modifiedTime": "2026-12-22T08:45:12+00:00",
+        "modifiedTime": "2026-12-27T16:32:42+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",
@@ -279,7 +287,7 @@ export const productSeo: Record<string, PageSeo> = {
             },
             {
                 "name": "Là Vườn Coffee Robusta Grand Pack",
-                "path": "/san-pham/trung-toan-coffee-robusta-1000g/"
+                "path": "/san-pham/ca-phe-robusta-dak-nong-1kg/"
             }
         ]
     }

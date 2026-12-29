@@ -13,6 +13,15 @@
     overflow-wrap: anywhere;
 }
 
+.content::after {
+    content: "";
+    display: block;
+    inline-size: calc(8rem + var(--coffee-print-grow));
+    aspect-ratio: 2;
+    margin: var(--layout-gap) auto 0;
+    background: url("/images/brand/canh-ca-phe/nhanh-nho.webp") center / contain no-repeat;
+}
+
 .content h1 {
     margin-block-end: var(--layout-gap);
     font-size: var(--page-heading-size);

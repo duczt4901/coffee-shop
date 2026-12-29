@@ -10,7 +10,6 @@
 }
 
 .artboard {
-    --entry-distance: calc(-1 * clamp(5rem, 21svh, 13rem));
     position: absolute;
     inset-block-end: 0;
     inset-inline-start: 50%;
@@ -86,9 +85,6 @@
 
     .artboard {
         --artboard-width: min(100cqw, calc(100cqh * var(--mobile-frame-ratio)));
-        --artboard-height: calc(var(--artboard-width) / var(--mobile-frame-ratio));
-        --space-before-bags: calc(100cqh - var(--artboard-height) * var(--mobile-product-height) * var(--product-scale));
-        --entry-distance: calc(0.2 * var(--space-before-bags));
         inline-size: var(--artboard-width);
         aspect-ratio: var(--mobile-frame-ratio);
     }
@@ -115,12 +111,37 @@
 
 @media (prefers-reduced-motion: no-preference) {
     .decoration {
-        --entry-offset: clamp(0, calc((0.15 - var(--coffee-parallax, -0.5)) / 0.3), 1);
-        translate: 0 calc(var(--entry-distance) * var(--entry-offset));
-        transform: translate3d(calc(var(--coffee-parallax, 0) * var(--drift-x) * 1px), calc(var(--coffee-parallax, 0) * var(--drift-y) * var(--drift-y-scale, 1) * 1svh), 0) rotate(calc(var(--coffee-parallax, 0) * var(--drift-rotate) * 1deg));
+        --travel-x: calc(var(--drift-x) * 1px);
+        --travel-y: calc(var(--drift-y) * var(--drift-y-scale, 1) * 1svh);
+        --turn: calc(var(--drift-rotate) * 1deg);
+        transform: translate3d(calc(var(--coffee-parallax, 0) * var(--travel-x)), calc(var(--coffee-parallax, 0) * var(--travel-y)), 0)
+            rotate(calc(var(--coffee-parallax, 0) * var(--turn)));
     }
 
     .scene[data-parallax-active] .decoration {
-        will-change: transform, translate;
+        will-change: transform;
+    }
+
+    @supports ((animation-timeline: view()) and (view-timeline: --coffee-beans block)) {
+        .scene {
+            view-timeline: --coffee-beans block;
+            view-timeline-inset: 0;
+        }
+
+        .decoration {
+            animation: bean-drift linear both;
+            animation-timeline: --coffee-beans;
+        }
+    }
+}
+
+@keyframes bean-drift {
+    from {
+        transform: translate3d(calc(-0.5 * var(--travel-x)), calc(-0.5 * var(--travel-y)), 0)
+            rotate(calc(-0.5 * var(--turn)));
+    }
+    to {
+        transform: translate3d(calc(0.5 * var(--travel-x)), calc(0.5 * var(--travel-y)), 0)
+            rotate(calc(0.5 * var(--turn)));
     }
 }

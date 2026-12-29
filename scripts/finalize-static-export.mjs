@@ -26,13 +26,11 @@ for (const directory of ["images/pages", "images/products", "images/responsive",
     }
 }
 const { siteSeo, siteContent } = await importTypeScript(new URL("../src/data/page-content.ts", import.meta.url));
-if (process.env.LAVUON_RELEASE_TARGET) {
-    const target = process.env.LAVUON_RELEASE_TARGET;
+if (process.env.WORKERS_CI === "1") {
+    const { readReleaseRevision, releaseMetadata } = await import("./generate-pages.mjs");
     const revision = siteContent.site_release_revision;
-    const { verifyRelease } = await import("./generate-pages.mjs");
-    await verifyRelease();
-    assert.equal(process.env.LAVUON_RELEASE_REVISION, revision, "Missing or outdated CMS revision");
-    writeFileSync(join(output, "lavuon-release.json"), JSON.stringify({ revision, target }));
+    assert.equal(await readReleaseRevision(), revision, "WordPress changed during build");
+    writeFileSync(join(output, "lavuon-release.json"), JSON.stringify({ revision, ...releaseMetadata() }));
 }
 if (siteSeo.sitemap === false || process.env.LAVUON_RELEASE_TARGET === "preview") rmSync(join(output, "sitemap.xml"), { force: true });
 

@@ -1,15 +1,20 @@
 import { orderSchema } from "../src/lib/orders";
+import { pollOrders } from "./order-sync";
+import { receiptCodes, findOrder } from "./order-lookup";
+import { policyVersion } from "../src/data/sales-policy";
 import { protectCheckout, uncertainOrder, type CheckoutProtectionEnv, type CheckoutTrace } from "./checkout-protection";
 import { checkoutPolicy } from "./woocommerce-order";
+import { getShipping } from "../src/lib/checkout-config";
 import { ADDRESS_CATALOG_PATH } from "../src/lib/vietnam-addresses";
 import { currentAddressCatalog, refreshAddressCatalog, type AddressCatalogStore } from "./address-catalog";
 import { checkoutChallengeConfig, verifyCheckoutChallenge, type CheckoutChallengeEnv } from "./checkout-challenge";
 import { acceptOrder, previousAcceptance, consumeOrder, recoverOrders, type OrderEnv, type WorkContext } from "./order-processing";
-import { buyerBotUrl, receiptLifetime, receiveBuyerMessage } from "./zalo-receipt";
+import { buyerBotUrl, receiptLifetime, receiveZaloWebhook } from "./zalo-receipt";
 
 const ADDRESS_CATALOG_CRON = "17 21 * * *";
 
 export interface Env extends OrderEnv, CheckoutProtectionEnv, CheckoutChallengeEnv {
+    LOOKUP_RATE_LIMITER?: CheckoutProtectionEnv["ORDER_RATE_LIMITER"];
     ASSETS: { fetch(request: Request): Promise<Response> };
     ADDRESS_CATALOG?: AddressCatalogStore;
 }
@@ -125,7 +130,14 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
         // Keep catalog and price checks in the COD queue. A retry of an accepted
         // order must still recover its receipt after a shipping policy change.
         let accepted;
-        if (input.shippingThreshold !== undefined && input.shippingThreshold !== config.freeShippingThreshold) {
+        const displayedSubtotal = input.items.reduce((sum, item, i) => sum + input.displayed[i].price * item.quantity, 0);
+        if (input.policyAcceptance?.version !== policyVersion) {
+            accepted = await previousAcceptance(env.ORDERS_DB, input, !!bot);
+            if (accepted === undefined) {
+                return json({ code: "invalid_order", error: "Vui lòng tải lại trang, kiểm tra và xác nhận chính sách hiện hành trước khi đặt hàng." }, 400);
+            }
+        } else if ((input.shippingThreshold !== undefined && input.shippingThreshold !== config.freeShippingThreshold)
+            || input.shippingFee !== getShipping(displayedSubtotal, config)) {
             accepted = await previousAcceptance(env.ORDERS_DB, input, !!bot);
             if (accepted === undefined) {
                 return json({ code: "shipping_changed", policy: config, error: "Chính sách giao hàng đã thay đổi. Kiểm tra tổng tiền rồi bấm đặt hàng lại." }, 409);
@@ -135,12 +147,13 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
         }
         if (!accepted) {
             trace.reason = "reference_conflict";
-            return json({ code: trace.reason, error: "Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng liên hệ cửa hàng." }, 409);
+            return json({ code: trace.reason, error: "Thông tin khác lần gửi trước. Vui lòng liên hệ cửa hàng." }, 409);
         }
         trace.reason = "accepted";
         const expiresAt = (accepted.acceptedAt + receiptLifetime) * 1000;
         const zalo = bot && accepted.code && expiresAt > Date.now() ? { url: bot, code: accepted.code, expiresAt } : undefined;
-        return json({ accepted: true, reference: input.reference, zalo }, 202);
+        const codes = await receiptCodes(env.ORDERS_DB, input.reference);
+        return json({ accepted: true, reference: input.reference, zalo, ...codes }, 202);
     } catch {
         // A failed D1 response can still mean a committed write. Retry with this UUID.
         trace.reason = "persistence_uncertain";
@@ -148,19 +161,46 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
     }
 }
 
+async function lookup(request: Request, env: Env) {
+    if (request.method !== "POST") return json({}, 405);
+    const url = new URL(request.url);
+    const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+    const origin = request.headers.get("Origin");
+    const sameOrigin = origin === url.origin || (local && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin ?? ""));
+    if ((!local && url.hostname !== "lavuon.cafe") || !sameOrigin ||
+        request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return json({}, 403);
+    if (!env.ORDERS_DB || (!local && !env.LOOKUP_RATE_LIMITER)) return json({}, 503);
+    try {
+        if (env.LOOKUP_RATE_LIMITER && !(await env.LOOKUP_RATE_LIMITER.limit({
+            key: request.headers.get("CF-Connecting-IP") || "unknown",
+        })).success) return json({}, 429);
+        const order = await findOrder(env.ORDERS_DB, await readBody(request).catch(() => null), url.hostname);
+        return order ? json(order) : json({}, 404);
+    } catch {
+        return json({}, 503);
+    }
+}
+
 const worker = {
     async queue(batch: { messages: readonly { body: unknown }[] }, env: Env) {
         for (const message of batch.messages) {
-            if (typeof message.body === "string") await consumeOrder(env, message.body);
+            if (typeof message.body === "string" && await consumeOrder(env, message.body) === "completed") {
+                await pollOrders(env, fetch, true).catch(() => console.error("order_sync_interrupted"));
+            }
         }
     },
     async scheduled({ cron }: { cron: string }, env: Env) {
-        if (cron === "* * * * *") await recoverOrders(env);
+        if (cron === "* * * * *") {
+            try { await pollOrders(env); } catch { console.error("order_sync_interrupted"); }
+            await recoverOrders(env);
+        }
         if (cron === ADDRESS_CATALOG_CRON && env.ADDRESS_CATALOG) await refreshAddressCatalog(env.ADDRESS_CATALOG);
     },
     async fetch(request: Request, env: Env, ctx?: WorkContext) {
         const path = new URL(request.url).pathname.replace(/\/$/, "");
-        if (path === "/api/zalo/receipt") return receiveBuyerMessage(request, env, ctx, readBody);
+        if (path === "/api/zalo/webhook" || path === "/api/zalo/receipt") {
+            return receiveZaloWebhook(request, env, ctx, readBody);
+        }
         if (path === ADDRESS_CATALOG_PATH && request.method === "GET") {
             return await currentAddressCatalog(env.ADDRESS_CATALOG) ?? env.ASSETS.fetch(request);
         }
@@ -168,6 +208,7 @@ const worker = {
         if (path === "/api/checkout-config") return request.method === "GET"
             ? protectCheckout(request, env, trace => handleCheckoutConfig(request, env, trace), "config")
             : json({ error: "Method not allowed" }, 405);
+        if (path === "/api/order-lookup") return lookup(request, env);
         if (path === "/api/orders") {
             if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
             return protectCheckout(request, env, trace => handleOrder(request, env, fetch, trace, ctx));

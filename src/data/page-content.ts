@@ -37,8 +37,9 @@ export const homeContent = {
     "home_benefit_1_title": "Chọn hạt theo cách pha",
     "home_benefit_1_description": "Bạn pha phin, dùng máy espresso hay pha tay? Xem gợi ý trên từng gói và đối chiếu mức rang trong phần Thông tin hạt cà phê.",
     "home_free_shipping_threshold": 500000,
+    "home_shipping_fee": 30000,
     "home_benefit_2_title": "Miễn phí giao hàng từ {free_shipping}",
-    "home_benefit_2_description": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+    "home_benefit_2_description": "Miễn phí giao hàng cho đơn từ {free_shipping}. Đơn dưới mức này có phí giao hàng cố định {shipping_fee}.",
     "home_benefit_3_title": "Thanh toán khi nhận hàng",
     "home_benefit_3_description": "Đặt hàng COD, không cần thanh toán trước. Cửa hàng liên hệ xác nhận thông tin trước khi giao.",
     "home_journey_1_title": "Vườn Lâm Đồng",
@@ -78,40 +79,25 @@ export const aboutContent = {
 export const storyContent = {
     "story_eyebrow_1": "Theo dấu hạt cà phê",
     "story_chapter_1": "Câu chuyện cà phê Việt Nam",
-    "story_h1_1": "Từ",
-    "story_em_1": "Cây",
-    "story_h1_2": "Đến Tách",
-    "story_lede_1": "Vì sao gói Robusta hợp với ly phin đen lại khác gói Arabica bạn thích pha tay? Trước khi mở túi, hãy nhìn lại nơi cây lớn lên và cách người ta lấy hạt ra khỏi quả.",
-    "story_eyebrow_2": "Chương I · Vùng trồng",
-    "story_h2_1": "Gieo",
-    "story_em_2": "Trồng",
-    "story_lede_2": "Hương vị bắt đầu từ nơi cây bén rễ.",
-    "story_p_1": "Trong mỗi quả cà phê có hạt. Từ hạt giống, cây con được ươm rồi đưa ra vườn. Độ cao, đất và nhịp mưa nắng ở mỗi vùng đều góp phần vào cách quả chín. Khi chọn cà phê, thử đọc tên vùng bên cạnh tên giống. Cầu Đất là một địa danh, còn Catimor và Typica là hai giống Arabica.",
-    "story_strong_1": "3–4",
-    "story_span_1": "năm cho lứa quả đầu tiên",
-    "story_eyebrow_3": "Chương II · Mùa chín",
-    "story_h2_2": "Thu",
-    "story_em_3": "Hái",
-    "story_lede_3": "Quả trên cùng một cành có thể chín lệch nhau.",
-    "story_p_2": "Giữa những chùm quả đã chuyển đỏ vẫn có thể còn quả xanh. Khi hái chọn, người hái lấy quả chín trước, để phần còn lại trên cành và quay lại vào đợt sau. Khoảng cách giữa các lượt hái phụ thuộc vào thời tiết và độ chín trong vườn.",
-    "story_strong_2": "Từng",
-    "story_span_2": "lượt hái theo độ chín của quả",
-    "story_eyebrow_4": "Chương III · Chuyển hóa",
-    "story_h2_3": "Sơ",
-    "story_em_4": "Chế",
-    "story_p_3": "Ở gói Robusta Lâm Đồng, chữ Natural chỉ cách sơ chế tự nhiên. Người làm phơi cả quả, đảo đều cho khô rồi mới tách lớp vỏ để lấy hạt.",
-    "story_p_4": "Trên gói Arabica Cầu Đất, bạn sẽ thấy chữ Washed. Với cách sơ chế ướt, phần thịt và lớp nhầy được loại bỏ trước khi phơi. Để hình dung vị trong tách, hãy đọc thêm tên giống và mức rang của từng gói.",
-    "story_eyebrow_5": "Chương IV · Đánh thức",
-    "story_h2_4": "Rang",
-    "story_em_5": "&",
-    "story_h2_5": "Pha",
-    "story_lede_4": "Nhiệt độ mở khóa điều đất đai đã cất giữ.",
-    "story_p_5": "Thử đặt hai gói cạnh nhau. Robusta rang đậm gợi vị chocolate và hạt rang, hợp với phin đen. Arabica rang vừa có hương hoa và vị trái cây chín, dễ nhận ra khi pha tay. Nếu dùng máy espresso, bạn có thể thử cả hai rồi chọn theo hậu vị mình thích.",
+    "story_h1_title": "Hạt của Là Vườn Coffee đến từ đâu?",
+    "story_lede_1": "Là Vườn chọn Robusta từ Lâm Đồng và Đắk Nông, Arabica từ Cầu Đất, Đà Lạt. Trên mỗi gói cà phê, bạn có thể xem vùng trồng, cách sơ chế và mức rang.",
+    "story_step_heading": "7 bước từ cây đến tách",
+    "story_step_intake_title": "Nhận nhân xanh",
+    "story_step_intake_description": "Nhân xanh về xưởng được chia theo giống, vùng trồng và cách sơ chế. Nhờ vậy, mỗi mẻ rang đều có thể truy về lô hạt ban đầu.",
+    "story_step_batch_title": "Chuẩn bị mẻ rang",
+    "story_step_batch_description": "Từ đơn hàng trong ngày, thợ rang chọn lô hạt và cân đủ lượng cho từng mẻ. Hạt pha phin và hạt pha máy được chuẩn bị riêng.",
+    "story_step_roast_title": "Rang mộc",
+    "story_step_roast_description": "Cà phê được rang nguyên hạt, không thêm bơ hay hương liệu. Thợ rang chọn mức rang phù hợp với từng loại hạt và cách pha.",
+    "story_step_heat_title": "Canh nhiệt và làm nguội",
+    "story_step_heat_description": "Thợ rang theo dõi nhiệt độ và thời gian, lắng nghe tiếng hạt nổ. Khi đạt mức rang đã chọn, hạt được đưa ra khay và đảo cho nguội đều.",
+    "story_step_quality_title": "Kiểm tra màu và nếm thử",
+    "story_step_quality_description": "Trước khi đóng gói, thợ rang kiểm tra màu hạt rồi pha thử một mẫu. Hương thơm, độ chua và hậu vị được đối chiếu với đặc trưng của từng dòng cà phê.",
+    "story_step_packing_title": "Cân và đóng túi",
+    "story_step_packing_description": "Cà phê được cân theo quy cách từng gói rồi hàn kín miệng túi. Trên bao bì có tên hạt, vùng trồng và mức rang để bạn dễ chọn lại.",
     "story_eyebrow_6": "Điểm đến · Cũng là khởi đầu",
-    "story_h2_6": "Trong",
-    "story_em_6": "Tách",
-    "story_lede_5": "Nhấp một ngụm khi cà phê còn ấm, rồi để tách nguội bớt. Hương nào dịu đi? Vị ngọt có rõ hơn không?",
-    "story_brewingnote_1": "Cùng một tách, thử ở hai nhiệt độ."
+    "story_step_brew_title": "Pha và thưởng thức",
+    "story_step_brew_description": "Cho cà phê vừa xay vào phin. Rót một ít nước nóng để bột nở đều, rồi châm thêm nước và đậy nắp. Khi giọt cuối cùng rơi xuống, khuấy nhẹ cho vị cà phê hòa đều.",
+    "story_step_brew_note": "Thử một ngụm cà phê đen trước khi thêm sữa hoặc đá."
 };
 
 export const productsContent = {
@@ -147,7 +133,8 @@ export const contactContent = {
     "contact_label_4": "Các yêu cầu khác",
     "contact_email_4": "amet@example.com",
     "contact_h1_1": "Trò chuyện với Vườn",
-    "contact_intro_1": "Để chọn hạt, hãy kể Vườn nghe bạn uống đen hay thêm sữa và dùng dụng cụ gì. Nếu mua cho quán, gửi kèm món bán nhiều nhất và lượng dùng dự kiến. Khi cần hỏi về đơn đã đặt, hãy gửi mã yêu cầu qua Zalo hoặc email để Vườn tra cứu.",
+    "contact_intro_1": "Vui lòng ghi rõ khẩu vị và cách pha. Nếu mua sỉ, ghi thêm lượng dùng dự kiến. Nếu cần hỗ trợ đơn hàng, gửi mã đơn hàng qua Zalo hoặc email.",
+    "contact_message_label": "Nội dung",
     "contact_h2_1": "Địa chỉ",
     "contact_h2_2": "Điện thoại",
     "contact_reveallink_1": "Liên hệ Zalo",
@@ -178,7 +165,7 @@ export const faqContent = {
             "id": "q3",
             "topic": "ca-phe",
             "question": "Robusta và Arabica khác nhau thế nào?",
-            "answer": "Robusta thường có vị đậm, thể chất dày và hậu vị rõ. Arabica thường thiên về hương thơm, độ chua và vị ngọt. Hương vị cuối cùng còn phụ thuộc vào vùng trồng, sơ chế, mức rang và cách pha."
+            "answer": "Nếu thích vị đậm và hậu vị hạt rang, hãy thử Robusta Lâm Đồng pha phin đen. Nếu thích hương hoa, vị trái cây chín và chút chua thanh, hãy thử Arabica Cầu Đất pha lọc. Khi so sánh hai loại, bạn có thể nếm lúc cà phê còn ấm rồi thử lại khi nguội bớt. Mức rang và cách sơ chế cũng ảnh hưởng đến hương vị."
         },
         {
             "id": "q5",
@@ -196,7 +183,7 @@ export const faqContent = {
             "id": "q9",
             "topic": "cach-pha",
             "question": "Cà phê nào phù hợp để pha phin?",
-            "answer": "Robusta là một lựa chọn quen thuộc cho phin và cà phê sữa. Arabica cũng có thể pha phin nếu bạn thích vị thanh hơn. Độ xay và thời gian chiết xuất có ảnh hưởng lớn đến tách cà phê."
+            "answer": "Với phin đen, Robusta Lâm Đồng rang đậm có vị chocolate và hạt rang. Nếu thường thêm sữa đặc và đá, bạn có thể chọn Robusta Đắk Nông để vị cacao vẫn rõ. Khi thử một loại hạt mới, hãy giữ nguyên lượng cà phê và điều chỉnh lượng nước từng chút một để tìm độ đậm vừa ý."
         },
         {
             "id": "q11",
@@ -244,19 +231,19 @@ export const faqContent = {
             "id": "q25",
             "topic": "dat-hang",
             "question": "Phí giao hàng được tính như thế nào?",
-            "answer": "Bạn có thể xem phí giao hàng và ưu đãi miễn phí khi đặt hàng. Nếu chưa xác định được phí, cửa hàng sẽ liên hệ để xác nhận trước khi gửi."
+            "answer": "Với đơn có tổng tiền hàng dưới {free_shipping}, phí giao hàng là {shipping_fee} cho cả đơn. Đơn từ {free_shipping} được miễn phí giao hàng."
         },
         {
             "id": "q27",
             "topic": "dat-hang",
             "question": "Tôi có thể thay đổi thông tin đơn hàng không?",
-            "answer": "Hãy gọi hoặc nhắn Zalo cho Vườn ngay khi cần thay đổi. Gửi mã yêu cầu và nội dung muốn sửa để Vườn kiểm tra đơn đang ở bước nào và báo lại phần còn có thể thay đổi."
+            "answer": "Hãy gọi hoặc nhắn Zalo cho Vườn ngay khi cần thay đổi. Gửi mã đơn hàng và nội dung muốn sửa để Vườn kiểm tra đơn đang ở bước nào và báo lại phần còn có thể thay đổi."
         },
         {
             "id": "q29",
             "topic": "dat-hang",
             "question": "Tôi cần làm gì nếu sản phẩm nhận được có vấn đề?",
-            "answer": "Giữ lại bao bì và chụp ảnh tình trạng gói cà phê khi nhận. Gửi ảnh, mã yêu cầu và mô tả vấn đề cho Vườn qua Zalo hoặc email ở trang Liên hệ để Vườn kiểm tra và trao đổi cách xử lý."
+            "answer": "Giữ lại bao bì và chụp ảnh tình trạng gói cà phê khi nhận. Gửi ảnh, mã đơn hàng và mô tả vấn đề qua Zalo ở trang Liên hệ để Là Vườn kiểm tra và trao đổi cách xử lý."
         },
         {
             "id": "q31",
@@ -269,6 +256,60 @@ export const faqContent = {
             "topic": "hop-tac",
             "question": "Tôi cần tư vấn thêm về sản phẩm thì sao?",
             "answer": "Hãy cho chúng tôi biết loại cà phê bạn đang dùng, dụng cụ pha và điều bạn muốn thay đổi trong tách cà phê. Những thông tin này sẽ giúp việc tư vấn cụ thể hơn."
+        },
+        {
+            "id": "post-561",
+            "topic": "ca-phe",
+            "question": "Túi 200 g, 500 g và 1 kg pha được bao nhiêu ly?",
+            "answer": "Nếu mỗi ly dùng 20 g cà phê, túi 200 g pha được 10 ly, túi 500 g được 25 ly và túi 1 kg được 50 ly. Nếu bạn uống hai ly mỗi ngày, túi 200 g đủ cho khoảng 5 ngày. Với công thức khác, lấy khối lượng túi chia cho số gam bột mỗi ly."
+        },
+        {
+            "id": "post-562",
+            "topic": "cach-pha",
+            "question": "Phin chảy ào hoặc gần như tắc, nên chỉnh gì trước?",
+            "answer": "Rửa sạch lỗ lọc, dàn đều bột và đặt nắp gài nhẹ tay. Nếu phin vẫn chảy nhanh và vị loãng, thử xay mịn hơn một nấc. Nếu nước gần như không xuống, thử xay thô hơn. Giữ nguyên lượng nước và bột để dễ so sánh."
+        },
+        {
+            "id": "post-563",
+            "topic": "cach-pha",
+            "question": "Pha với sữa và đá thì cà phê bị loãng, làm sao để giữ vị?",
+            "answer": "Thử giữ nguyên lượng bột, giảm một chút nước pha và nếm phần cốt trước khi thêm sữa. Nếu cốt đã đủ đậm, thêm sữa từng ít một rồi cho đá ngay trước khi uống."
+        },
+        {
+            "id": "post-564",
+            "topic": "bao-quan",
+            "question": "Tôi mua túi lớn nhưng uống ít, nên chia ra thế nào?",
+            "answer": "Chia thành các phần đủ dùng trong vài ngày, cho vào túi kín, khô và ghi lại ngày mở cùng hạn dùng trên bao bì. Chỉ mở phần đang dùng để những phần còn lại ít tiếp xúc với không khí."
+        },
+        {
+            "id": "post-565",
+            "topic": "dat-hang",
+            "question": "Có mã đơn hàng rồi thì đơn đã được xác nhận chưa?",
+            "answer": "Mã đơn hàng cho biết hệ thống đã nhận yêu cầu. Hãy giữ mã và chờ cửa hàng liên hệ để chốt hàng còn sẵn, địa chỉ, phí giao và tổng tiền. Đơn COD được thanh toán khi nhận hàng."
+        },
+        {
+            "id": "post-566",
+            "topic": "dat-hang",
+            "question": "Mất mạng sau khi bấm Đặt hàng, có nên đặt lại không?",
+            "answer": "Mở lại trang thanh toán trên cùng trình duyệt và giữ nguyên dữ liệu trang web. Nếu chưa rõ kết quả, chọn “Gửi lại yêu cầu” với thông tin như lần trước hoặc liên hệ cửa hàng để kiểm tra. Chỉ chọn “Tôi đã đối soát với cửa hàng” sau khi có kết quả kiểm tra."
+        },
+        {
+            "id": "post-567",
+            "topic": "dat-hang",
+            "question": "Phí giao hàng có tính riêng cho từng túi không?",
+            "answer": "Phí tính một lần cho cả đơn. Bạn có thể thêm nhiều loại cà phê trong cùng giỏ. Hãy kiểm tra các sản phẩm đã chọn và dòng Phí giao hàng trong phần Đơn hàng của bạn trước khi gửi."
+        },
+        {
+            "id": "post-568",
+            "topic": "hop-tac",
+            "question": "Quán dùng khoảng bao nhiêu kg cà phê mỗi tháng?",
+            "answer": "Lấy số ly mỗi ngày nhân với số gam cà phê cho mỗi ly và số ngày mở cửa, rồi chia cho 1.000. Ví dụ, 40 ly × 18 g × 26 ngày là 18,72 kg. Tính riêng phần dùng để chỉnh máy và thử món."
+        },
+        {
+            "id": "post-569",
+            "topic": "hop-tac",
+            "question": "Nên thử mẫu cà phê cho quán như thế nào để so sánh công bằng?",
+            "answer": "Pha thử từng mẫu bằng thiết bị của quán. Ghi lượng bột, lượng nước, thời gian pha và lượng cốt thu được. Thử cả cốt và món bán chạy nhất với cùng lượng sữa, đá. So sánh thêm chi phí hạt cho một ly."
         }
     ],
     "productSelection": [
@@ -307,6 +348,27 @@ export const siteContent = {
     "site_address_2": "123 Lorem Ipsum",
     "site_address_3": "Consectetur Adipiscing Elit",
     "site_email": "lorem@example.com",
+    "site_policy_seller": "[trống]",
+    "site_policy_representative": "[trống]",
+    "site_policy_registration": "[trống]",
+    "site_policy_address": "[trống]",
+    "site_policy_email": "[trống]",
+    "site_policy_tax": "[trống]",
+    "site_policy_limits": "[trống]",
+    "site_policy_area": "[trống]",
+    "site_policy_carrier": "[trống]",
+    "site_policy_delivery": "[trống]",
+    "site_policy_tracking": "[trống]",
+    "site_policy_inspection": "[trống]",
+    "site_policy_cancellation": "[trống]",
+    "site_policy_returns": "[trống]",
+    "site_policy_return_route": "[trống]",
+    "site_policy_return_fee": "[trống]",
+    "site_policy_refund": "[trống]",
+    "site_policy_response": "[trống]",
+    "site_policy_resolution": "[trống]",
+    "site_policy_retention": "[trống]",
+    "site_policy_recipients": "[trống]",
     "site_footer_explore": "Khám phá",
     "site_footer_navigation": "Điều hướng",
     "site_footer_contact": "Liên hệ",
@@ -340,7 +402,7 @@ export const siteContent = {
     "site_contact_copy": "Sao chép nội dung",
     "site_contact_copied": "Đã sao chép. Mở Zalo để dán và gửi tin nhắn.",
     "site_contact_copy_manual": "Hãy sao chép nội dung đã chọn rồi gửi trong Zalo.",
-    "site_release_revision": "36df2ece-8f84-44d5-8786-04b270448363"
+    "site_release_revision": "d9caf6dd-2ca9-4ac7-b187-bfd0f4adc8ce"
 };
 
 export const wholesaleContent = {
@@ -399,10 +461,10 @@ export const siteSeo: SiteSeo = {
 
 export const pageSeo: Record<string, PageSeo> = {
     "/": {
-        "title": "Là Vườn Coffee",
-        "description": "Website chính thức của Là Vườn Coffee.",
-        "ogTitle": "Là Vườn Coffee",
-        "ogDescription": "Website chính thức của Là Vườn Coffee.",
+        "title": "Cà phê rang mộc Robusta và Arabica | Là Vườn Coffee",
+        "description": "Chọn cà phê rang mộc theo cách pha bạn thích, từ Robusta đậm vị cho phin đến Arabica Cầu Đất thơm hương hoa cho pha tay.",
+        "ogTitle": "Cà phê rang mộc Robusta và Arabica | Là Vườn Coffee",
+        "ogDescription": "Chọn cà phê rang mộc theo cách pha bạn thích, từ Robusta đậm vị cho phin đến Arabica Cầu Đất thơm hương hoa cho pha tay.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -426,10 +488,10 @@ export const pageSeo: Record<string, PageSeo> = {
         ]
     },
     "/ve-chung-toi/": {
-        "title": "Về chúng tôi | Là Vườn Coffee",
-        "description": "Website chính thức của Là Vườn Coffee.",
-        "ogTitle": "Về chúng tôi | Là Vườn Coffee",
-        "ogDescription": "Website chính thức của Là Vườn Coffee.",
+        "title": "Về Là Vườn Coffee và cách chọn hạt cà phê",
+        "description": "Tìm hiểu câu chuyện của Là Vườn Coffee, cách chọn hạt và những điều Vườn coi trọng khi làm cà phê cho người uống tại nhà và các quán.",
+        "ogTitle": "Về Là Vườn Coffee và cách chọn hạt cà phê",
+        "ogDescription": "Tìm hiểu câu chuyện của Là Vườn Coffee, cách chọn hạt và những điều Vườn coi trọng khi làm cà phê cho người uống tại nhà và các quán.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -453,10 +515,10 @@ export const pageSeo: Record<string, PageSeo> = {
         ]
     },
     "/cau-chuyen/": {
-        "title": "Câu chuyện | Là Vườn Coffee",
-        "description": "Website chính thức của Là Vườn Coffee.",
-        "ogTitle": "Câu chuyện | Là Vườn Coffee",
-        "ogDescription": "Website chính thức của Là Vườn Coffee.",
+        "title": "Từ cây đến tách cà phê | Là Vườn Coffee",
+        "description": "Hạt cà phê của Là Vườn đến từ đâu? Theo dõi bảy bước từ vườn cà phê đến tách, qua thu hái, sơ chế, rang và pha.",
+        "ogTitle": "Từ cây đến tách cà phê | Là Vườn Coffee",
+        "ogDescription": "Hạt cà phê của Là Vườn đến từ đâu? Theo dõi bảy bước từ vườn cà phê đến tách, qua thu hái, sơ chế, rang và pha.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -480,10 +542,10 @@ export const pageSeo: Record<string, PageSeo> = {
         ]
     },
     "/san-pham/": {
-        "title": "Sản phẩm | Là Vườn Coffee",
-        "description": "Khám phá bộ sưu tập cà phê Robusta và Arabica, với những hương vị từ cao nguyên Việt Nam.",
-        "ogTitle": "Sản phẩm | Là Vườn Coffee",
-        "ogDescription": "Khám phá bộ sưu tập cà phê Robusta và Arabica, với những hương vị từ cao nguyên Việt Nam.",
+        "title": "Cà phê rang mộc cho phin, espresso và pha tay | Là Vườn Coffee",
+        "description": "So sánh Robusta và Arabica theo vùng trồng, mức rang và hương vị. Chọn hạt cho phin, espresso hoặc pha tay và xem giá theo từng cỡ gói.",
+        "ogTitle": "Cà phê rang mộc cho phin, espresso và pha tay | Là Vườn Coffee",
+        "ogDescription": "So sánh Robusta và Arabica theo vùng trồng, mức rang và hương vị. Chọn hạt cho phin, espresso hoặc pha tay và xem giá theo từng cỡ gói.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -507,10 +569,10 @@ export const pageSeo: Record<string, PageSeo> = {
         ]
     },
     "/lien-he/": {
-        "title": "Liên hệ | Là Vườn Coffee",
-        "description": "Thông tin liên hệ và các đầu mối hỗ trợ của Là Vườn Coffee.",
-        "ogTitle": "Liên hệ | Là Vườn Coffee",
-        "ogDescription": "Thông tin liên hệ và các đầu mối hỗ trợ của Là Vườn Coffee.",
+        "title": "Liên hệ đặt cà phê và tư vấn mua sỉ | Là Vườn Coffee",
+        "description": "Liên hệ Là Vườn Coffee qua điện thoại hoặc Zalo để chọn hạt theo dụng cụ pha, hỏi về đơn hàng hoặc trao đổi nhu cầu cà phê cho quán.",
+        "ogTitle": "Liên hệ đặt cà phê và tư vấn mua sỉ | Là Vườn Coffee",
+        "ogDescription": "Liên hệ Là Vườn Coffee qua điện thoại hoặc Zalo để chọn hạt theo dụng cụ pha, hỏi về đơn hàng hoặc trao đổi nhu cầu cà phê cho quán.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -534,10 +596,10 @@ export const pageSeo: Record<string, PageSeo> = {
         ]
     },
     "/faq/": {
-        "title": "Câu hỏi thường gặp | Là Vườn Coffee",
-        "description": "Giải đáp về cà phê, cách pha, bảo quản và đặt hàng tại Là Vườn Coffee.",
-        "ogTitle": "Câu hỏi thường gặp | Là Vườn Coffee",
-        "ogDescription": "Giải đáp về cà phê, cách pha, bảo quản và đặt hàng tại Là Vườn Coffee.",
+        "title": "Cách chọn, pha, bảo quản và đặt cà phê | Là Vườn Coffee",
+        "description": "Giải đáp cách chọn hạt, pha và bảo quản cà phê. Tra cứu cách đặt hàng, phí giao hàng, điều kiện miễn phí vận chuyển và hỗ trợ đơn hàng.",
+        "ogTitle": "Cách chọn, pha, bảo quản và đặt cà phê | Là Vườn Coffee",
+        "ogDescription": "Giải đáp cách chọn hạt, pha và bảo quản cà phê. Tra cứu cách đặt hàng, phí giao hàng, điều kiện miễn phí vận chuyển và hỗ trợ đơn hàng.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
@@ -561,9 +623,10 @@ export const pageSeo: Record<string, PageSeo> = {
         ]
     },
     "/cung-cap/": {
-        "title": "Hợp tác bán sỉ - Là Vườn Coffee",
-        "description": "",
-        "ogTitle": "Hợp tác bán sỉ - Là Vườn Coffee",
+        "title": "Cung cấp cà phê rang mộc cho quán | Là Vườn Coffee",
+        "description": "Chọn cà phê pha phin hoặc espresso cho quán. Xem các dòng hạt, quy trình hợp tác và liên hệ Là Vườn Coffee để trao đổi về mẫu thử và giá sỉ.",
+        "ogTitle": "Cung cấp cà phê rang mộc cho quán | Là Vườn Coffee",
+        "ogDescription": "Chọn cà phê pha phin hoặc espresso cho quán. Xem các dòng hạt, quy trình hợp tác và liên hệ Là Vườn Coffee để trao đổi về mẫu thử và giá sỉ.",
         "ogLocale": "en_US",
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",

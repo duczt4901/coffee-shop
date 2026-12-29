@@ -78,6 +78,7 @@ const siteSettingsSchema = z.object({
     storefront: z.object({
         version: z.literal(2),
         threshold: z.number().int().positive().max(999999999999),
+        shippingFee: z.number().int().positive().max(999999999999).optional(),
         faq: z.array(z.object({
             id: z.string().regex(/^(?:q|post-)\d+$/),
             topic: z.enum(["ca-phe", "cach-pha", "bao-quan", "dat-hang", "hop-tac"]),
@@ -113,6 +114,7 @@ const wooAvailability = z.object({ is_in_stock: z.boolean(), is_purchasable: z.b
 const wooProductSchema = wooAvailability.extend({
     id,
     slug,
+    sku: z.string().nullish(),
     type: z.enum(["simple", "variable"]),
     name: z.string(),
     short_description: z.string(),
@@ -243,8 +245,12 @@ export function createWordPressClient(options: { baseUrl?: string; timeoutMs?: n
         getPage(pageId: number) {
             return request(`wp/v2/pages/${positiveId(pageId)}`, contentPageSchema).then(({ data }) => data);
         },
-        getSiteSettings() {
-            return request("lavuon/v1/site-settings", siteSettingsSchema).then(({ data }) => data);
+        getSiteSettings(build?: { lv_build: string; lv_target: string; lv_commit: string }) {
+            return request("lavuon/v1/site-settings", siteSettingsSchema, build).then(({ data }) => data);
+        },
+        getSiteIcon() {
+            return request("", z.object({ site_icon: z.number().int().nonnegative().nullish() }), { _fields: "site_icon" })
+                .then(({ data }) => data.site_icon ?? 0);
         },
         getProductSeo(productId: number) {
             return request(`lavuon/v1/product-seo/${positiveId(productId)}`, yoastHead.nullable()).then(({ data }) => data);

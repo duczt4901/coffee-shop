@@ -34,7 +34,7 @@ export function SkeletonImage({ alt, className, onLoad, onError, placeholder, bl
         />
     );
     const srcSet = src ? (responsiveImages as Record<string, string>)[src] : undefined;
-    return srcSet ? <picture style={{ display: "contents" }}>
+    return srcSet ? <picture style={props.fill ? { position: "absolute", inset: 0 } : { display: "contents" }}>
         <source style={{ display: "none" }} srcSet={srcSet} sizes={props.sizes ?? "(min-width: 768px) 25vw, 66vw"} />
         {image}
     </picture> : image;

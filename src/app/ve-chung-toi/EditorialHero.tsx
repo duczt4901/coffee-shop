@@ -7,9 +7,9 @@ import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import type { ImageRevealDirection } from "@/lib/site-image-reveal";
 import styles from "./page.module.css";
 
-export function EditorialDivider({ className = "", reveal = true }: { className?: string; reveal?: boolean }) {
+export function EditorialDivider({ className = "", reveal = true, coffeePrint }: { className?: string; reveal?: boolean; coffeePrint?: "after" }) {
     return (
-        <div className={className ? `${styles.ornamentRule} ${className}` : styles.ornamentRule} aria-hidden="true">
+        <div className={className ? `${styles.ornamentRule} ${className}` : styles.ornamentRule} data-coffee-print={coffeePrint} aria-hidden="true">
             {reveal ? <RevealLine className={styles.ruleLine} /> : <span className={styles.staticRule} />}
             <div data-reveal={reveal ? "block" : undefined} className={styles.ornament}>
                 <BrandMark />

@@ -31,7 +31,18 @@ export type WooResult =
 const invalidProduct = { state: "review", reason: "product_changed" } as const;
 const uncertain = { state: "pending", reason: "woo_uncertain" } as const;
 
-export async function submitWooCommerceOrder(input: OrderInput, config: Config, send: typeof fetch): Promise<WooResult> {
+export type StoredOrder = OrderInput & { shippingBaseFee?: number | null };
+
+export function orderShipping(subtotal: number, input: StoredOrder, policy = shippingPolicy) {
+    return getShipping(subtotal, {
+        freeShippingThreshold: input.shippingThreshold ?? policy.freeShippingThreshold,
+        // Legacy receipts with an unquoted fee still require manual confirmation.
+        shippingFee: input.shippingBaseFee === undefined
+            ? (input.shippingFee === null ? null : policy.shippingFee) : input.shippingBaseFee,
+    });
+}
+
+export async function submitWooCommerceOrder(input: StoredOrder, config: Config, send: typeof fetch, orderNumber?: string): Promise<WooResult> {
     // Probe the authenticated guard even after a lost POST or expired Worker lease.
     // An empty order search is not permission to retry. Only the guard can authorize a POST.
     const headers = { Authorization: config.authorization, "Cache-Control": "no-store" };
@@ -52,10 +63,7 @@ export async function submitWooCommerceOrder(input: OrderInput, config: Config, 
     if (lines.some((line, i) => line.size !== input.displayed[i].size)) return invalidProduct;
     const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
     if (!Number.isSafeInteger(subtotal)) return invalidProduct;
-    const fee = getShipping(subtotal, {
-        ...config.policy,
-        freeShippingThreshold: input.shippingThreshold ?? config.policy.freeShippingThreshold,
-    });
+    const fee = orderShipping(subtotal, input, config.policy);
     const { name, phone, email, city, ward, address } = input.customer;
     const destination = { first_name: name, address_1: address, address_2: ward, city, country: "VN", phone };
     const body = JSON.stringify({
@@ -63,8 +71,12 @@ export async function submitWooCommerceOrder(input: OrderInput, config: Config, 
         billing: { ...destination, email: email || undefined }, shipping: destination, customer_note: input.notes,
         line_items: lines.map(({ product_id, variation_id, quantity }) => ({ product_id, variation_id, quantity })),
         shipping_lines: [{ method_id: "other",
-            method_title: fee === null ? "Cửa hàng sẽ gọi xác nhận phí giao hàng. Tổng tiền bên dưới chưa gồm phí giao hàng." : "Dự kiến miễn phí giao hàng", total: "0" }],
+            method_title: fee === null ? "Cửa hàng sẽ gọi xác nhận phí giao hàng. Tổng tiền bên dưới chưa gồm phí giao hàng."
+                : fee === 0 ? "Dự kiến miễn phí giao hàng" : "Phí giao hàng cố định",
+            total: String(fee ?? 0) }],
         meta_data: [{ key: "lavuon_reference", value: input.reference }, { key: "lavuon_estimate_vnd", value: String(subtotal) },
+            ...(orderNumber ? [{ key: "_lavuon_order_number", value: orderNumber }] : []),
+            ...(input.policyAcceptance ? [{ key: "lavuon_policy_acceptance", value: JSON.stringify(input.policyAcceptance) }] : []),
             ...(input.shippingThreshold ? [{ key: "lavuon_shipping_threshold_vnd", value: String(input.shippingThreshold) }] : [])],
     });
     const response = await send(config.base + "/orders", {

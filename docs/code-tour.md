@@ -93,7 +93,7 @@ Bắt đầu bằng script `dev` và `build` trong [package.json](../package.jso
 
 | Chế độ | Hành vi |
 | --- | --- |
-| `snapshot` | Đọc `wordpress/storefront-snapshot.json.gz`, kiểm tra nguồn, ID trang và checksum media, rồi phục hồi file. Mặc định khi `WORKERS_CI=1` và chưa chỉ định chế độ. |
+| `snapshot` | Đọc `wordpress/storefront-snapshot.json.gz`, kiểm tra nguồn, ID trang và checksum media, rồi phục hồi file. Dành cho kiểm tra ngoại tuyến. Khi `WORKERS_CI=1`, cả Git push và Deploy Hook đều dùng chế độ live. |
 | `live` | Đọc WooCommerce và WordPress vào thư mục tạm, chỉ đưa dữ liệu ra repo sau khi cả hai thành công. `pnpm sync:cms` ép chạy chế độ này. |
 | `auto` | Mặc định local. Thử live, dùng snapshot khi gặp lỗi thuộc nhóm `availabilityError`. Lỗi schema hoặc dữ liệu không hợp lệ vẫn có thể dừng build. |
 

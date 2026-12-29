@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { policyVersion } from "../../src/data/sales-policy";
 
 export const origin = "https://lavuon.cafe";
 export const env = {
@@ -10,10 +11,11 @@ export const env = {
     ASSETS: { async fetch() { throw new Error("Unexpected asset"); } },
 };
 export const input = {
+    policyAcceptance: { terms: true, privacy: true, version: policyVersion },
     reference: "d91b9e36-cb6a-4be2-862f-7a073d8be925",
     customer: { name: "Khách thử nghiệm", phone: "+84 912 345 678", email: "", city: "Hồ Chí Minh", ward: "Phường thử nghiệm", address: "123 Đường thử nghiệm" },
     items: [{ slug: "trung-toan-coffee-robusta", variationId: 424, quantity: 2 }],
-    notes: "Không gửi đơn này", website: "", displayed: [{ price: 119000, size: "200 g" }], shippingFee: null, turnstileToken: "fixture-token",
+    notes: "Không gửi đơn này", website: "", displayed: [{ price: 119000, size: "200 g" }], shippingFee: 30000, turnstileToken: "fixture-token",
 };
 
 export function mockWoo() {

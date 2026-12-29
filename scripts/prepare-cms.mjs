@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { configuredPageIds, defaultBase, generatePages, verifyRelease } from "./generate-pages.mjs";
+import { configuredPageIds, defaultBase, generatePages, readReleaseRevision } from "./generate-pages.mjs";
 import { generateProducts } from "./generate-products.mjs";
 import { generatedFiles, mediaPaths, mediaReference, readStorefrontData } from "./lib/storefront-media.mjs";
 
@@ -75,9 +75,10 @@ function availabilityError(error) {
         || availabilityError(error.cause);
 }
 
-export async function prepareCms({ root = new URL("../", import.meta.url), env = process.env, fetch = globalThis.fetch, mode = env.CMS_BUILD_SOURCE || (env.WORKERS_CI === "1" ? "snapshot" : "auto") } = {}) {
+export async function prepareCms({ root = new URL("../", import.meta.url), env = process.env, fetch = globalThis.fetch, mode = env.CMS_BUILD_SOURCE || "auto" } = {}) {
+    if (env.WORKERS_CI === "1") mode = "live";
     assert(["auto", "live", "snapshot"].includes(mode), "CMS_BUILD_SOURCE must be auto, live or snapshot");
-    await verifyRelease(env, fetch);
+    const expectedRevision = env.WORKERS_CI === "1" ? await readReleaseRevision(env, fetch) : undefined;
     if (mode === "snapshot") {
         await restoreSnapshot(root, env);
         return "snapshot";
@@ -90,7 +91,7 @@ export async function prepareCms({ root = new URL("../", import.meta.url), env =
         let snapshot;
         try {
             await generateProducts(options);
-            await generatePages(options);
+            await generatePages({ ...options, expectedRevision });
             snapshot = await captureSnapshot(staging, env);
         } catch (error) {
             if (mode === "live" || !availabilityError(error)) throw error;

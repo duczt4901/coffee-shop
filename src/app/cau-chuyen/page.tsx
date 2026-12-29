@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { BrandMark } from "@/components/layout/BrandIntro";
 import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { FeaturedProductsSection } from "@/components/sections/home-page";
@@ -6,113 +5,105 @@ import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { ImageReveal } from "@/components/ui/ImageReveal";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { storyContent as content } from "@/data/page-content";
-import { storyImages as images } from "@/data/page-images";
-import { EditorialDivider } from "../ve-chung-toi/EditorialHero";
+import { homeImages, storyImages as images, wholesaleImages } from "@/data/page-images";
+import { ProcessSteps, StepNumber } from "@/components/sections/ProcessSteps";
 import styles from "./page.module.css";
+
+const chapters = [
+    {
+        id: "story-intake-title",
+        title: content.story_step_intake_title,
+        description: content.story_step_intake_description,
+        photo: images.story_image_lam_dong_coffee_farm_panorama,
+        alt: "Vùng trồng cà phê ở Lâm Đồng",
+    },
+    {
+        id: "story-batch-title",
+        title: content.story_step_batch_title,
+        description: content.story_step_batch_description,
+        photo: homeImages.home_image_coffee_processing_stages,
+        alt: "Quả và nhân cà phê sau các công đoạn sơ chế",
+    },
+    {
+        id: "story-roast-title",
+        title: content.story_step_roast_title,
+        description: content.story_step_roast_description,
+        photo: images.story_image_coffee_roast_levels,
+        alt: "Màu hạt cà phê ở các mức rang khác nhau",
+    },
+    {
+        id: "story-heat-title",
+        title: content.story_step_heat_title,
+        description: content.story_step_heat_description,
+        photo: homeImages.home_image_coffee_beans_winnowing,
+        alt: "Hạt cà phê trong nia tre",
+    },
+    {
+        id: "story-quality-title",
+        title: content.story_step_quality_title,
+        description: content.story_step_quality_description,
+        photo: homeImages.home_image_journey_drinks,
+        alt: "Các tách cà phê sau khi pha",
+    },
+    {
+        id: "story-packing-title",
+        title: content.story_step_packing_title,
+        description: content.story_step_packing_description,
+        photo: wholesaleImages.wholesale_image_benefit_4,
+        alt: "Các dòng cà phê đóng túi của Là Vườn",
+    },
+];
 
 export default function StoryPage() {
     return (
         <article className={styles.page} data-story-page>
             <BreadcrumbSchema path="/cau-chuyen/" />
-            <section className={styles.opening} aria-labelledby="story-title">
-                <EditorialReveal>
+            <section aria-labelledby="story-title">
+                <EditorialReveal as="header" className={styles.opening}>
                     <div className={styles.intro} data-story-intro>
                         <div className={styles.ornament} data-reveal="block" aria-hidden="true"><BrandMark /></div>
                         <p className={styles.eyebrow} data-reveal="block">{content.story_chapter_1}</p>
                         <h1 id="story-title" data-reveal="words">
-                            {content.story_h1_1} {content.story_em_1} {content.story_h1_2}
+                            {content.story_h1_title}
                         </h1>
-                        <p className={styles.introTheme} data-reveal="lines">{content.story_eyebrow_1}</p>
                         <p className={styles.introLede} data-reveal="lines">{content.story_lede_1}</p>
                     </div>
                 </EditorialReveal>
-                <StoryPhoto className={styles.openingPhoto} src={images.story_image_lam_dong_coffee_farm} alt="Vùng trồng cà phê trên cao nguyên" sizes="(width > 768px) 96.67vw, 100vw" opening />
-            </section>
-
-            <section className={`${styles.shell} ${styles.split}`} aria-labelledby="story-origin-title">
-                <StoryPhoto className={styles.splitPhoto} src={images.story_image_lam_dong_coffee_farm_panorama} alt="Vườn cà phê Lâm Đồng" sizes="(min-width: 768px) 48vw, 100vw" />
-                <div className={styles.copy}>
-                    <StoryHeading id="story-origin-title" label={content.story_eyebrow_2}>
-                        {content.story_h2_1} {content.story_em_2}
-                    </StoryHeading>
-                    <p className={styles.lead}>{content.story_lede_2}</p>
-                    <p>{content.story_p_1}</p>
-                    <p className={styles.fact}><strong>{content.story_strong_1}</strong> {content.story_span_1}</p>
-                </div>
-            </section>
-
-            <div className={styles.shell}><EditorialDivider /></div>
-
-            <div className={`${styles.shell} ${styles.chapters}`}>
-                <section className={styles.chapter} aria-labelledby="story-harvest-title">
-                    <StoryPhoto className={styles.chapterPhoto} src={images.story_image_coffee_harvest_bucket} alt="Người thu hái những quả cà phê chín" sizes="(min-width: 768px) 48vw, 100vw" />
-                    <div className={styles.copy}>
-                        <StoryHeading id="story-harvest-title" label={content.story_eyebrow_3}>
-                            {content.story_h2_2} {content.story_em_3}
-                        </StoryHeading>
-                        <p className={styles.lead}>{content.story_lede_3}</p>
-                        <p>{content.story_p_2}</p>
-                        <p className={styles.fact}><strong>{content.story_strong_2}</strong> {content.story_span_2}</p>
-                    </div>
-                </section>
-                <section className={styles.chapter} aria-labelledby="story-processing-title">
-                    <StoryPhoto className={styles.chapterPhoto} src={images.story_image_coffee_drying_beds_aerial} alt="Những mẻ cà phê được phơi thành từng luống" sizes="(min-width: 768px) 48vw, 100vw" />
-                    <div className={styles.copy}>
-                        <StoryHeading id="story-processing-title" label={content.story_eyebrow_4}>
-                            {content.story_h2_3} {content.story_em_4}
-                        </StoryHeading>
-                        <p>{content.story_p_3}</p>
-                        <p>{content.story_p_4}</p>
-                    </div>
-                </section>
-            </div>
-
-            <section className={styles.roast} aria-labelledby="story-roast-title">
-                <div className={`${styles.shell} ${styles.split}`}>
-                    <div className={styles.copy}>
-                        <StoryHeading id="story-roast-title" label={content.story_eyebrow_5}>
-                            {content.story_h2_4} {content.story_em_5} {content.story_h2_5}
-                        </StoryHeading>
-                        <p className={styles.lead}>{content.story_lede_4}</p>
-                        <p>{content.story_p_5}</p>
-                    </div>
-                    <StoryPhoto className={styles.splitPhoto} src={images.story_image_coffee_roast_levels} alt="Các cấp độ rang của hạt cà phê" sizes="(min-width: 768px) 48vw, 100vw" />
-                </div>
-            </section>
-
-            <section className={`${styles.shell} ${styles.brew}`} aria-labelledby="story-brew-title">
-                <div className={`${styles.copy} ${styles.centerCopy}`}>
-                    <StoryHeading id="story-brew-title" label={content.story_eyebrow_6}>
-                        {content.story_h2_6} {content.story_em_6}
-                    </StoryHeading>
-                    <p>{content.story_lede_5}</p>
-                </div>
-                <figure>
-                    <StoryPhoto className={styles.brewPhoto} src={images.story_image_coffee_drinks_assortment} alt="Những tách cà phê đã hoàn thiện" sizes="100vw" />
-                    <figcaption className={styles.caption}>{content.story_brewingnote_1}</figcaption>
+                <figure className={styles.panorama} data-coffee-print="before after bottom">
+                    <StoryPhoto className={styles.openingPhoto} src={images.story_image_lam_dong_coffee_farm} alt="Vùng trồng cà phê trên cao nguyên" sizes="(min-width: 120rem) calc(100vw - 8rem), (min-width: 48rem) 93.334vw, calc(100vw - 2rem)" opening />
                 </figure>
             </section>
+
+            <div className={styles.journey}>
+                <EditorialReveal as="header" className={styles.heading}>
+                    <h2 data-reveal="words">{content.story_step_heading}</h2>
+                </EditorialReveal>
+                <ProcessSteps steps={chapters} journey>
+                    <section aria-labelledby="story-brew-title">
+                        <figure className={styles.brew} data-coffee-print="before bottom">
+                            <StepNumber value={chapters.length + 1} />
+                            <StoryPhoto className={styles.brewPhoto} src={images.story_image_coffee_drinks_assortment} alt="Những tách cà phê đã hoàn thiện" sizes="(min-width: 98rem) 70rem, (min-width: 62rem) 72vw, (min-width: 48rem) 31.25rem, (min-width: 30rem) calc(80vw - 4rem), calc(72vw - 3.6rem)" />
+                            <figcaption>
+                                <EditorialReveal className={styles.brewHeading}>
+                                    <h3 id="story-brew-title" data-reveal="words">{content.story_step_brew_title}</h3>
+                                    <p className={styles.brewLede} data-reveal="lines">{content.story_step_brew_description}</p>
+                                    <p className={styles.caption} data-reveal="block">{content.story_step_brew_note}</p>
+                                </EditorialReveal>
+                            </figcaption>
+                        </figure>
+                    </section>
+                </ProcessSteps>
+            </div>
 
             <FeaturedProductsSection />
         </article>
     );
 }
 
-function StoryHeading({ id, label, children }: { id: string; label: string; children: ReactNode }) {
-    return (
-        <EditorialReveal>
-            <div className={styles.heading}>
-                <p className={styles.eyebrow} data-reveal="block">{label}</p>
-                <h2 id={id} data-reveal="words">{children}</h2>
-            </div>
-        </EditorialReveal>
-    );
-}
-
 function StoryPhoto({ src, alt, sizes, className, opening }: { src: string; alt: string; sizes: string; className: string; opening?: boolean }) {
     return (
         <div className={`${styles.photo} ${className}`} data-image-reveal-skip={opening ? undefined : true}>
-            <ImageReveal parallax={32} revealFullBleed={opening}>
+            <ImageReveal parallax={32}>
                 <SkeletonImage src={src} alt={alt} fill sizes={sizes} loading={opening ? "eager" : "lazy"} />
             </ImageReveal>
         </div>

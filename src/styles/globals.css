@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./not-found.css";
 
 :root {
     --background: #f4f1ea;
@@ -8,7 +9,13 @@
     --control-border: #8c7d6d;
     --white: #fff;
     --line: rgb(76 57 41 / 23%);
+    /* Grow with phone width, cap at 20px, then taper to zero by 48rem. */
+    --coffee-print-grow: min(4.5vw, clamp(0rem, 5rem - 10.4167vw, 1.25rem));
+    --coffee-sprig-grow: calc(var(--coffee-print-grow) * 0.5);
+    /* Keep the full stroke width on white prints. */
+    --coffee-white-filter: brightness(0) invert(1);
     --page-gutter: 1rem;
+    --header-gutter: 1rem;
     --content-frame: calc(100% - 2 * var(--page-gutter));
     --reading-width: 31rem;
     --page-heading-size: clamp(2.75rem, 1.7rem + 4.5vw, 5.5rem);
@@ -27,8 +34,18 @@
     --visible-header-height: var(--site-header-height);
     --header-slide: 800ms cubic-bezier(0.22, 1, 0.36, 1);
     --stable-viewport-height: 100vh;
-    --hero-viewport-height: max(0px, calc(var(--stable-viewport-height) - var(--site-header-height)));
-    --content-viewport-height: max(0px, calc(var(--stable-viewport-height) - var(--visible-header-height)));
+}
+
+/* Reuse the five transparent etchings. A section can select either ink locally. */
+:root,
+[data-coffee-lines="muted"] {
+    --coffee-line-opacity: 0.07;
+    --coffee-line-filter: url("#coffee-fine-lines");
+}
+
+[data-coffee-lines="white"] {
+    --coffee-line-opacity: 1;
+    --coffee-line-filter: var(--coffee-white-filter);
 }
 
 @property --visible-header-height {
@@ -76,6 +93,7 @@
 @media (min-width: 48rem) {
     :root {
         --page-gutter: clamp(0.75rem, 4.5vw, 5.5rem);
+        --header-gutter: clamp(1.25rem, 3.333vw, 4rem);
         --site-header-height: clamp(4.5rem, 5vw, 6rem);
     }
 }
@@ -138,6 +156,17 @@ html:has([data-site-header][data-scroll-hidden="true"]):not(:has([data-site-head
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    :root [data-coffee-print~="before"][data-print-pending]::before,
+    :root [data-coffee-print~="after"][data-print-pending]::after {
+        opacity: 0;
+    }
+
+    /* Fade to the ink opacity of each print without moving its host. */
+    [data-coffee-print~="before"]:not([data-print-pending])::before,
+    [data-coffee-print~="after"]:not([data-print-pending])::after {
+        transition: opacity 1.2s ease;
+    }
+
     img[data-image-reveal-pending] {
         opacity: 0 !important;
     }

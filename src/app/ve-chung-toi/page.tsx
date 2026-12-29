@@ -6,16 +6,17 @@ import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { createMetadata } from "@/lib/metadata";
 import { EditorialDivider, EditorialHero, EditorialPhoto as Photo } from "./EditorialHero";
 import styles from "./page.module.css";
+import print from "@/styles/CoffeePrint.module.css";
 
 export const metadata = createMetadata({ title: "Về chúng tôi | Là Vườn Coffee", path: "/ve-chung-toi/" });
 
 export default function AboutPage() {
     return (
-        <article className={`${styles.editorialTypography} ${styles.aboutPage}`}>
+        <article className={styles.editorialTypography}>
             <BreadcrumbSchema path="/ve-chung-toi/" />
             <EditorialHero image={images.about_image_coffee_drinks_assortment} title={<>{content.about_h1_1}<br />{content.about_h1_2}</>}>
                 <div className={styles.aboutSections}>
-                    <section className={styles.sectionGallery} aria-labelledby="about-values-title">
+                    <section className={`${styles.sectionGallery} ${styles.values}`} data-coffee-print="before" aria-labelledby="about-values-title">
                         <EditorialReveal>
                             <div className={styles.centerCopy}>
                                 <div data-reveal="block" className={styles.ornament}>
@@ -55,7 +56,7 @@ export default function AboutPage() {
                         </div>
                     </section>
 
-                    <section aria-labelledby="about-intro-title">
+                    <section className={`${styles.closing} ${print.canopy}`} data-coffee-print="before after" aria-labelledby="about-intro-title">
                         <EditorialReveal>
                             <div className={styles.centerCopy}>
                                 <h2 id="about-intro-title">

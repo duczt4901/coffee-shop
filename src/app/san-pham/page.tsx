@@ -1,14 +1,17 @@
 import { productsImages as images } from "@/data/page-images";
-import { BreadcrumbSchema } from "@/components/seo/json-ld";
+import { database } from "@/lib/database";
+import { BreadcrumbSchema, JsonLd } from "@/components/seo/json-ld";
 import { productsContent as content } from "@/data/page-content";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { productHref } from "@/lib/product-url";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { ProductCard } from "@/components/commerce/ProductCard";
 import { products } from "@/data/products";
 import { createMetadata } from "@/lib/metadata";
 import styles from "./page.module.css";
+import print from "@/styles/CoffeePrint.module.css";
 
 export const metadata: Metadata = createMetadata({
     title: "Sản phẩm | Là Vườn Coffee",
@@ -25,8 +28,18 @@ export default function ProductsPage() {
     return (
         <div className={styles.page}>
             <BreadcrumbSchema path="/san-pham/" />
+            <JsonLd data={{
+                "@context": "https://schema.org",
+                "@type": "ItemList",
+                mainEntityOfPage: new URL("/san-pham/", database.site.url).href,
+                itemListElement: products.map((product, index) => ({
+                    "@type": "ListItem",
+                    position: index + 1,
+                    url: new URL(productHref(product), database.site.url).href,
+                })),
+            }} />
             <EditorialReveal>
-                <header className={styles.intro}>
+                <header className={`${styles.intro} ${print.sprigs}`} data-coffee-print="before after">
                     <h1 data-reveal="words">{content.products_h1_1}</h1>
                     <p data-reveal="lines">{content.products_p_1}</p>
                 </header>
@@ -62,7 +75,7 @@ export default function ProductsPage() {
                         <ul>
                             {suggestions.map(({ label, product }, index) => (
                                 <li key={index} data-reveal="block">
-                                    {product ? <Link href={`/san-pham/${product.slug}/`}>{label}</Link> : label}
+                                    {product ? <Link href={productHref(product)}>{label}</Link> : label}
                                 </li>
                             ))}
                         </ul>

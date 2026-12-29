@@ -35,6 +35,7 @@ export type PageSeo = {
 };
 
 export type SiteSeo = {
+    icon?: string;
     organization?: string;
     logo?: string;
     breadcrumbs?: boolean;

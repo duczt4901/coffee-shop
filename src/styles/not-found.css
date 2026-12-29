@@ -1,6 +1,4 @@
-@reference "../styles/globals.css";
-
-.page {
+[data-page="not-found"] {
     display: grid;
     justify-items: start;
     inline-size: var(--content-frame);
@@ -9,13 +7,20 @@
     gap: var(--heading-gap);
 }
 
-.title {
+[data-page="not-found"]::before {
+    content: "";
+    inline-size: calc(9rem + var(--coffee-print-grow));
+    aspect-ratio: 2;
+    background: url("/images/brand/canh-ca-phe/nhanh-nho.webp") center / contain no-repeat;
+}
+
+[data-page="not-found"] > h1 {
     font-size: var(--page-heading-size);
     line-height: 1.1;
     text-wrap: balance;
 }
 
-.description {
+[data-page="not-found"] > p {
     @apply body-copy;
     color: var(--muted-foreground);
 }

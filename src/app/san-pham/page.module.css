@@ -6,9 +6,7 @@
 }
 
 .intro {
-    inline-size: var(--content-frame);
-    margin-inline: auto;
-    padding-block: var(--section-space) var(--layout-gap);
+    padding: var(--section-space) 16vw;
     text-align: center;
 }
 
@@ -106,6 +104,13 @@
 }
 
 @media (max-width: 47.999rem) {
+    .intro {
+        padding: 2.5rem var(--page-gutter) 2.25rem;
+    }
+    .intro h1 {
+        padding-inline: 2.5rem;
+        text-wrap: balance;
+    }
     .feature {
         grid-template-columns: minmax(0, 1fr);
     }

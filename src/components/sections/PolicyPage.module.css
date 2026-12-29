@@ -1,0 +1,46 @@
+.page {
+    width: min(var(--content-frame), 72rem);
+    margin-inline: auto;
+    padding-block: var(--section-space) var(--section-space-large);
+    overflow-wrap: anywhere;
+}
+
+.page h1 {
+    font-size: var(--page-heading-size);
+    font-weight: 400;
+    line-height: 1.05;
+    text-wrap: balance;
+    margin-block-end: var(--section-space);
+}
+
+.layout, .contents, .copy, .copy section, .fields { display: grid; }
+.layout { gap: var(--layout-gap); align-items: start; }
+.contents {
+    font-size: var(--label-size);
+    line-height: 1.6;
+    border-top: 1px solid var(--line);
+}
+
+.contents a {
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.contents a:hover, .contents a:focus-visible, .contents a:last-child { color: #9b211c; }
+.copy { gap: var(--section-space); font-size: var(--body-size); line-height: 1.7; }
+.copy section { gap: 1rem; scroll-margin-top: calc(var(--site-header-height) + 1.5rem); }
+.copy h2 { font-size: var(--section-heading-size); line-height: 1.12; font-weight: 400; text-wrap: balance; }
+.copy a { text-decoration: underline; text-underline-offset: 0.2em; }
+.copy ol { list-style: decimal; padding-inline-start: 1.4em; }
+.copy li + li { margin-block-start: 0.5rem; }
+.contacts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-style: normal; }
+.fields > div { display: grid; gap: 0.25rem; padding-block: 0.75rem; border-bottom: 1px solid var(--line); }
+.fields dt { font-weight: 500; }
+.fields dd { white-space: pre-line; color: var(--muted-foreground); }
+@media (min-width: 48rem) {
+    .layout { grid-template-columns: minmax(13rem, 1fr) minmax(0, 2.5fr); gap: clamp(2rem, 7vw, 7rem); }
+    .fields > div { grid-template-columns: 36% 1fr; gap: 1.25rem; }
+}
+@media (min-width: 48rem) and (min-height: 40rem) {
+    .contents { position: sticky; top: calc(var(--site-header-height) + 1.5rem); }
+}

@@ -15,6 +15,7 @@
         "home_benefit_1_title": "Quyền lợi · Mục 1 · Tiêu đề",
         "home_benefit_1_description": "Quyền lợi · Mục 1 · Nội dung",
         "home_free_shipping_threshold": "Quyền lợi · Miễn phí giao hàng từ",
+        "home_shipping_fee": "Phí giao hàng cố định",
         "home_benefit_2_title": "Quyền lợi · Mục 2 · Tiêu đề",
         "home_benefit_2_description": "Quyền lợi · Mục 2 · Nội dung",
         "home_benefit_3_title": "Quyền lợi · Mục 3 · Tiêu đề",
@@ -143,55 +144,34 @@
       "Mở đầu": {
         "story_eyebrow_1": "Dòng dẫn 1",
         "story_chapter_1": "chapter: Câu chuyện cà phê · Lâm Đồng",
-        "story_h1_1": "Tiêu đề chính 1",
-        "story_em_1": "Chữ nhấn 1",
-        "story_h1_2": "Tiêu đề chính 2",
+        "story_h1_title": "Tiêu đề trang",
         "story_lede_1": "Lời dẫn 1",
         "story_image_lam_dong_coffee_farm": "Vườn cà phê"
       },
-      "Vùng trồng": {
-        "story_eyebrow_2": "Dòng dẫn 2",
-        "story_h2_1": "Tiêu đề 1",
-        "story_em_2": "Chữ nhấn 2",
-        "story_lede_2": "Lời dẫn 2",
-        "story_p_1": "Đoạn văn 1",
-        "story_strong_1": "Thông tin nổi bật 1",
-        "story_span_1": "Dòng chữ 1",
-        "story_image_lam_dong_coffee_farm_panorama": "Toàn cảnh vườn cà phê"
-      },
-      "Thu hái": {
-        "story_eyebrow_3": "Dòng dẫn 3",
-        "story_h2_2": "Tiêu đề 2",
-        "story_em_3": "Chữ nhấn 3",
-        "story_lede_3": "Lời dẫn 3",
-        "story_p_2": "Đoạn văn 2",
-        "story_strong_2": "Thông tin nổi bật 2",
-        "story_span_2": "Dòng chữ 2",
-        "story_image_coffee_harvest_bucket": "Giỏ thu hoạch"
-      },
-      "Sơ chế": {
-        "story_eyebrow_4": "Dòng dẫn 4",
-        "story_h2_3": "Tiêu đề 3",
-        "story_em_4": "Chữ nhấn 4",
-        "story_p_3": "Đoạn văn 3",
-        "story_p_4": "Đoạn văn 4",
-        "story_image_coffee_drying_beds_aerial": "Sân phơi nhìn từ trên cao"
-      },
-      "Rang": {
-        "story_eyebrow_5": "Dòng dẫn 5",
-        "story_h2_4": "Tiêu đề 4",
-        "story_em_5": "Chữ nhấn 5",
-        "story_h2_5": "Tiêu đề 5",
-        "story_lede_4": "Lời dẫn 4",
-        "story_p_5": "Đoạn văn 5",
+      "Từ cây đến tách · 7 bước": {
+        "story_step_heading": "Tiêu đề quy trình",
+        "story_step_intake_title": "Bước 01 · Tiêu đề",
+        "story_step_intake_description": "Bước 01 · Mô tả ngắn",
+        "story_step_batch_title": "Bước 02 · Tiêu đề",
+        "story_step_batch_description": "Bước 02 · Mô tả ngắn",
+        "story_step_roast_title": "Bước 03 · Tiêu đề",
+        "story_step_roast_description": "Bước 03 · Mô tả ngắn",
+        "story_step_heat_title": "Bước 04 · Tiêu đề",
+        "story_step_heat_description": "Bước 04 · Mô tả ngắn",
+        "story_step_quality_title": "Bước 05 · Tiêu đề",
+        "story_step_quality_description": "Bước 05 · Mô tả ngắn",
+        "story_step_packing_title": "Bước 06 · Tiêu đề",
+        "story_step_packing_description": "Bước 06 · Mô tả ngắn",
+        "story_image_lam_dong_coffee_farm_panorama": "Toàn cảnh vườn cà phê",
+        "story_image_coffee_harvest_bucket": "Giỏ thu hoạch",
+        "story_image_coffee_drying_beds_aerial": "Sân phơi nhìn từ trên cao",
         "story_image_coffee_roast_levels": "Mức rang cà phê"
       },
-      "Pha chế": {
+      "Bước 07 · Pha và thưởng thức": {
         "story_eyebrow_6": "Dòng dẫn 6",
-        "story_h2_6": "Tiêu đề 6",
-        "story_em_6": "Chữ nhấn 6",
-        "story_lede_5": "Lời dẫn 5",
-        "story_brewingnote_1": "brewingNote: Chậm lại · Ngửi hương · Nhấp một ngụm",
+        "story_step_brew_title": "Bước 07 · Tiêu đề",
+        "story_step_brew_description": "Bước 07 · Mô tả ngắn",
+        "story_step_brew_note": "Bước 07 · Gợi ý thưởng thức",
         "story_image_coffee_drinks_assortment": "Những tách cà phê"
       },
       "Chia sẻ và SEO": {
@@ -246,7 +226,8 @@
     "sections": {
       "Mở đầu": {
         "contact_h1_1": "Tiêu đề chính 1",
-        "contact_intro_1": "intro: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do e",
+        "contact_intro_1": "Lời dẫn biểu mẫu liên hệ",
+        "contact_message_label": "Nhãn ô nội dung liên hệ",
         "contact_image_intro": "Ảnh đầu trang (tuỳ chọn)"
       },
       "Địa chỉ và điện thoại": {
@@ -314,7 +295,7 @@
         "faq_question_answer_23": "question_answer: Tôi có thể đặt cà phê bằng cách nào?",
         "faq_question_answer_24": "question_answer: Chọn cà phê, khối lượng và số lượng trên trang Sản phẩm, rồi dùng",
         "faq_question_answer_25": "question_answer: Phí giao hàng được tính như thế nào?",
-        "faq_question_answer_26": "question_answer: Đơn từ 500.000đ được miễn phí giao hàng. Với đơn dưới mức này, vu",
+        "faq_question_answer_26": "Hỏi đáp · Cách tính phí giao hàng",
         "faq_question_answer_27": "question_answer: Tôi có thể thay đổi thông tin đơn hàng không?",
         "faq_question_answer_28": "question_answer: Hãy liên hệ sớm và cung cấp thông tin đơn hàng cùng nội dung cần ",
         "faq_question_answer_29": "question_answer: Tôi cần làm gì nếu sản phẩm nhận được có vấn đề?",

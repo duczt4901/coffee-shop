@@ -2,15 +2,12 @@
 
 import { useRef, type MouseEvent } from "react";
 import { homeContent as content } from "@/data/page-content";
-import { freeShippingThreshold } from "@/lib/checkout-config";
-import { formatPrice } from "@/lib/commerce";
+import { formatShippingCopy } from "@/lib/shipping-copy";
 import styles from "./BenefitsSection.module.css";
 
-const shippingAmount = formatPrice(freeShippingThreshold);
 const benefits = [
     [content.home_benefit_1_title, content.home_benefit_1_description],
-    [content.home_benefit_2_title.replaceAll("{free_shipping}", shippingAmount),
-        content.home_benefit_2_description.replaceAll("{free_shipping}", shippingAmount)],
+    [formatShippingCopy(content.home_benefit_2_title), formatShippingCopy(content.home_benefit_2_description)],
     [content.home_benefit_3_title, content.home_benefit_3_description],
 ].map(([title, description]) => ({ title, description }));
 

@@ -1,4 +1,4 @@
-import { getProduct, type Product } from "../data/products";
+import { getProduct, products, type Product } from "../data/products";
 
 type ProductSelection = { slug: string; variationId?: number };
 export type CartItem = ProductSelection & { quantity: number };
@@ -21,12 +21,32 @@ export function getInitialProductOption(product: Product, variationId?: number):
         ?? options[0];
 }
 
+// Retired v1 cart keys identify WooCommerce records, never storefront routes.
+const retiredCartKeys = new Map([
+    ["trung-toan-coffee-robusta", 17],
+    ["trung-toan-coffee-arabica", 19],
+    ["trung-toan-coffee-robusta-500g", 21],
+    ["trung-toan-coffee-robusta-1000g", 23],
+]);
+
+function cartProduct(key: string) {
+    const id = retiredCartKeys.get(key);
+    if (id !== undefined) return products.find(item => item.wooId === id);
+    return getProduct(key) ?? products.find(item => item.sku === key);
+}
+
+function cartKeyFor(key: string) {
+    const product = cartProduct(key);
+    return product?.sku ?? product?.slug ?? key;
+}
+
 export function cartItemKey({ slug, variationId }: ProductSelection) {
-    return variationId === undefined ? slug : `${slug}~${variationId}`;
+    const key = cartKeyFor(slug);
+    return variationId === undefined ? key : `${key}~${variationId}`;
 }
 
 export function getPurchasableProduct({ slug, variationId }: ProductSelection) {
-    const product = getProduct(slug);
+    const product = cartProduct(slug);
     if (!product?.available) return;
     if (!product.variations) return variationId === undefined ? product : undefined;
     const option = product.variations.find(option => option.id === variationId && option.available);
@@ -46,7 +66,8 @@ export function getCheckoutItems(cart: CartItem[], requested: string[]) {
         const match = /^([^:]+):([1-9]\d*)$/.exec(value);
         if (!match) continue;
         const quantity = Number(match[2]);
-        if (quantity <= MAX_QUANTITY) quantities.set(match[1], quantity);
+        const key = match[1].replace(/^[^~]+/, cartKeyFor);
+        if (quantity <= MAX_QUANTITY) quantities.set(key, quantity);
     }
     return cart.flatMap((item) => {
         const selected = quantities.get(cartItemKey(item));
@@ -61,10 +82,14 @@ export function readCart(raw: string): CartItem[] {
         const items = new Map<string, CartItem>();
         for (const item of value) {
             if (!item || typeof item.slug !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1) continue;
-            const { slug, variationId } = item;
-            if (!getPurchasableProduct({ slug, variationId })) continue;
-            const key = cartItemKey({ slug, variationId });
-            const quantity = Math.min(MAX_QUANTITY, (items.get(key)?.quantity ?? 0) + item.quantity);
+            const { variationId } = item;
+            const product = getPurchasableProduct(item);
+            if (!product) continue;
+            const key = cartItemKey(item);
+            const previous = items.get(key);
+            // A pending v1 order must retry with the exact same payload.
+            const slug = retiredCartKeys.has(item.slug) ? item.slug : previous?.slug ?? product.sku ?? product.slug;
+            const quantity = Math.min(MAX_QUANTITY, (previous?.quantity ?? 0) + item.quantity);
             items.set(key, variationId === undefined ? { slug, quantity } : { slug, variationId, quantity });
         }
         return [...items.values()];

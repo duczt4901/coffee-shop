@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  env: {
-    NEXT_PUBLIC_LAVUON_PREVIEW: String(process.env.LAVUON_RELEASE_TARGET === "preview"),
-  },
+  env: { NEXT_PUBLIC_LAVUON_PREVIEW: String(process.env.LAVUON_RELEASE_TARGET === "preview") },
   output: process.env.NODE_ENV === "production" ? "export" : undefined,
   trailingSlash: true,
   reactStrictMode: true,

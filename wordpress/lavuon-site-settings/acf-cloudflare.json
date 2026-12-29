@@ -1,0 +1,23 @@
+[
+  {
+    "key": "group_lavuon_cloudflare",
+    "title": "Là Vườn · Cloudflare",
+    "location": [],
+    "active": true,
+    "show_in_rest": 0,
+    "fields": [
+      {
+        "key": "field_lavuon_cloudflare_preview",
+        "name": "lavuon_cloudflare_preview",
+        "label": "Preview Hook",
+        "type": "password"
+      },
+      {
+        "key": "field_lavuon_cloudflare_production",
+        "name": "lavuon_cloudflare_production",
+        "label": "Production Hook",
+        "type": "password"
+      }
+    ]
+  }
+]

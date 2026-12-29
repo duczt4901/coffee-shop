@@ -15,7 +15,7 @@
 
 .footer button { font-weight: 400; }
 
-.columns {
+.columns, .navigationColumns {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
 }
@@ -131,13 +131,26 @@
 }
 
 .bottom {
+    --canopy-width: calc(min(46vw, 29rem) + var(--coffee-print-grow));
+    position: relative;
+    isolation: isolate;
     display: grid;
     align-content: center;
-    min-block-size: 4.25rem;
-    padding: 1.25rem var(--page-gutter);
+    min-block-size: max(4.75rem, calc(var(--canopy-width) * 0.38));
+    padding: 1.25rem calc(var(--canopy-width) + 0.75rem) 1.25rem var(--page-gutter);
+    overflow-wrap: anywhere;
     border-block-start: 1px solid var(--line);
     color: var(--footer-muted);
     font-size: 0.8125rem;
+}
+
+.bottom::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("/images/brand/canh-ca-phe/tan-ngang.webp") right -0.5rem bottom -0.5rem / var(--canopy-width) auto no-repeat;
 }
 
 .coffee {
@@ -192,8 +205,20 @@
     .coffee { min-block-size: 15rem; }
 }
 
-@media (min-width: 48rem) {
+@media (width < 48rem) {
     .columns {
+        reading-flow: grid-rows;
+    }
+
+    .consultation {
+        order: -1;
+        border-block-start: 0;
+        border-block-end: 1px solid var(--line);
+    }
+}
+
+@media (min-width: 48rem) {
+    .columns, .navigationColumns {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -210,10 +235,6 @@
 
     .consultation {
         grid-column: 1 / -1;
-    }
-
-    .bottom {
-        min-block-size: 8.25rem;
     }
 }
 
@@ -237,10 +258,6 @@
         grid-column: auto;
         border-block-start: 0;
         border-inline-start: 1px solid var(--line);
-    }
-
-    .bottom {
-        min-block-size: 5.375rem;
     }
 }
 

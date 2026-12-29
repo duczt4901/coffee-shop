@@ -10,7 +10,9 @@ type ShippingPolicy = {
     shippingFee: number | null;
 };
 
-export const shippingPolicy: ShippingPolicy = { freeShippingThreshold, shippingFee: null };
+export const shippingFee = "home_shipping_fee" in homeContent && typeof homeContent.home_shipping_fee === "number"
+    ? homeContent.home_shipping_fee : 30_000;
+export const shippingPolicy: ShippingPolicy = { freeShippingThreshold, shippingFee };
 export type CheckoutConfig = ShippingPolicy & { enabled: boolean };
 export type StorefrontCheckoutConfig = CheckoutConfig & { turnstileSiteKey: string };
 

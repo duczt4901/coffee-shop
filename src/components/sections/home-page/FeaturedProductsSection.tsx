@@ -2,12 +2,13 @@ import { homeContent as content } from "@/data/page-content";
 import { ProductCard } from "@/components/commerce/ProductCard";
 import { products } from "@/data/products";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
+import print from "@/styles/CoffeePrint.module.css";
 import styles from "./FeaturedProductsSection.module.css";
 
 export function FeaturedProductsSection() {
     return (
         <section className={styles.catalogSection} aria-labelledby="product-title">
-            <EditorialReveal as="header" className={styles.sectionHeading}>
+            <EditorialReveal as="header" className={`${styles.sectionHeading} ${print.sprigs}`} data-coffee-print="before after">
                 <p data-reveal="block" className={styles.sectionKicker}>
                     {content.featured_p_1}
                 </p>
@@ -26,16 +27,15 @@ export function FeaturedProductsSection() {
     );
 }
 
-export function FeaturedProducts({ limit = products.length, align = "center", className = "", excludeSlug }: {
+export function FeaturedProducts({ limit = products.length, className = "", excludeSlug }: {
     limit?: number;
-    align?: "center" | "start";
     className?: string;
     excludeSlug?: string;
 }) {
     const entries = (excludeSlug
         ? products.filter(product => product.slug !== excludeSlug)
         : products).slice(0, limit);
-    const shelfClasses = [styles.productShelf, align === "start" && styles.alignStart, className].filter(Boolean).join(" ");
+    const shelfClasses = [styles.productShelf, className].filter(Boolean).join(" ");
     return (
         <div className={shelfClasses}>
             {entries.length > 0 && <EditorialReveal root as="ul" role="list" className={styles.productGrid}>

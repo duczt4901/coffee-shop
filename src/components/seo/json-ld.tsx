@@ -17,6 +17,12 @@ export function JsonLd({ data }: JsonLdProps) {
   );
 }
 
+const pageTypes: Record<string, string> = {
+  "/ve-chung-toi/": "AboutPage",
+  "/lien-he/": "ContactPage",
+  "/san-pham/": "CollectionPage",
+};
+
 export function BreadcrumbSchema({ path, items, seo = pageSeo[path] }: { path: string; items?: Breadcrumb[]; seo?: PageSeo }) {
   const crumbs = items ?? seo?.breadcrumbs;
   const base = database.site.url;
@@ -35,7 +41,9 @@ export function BreadcrumbSchema({ path, items, seo = pageSeo[path] }: { path: s
   } : undefined;
   const page = seo ? {
     "@context": "https://schema.org",
-    "@type": seo.schemaPageType || "WebPage",
+    "@type": seo.schemaPageType || pageTypes[path] || (path.startsWith("/san-pham/") ? "ItemPage" : "WebPage"),
+    isPartOf: { "@id": new URL("/#website", base).href },
+    inLanguage: database.site.language,
     "@id": url,
     url,
     name: seo.title,

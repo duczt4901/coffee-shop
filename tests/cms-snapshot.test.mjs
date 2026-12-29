@@ -18,10 +18,10 @@ async function cleanCheckout(t) {
     return root;
 }
 
-test("Cloudflare rebuilds from the verified storefront snapshot without a WordPress request", async t => {
+test("An offline build restores assets from the verified storefront snapshot without a WordPress request", async t => {
     const root = await cleanCheckout(t);
-    const network = () => assert.fail("Cloudflare snapshot build must not fetch from WordPress");
-    assert.equal(await prepareCms({ root, env: { WORKERS_CI: "1" }, fetch: network }), "snapshot");
+    const network = () => assert.fail("Offline build must not fetch from WordPress");
+    assert.equal(await prepareCms({ root, env: { CMS_BUILD_SOURCE: "snapshot" }, fetch: network }), "snapshot");
     const data = await readFile(new URL("src/data/page-images.ts", root), "utf8");
     const paths = [...data.matchAll(/\/images\/pages\/wp-\d+-[a-f0-9]+\.webp/g)].map(([path]) => path);
     assert(paths.length > 20);
@@ -51,7 +51,7 @@ test("HTTP 403 or a timeout in site-settings restores the complete snapshot, whi
 
 test("snapshot settings cannot silently replace another site's WordPress data", async t => {
     const root = await cleanCheckout(t);
-    await assert.rejects(prepareCms({ root, env: { WORKERS_CI: "1", WOOCOMMERCE_API_BASE_URL: "https://another.example/wp-json/" } }), /different WordPress source/);
+    await assert.rejects(prepareCms({ root, env: { CMS_BUILD_SOURCE: "snapshot", WOOCOMMERCE_API_BASE_URL: "https://another.example/wp-json/" } }), /different WordPress source/);
     await assert.rejects(prepareCms({ root, env: {}, fetch: async () => Response.json({ fields: {} }) }), /did not match its public schema/);
 });
 

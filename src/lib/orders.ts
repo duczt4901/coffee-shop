@@ -22,6 +22,10 @@ export const orderSchema = z.object({
     displayed: z.array(z.object({ price: amount, size: text(1, 100) })).min(1).max(20),
     shippingFee: amount.nullable(),
     shippingThreshold: z.number().int().positive().optional(),
+    // Orders accepted by older storefronts have no policy acknowledgement.
+    policyAcceptance: z.object({
+        terms: z.literal(true), privacy: z.literal(true), version: z.string().regex(/^v1-(?:snapshot|[0-9a-f-]{36})$/i),
+    }).optional(),
 }).refine(order => order.items.length === order.displayed.length);
 
 export type OrderInput = z.infer<typeof orderSchema>;

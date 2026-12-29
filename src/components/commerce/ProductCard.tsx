@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { productHeading, productHref } from "@/lib/product-url";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import type { Product } from "@/data/products";
 import { formatListingPrice, getProductOptions } from "@/lib/commerce";
@@ -16,12 +17,12 @@ export function ProductCard({ product, heading: Heading, loading, fetchPriority 
         (best, option) => !best || option.priceVnd < best.priceVnd ? option : best, undefined,
     );
     return (
-        <Link href={`/san-pham/${product.slug}/`} className={styles.card} data-product-card>
+        <Link href={productHref(product)} className={styles.card} data-product-card>
             <article className={styles.content}>
                 <div className={styles.media} data-reveal="block">
                     <SkeletonImage
                         src={product.image}
-                        alt={product.imageAlt || product.name}
+                        alt={product.imageAlt || productHeading(product)}
                         fill
                         sizes="(min-width: 56rem) 25vw, 50vw"
                         loading={loading}
@@ -38,9 +39,8 @@ export function ProductCard({ product, heading: Heading, loading, fetchPriority 
                         : <span className={styles.soldOut}><span>Tạm hết hàng</span></span>}
                 </div>
                 <div className={styles.details} data-product-details>
-                    <Heading className={styles.name}>{product.name}</Heading>
-                    <p className={styles.origin}>{product.origin}</p>
-                    <p className={styles.taste}>{product.tagline}</p>
+                    <Heading className={styles.name}>{productHeading(product)}</Heading>
+                    <span className={styles.taste} data-reveal="block">{product.tagline}</span>
                     {product.available && first && (
                         <p className={styles.price}>
                             {available.some(option => option.priceVnd !== first.priceVnd) && "Từ "}

@@ -19,6 +19,7 @@
 }
 
 .introLayout {
+    --corner-width: calc(clamp(8rem, 16vw, 18rem) + var(--coffee-print-grow));
     --intro-copy-gap: clamp(1.25rem, 3.34vw, 4rem);
     --editorial-heading-size: clamp(2.5rem, 1.25rem + 3.4vw, 5rem);
     --body-size: clamp(0.9rem, 0.8rem + 0.25vw, 1.1rem);
@@ -33,19 +34,54 @@
 }
 
 .introCopy {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--intro-copy-gap);
     min-inline-size: 0;
+    margin-block-end: var(--corner-width);
 }
 
 .editorialOpening .introPhoto {
     aspect-ratio: var(--home-feature-ratio);
 }
 
+.editorialOpening .introLayout::after {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+    background-position: left -1rem bottom;
+}
+
+.introCopy::before {
+    content: "";
+    position: absolute;
+    inset-inline-end: calc(-1 * var(--page-gutter));
+    inset-block-start: -3rem;
+    inline-size: calc(min(75%, 26rem) + var(--coffee-print-grow));
+    aspect-ratio: 2;
+    background: url("/images/brand/canh-ca-phe/nhanh-nho-net.webp") center / contain no-repeat;
+    filter: var(--coffee-line-filter);
+    opacity: calc(var(--coffee-line-opacity) * 0.7);
+    pointer-events: none;
+    z-index: -1;
+}
+
 .editorialOpening .storyDivider {
     margin-block: calc((var(--home-section-gap) + var(--section-space)) / 2);
+}
+
+.storyDivider::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: var(--page-gutter);
+    inset-block-end: 50%;
+    inline-size: calc(clamp(6rem, 12vw, 12rem) + var(--coffee-print-grow));
+    aspect-ratio: 2;
+    background: url("/images/brand/canh-ca-phe/nhanh-nho.webp") center / contain no-repeat;
+    pointer-events: none;
 }
 
 .journeyGallery {
@@ -79,6 +115,8 @@
 }
 
 .journeyHeader {
+    position: relative;
+    isolation: isolate;
     display: grid;
     gap: var(--about-gap);
     max-inline-size: 98rem;
@@ -86,6 +124,27 @@
     padding: 0 var(--page-gutter) var(--section-space);
 }
 
+.journeyHeader::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    bottom: 0;
+    width: min(27vw, 24rem);
+    aspect-ratio: 2.7;
+    background: url("/images/brand/canh-ca-phe/tan-ngang-net.webp") left bottom / contain no-repeat;
+    filter: var(--coffee-line-filter);
+    opacity: var(--coffee-line-opacity);
+    pointer-events: none;
+}
+
+@media (max-width: 47.999rem) {
+    .journeyHeader::before {
+        left: auto;
+        right: 0;
+    width: calc(min(42vw, 12rem) + var(--coffee-print-grow));
+    }
+}
 .journeySummary {
     display: flex;
     flex-direction: column;

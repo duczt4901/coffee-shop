@@ -20,6 +20,7 @@ function settings_url( $tab ) {
 function settings_tabs() {
 	$tabs = [
 		'contact' => [ 'Liên hệ', '/^site_(?:phone|zalo_url|email|address_)/', 'Hiển thị ở chân trang, trang Liên hệ và các nút gọi điện, nhắn Zalo.' ],
+		'policy' => [ 'Chính sách bán hàng', '/^site_policy_/', 'Các mục [trống] sẽ hiển thị trên website. Điền theo hồ sơ và quy định thực tế trước khi bán hàng. Mục không áp dụng cần ghi rõ. Phí và ngưỡng miễn phí lấy từ WooCommerce → Phí giao hàng.' ],
 		'nav' => [ 'Điều hướng', '/^site_(?:nav_|drawer_)/', 'Thứ tự liên kết chính dùng chung cho menu và chân trang.' ],
 		'footer' => [ 'Footer và tư vấn', '/^site_(?:footer_|contact_)/', 'Nhãn và nội dung biểu mẫu tư vấn trên toàn website.' ],
 		'explore' => [ 'Khám phá Là Vườn', '/^site_(?:image_)?explore_/', 'Ba thẻ dẫn đến Về chúng tôi, Câu chuyện và Hợp tác bán sỉ.' ],
@@ -28,7 +29,8 @@ function settings_tabs() {
 	if ( migrated() ) {
 		$tabs['benefits'] = [ 'Quyền lợi', '/^home_benefit/', 'Hiển thị tại Trang chủ và chi tiết sản phẩm. {free_shipping} sẽ hiện thành ' . number_format( shipping_threshold(), 0, ',', '.' ) . ' ₫. Chỉnh mức này trong WooCommerce → Phí giao hàng.' ];
 	}
-	$tabs['publish'] = [ 'Xuất bản website', '', 'Kiểm tra nội dung và phiên bản đang hiển thị trên website.' ];
+	$tabs['publish'] = [ 'Xuất bản website', '', 'Dựng bản xem trước, kiểm tra phiên bản rồi mở trang để duyệt. Push Git lên nhánh production vẫn tự động deploy.' ];
+	$tabs['cloudflare'] = [ 'Cloudflare', '', 'Dùng hai Deploy Hook riêng cho bản xem trước và website chính. Lưu cấu hình không kích hoạt deploy.' ];
 	$tabs['migration'] = [ 'Chuyển dữ liệu', '', 'Chuyển nguồn biên tập Quyền lợi, phí giao hàng và Hỏi đáp.' ];
 	return $tabs;
 }
@@ -42,6 +44,10 @@ function shipping_threshold() {
 	return (int) get_option( 'lavuon_shipping_threshold', home_value( 'home_free_shipping_threshold', 500000 ) );
 }
 
+function shipping_fee() {
+	return (int) get_option( 'lavuon_shipping_fee', home_value( 'home_shipping_fee', 30000 ) ?: 30000 );
+}
+
 add_action( 'admin_menu', static function () {
 	if ( ! migrated() ) return;
 	add_submenu_page( 'woocommerce', 'Phí giao hàng', 'Phí giao hàng', 'manage_woocommerce', 'lavuon-shipping', __NAMESPACE__ . '\\shipping_page' );
@@ -51,20 +57,31 @@ function shipping_page() {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) return;
 	if ( isset( $_POST['amount'] ) ) {
 		check_admin_referer( 'lavuon-shipping' );
-		$amount = filter_var( $_POST['amount'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1, 'max_range' => 999999999999 ] ] );
-		if ( $amount ) {
+		$limits = [ 'options' => [ 'min_range' => 1, 'max_range' => 999999999999 ] ];
+		$amount = filter_var( $_POST['amount'], FILTER_VALIDATE_INT, $limits );
+		$fee = filter_var( $_POST['fee'] ?? null, FILTER_VALIDATE_INT, $limits );
+		if ( $amount && $fee ) {
 			update_option( 'lavuon_shipping_threshold', $amount );
-			echo '<div class="notice notice-success"><p>Đã lưu. Xuất bản website để áp dụng mức mới.</p></div>';
+			update_option( 'lavuon_shipping_fee', $fee );
+			if ( shipping_threshold() === $amount && shipping_fee() === $fee ) {
+				echo '<div class="notice notice-success"><p>Đã lưu. Xuất bản website để áp dụng mức mới.</p></div>';
+			} else {
+				echo '<div class="notice notice-error"><p>Chưa lưu đủ hai mức. Vui lòng kiểm tra và thử lại.</p></div>';
+			}
 		} else {
 			echo '<div class="notice notice-error"><p>Nhập số đồng nguyên dương, không dùng dấu phân cách.</p></div>';
 		}
 	}
 	?>
 	<div class="wrap"><h1>Phí giao hàng · Website Là Vườn</h1>
-	<p>Áp dụng cho đơn COD trên website. Đơn bằng mức này được miễn phí. Dưới mức này, cửa hàng xác nhận phí trước khi giao.</p>
+	<p>Đơn COD có tiền hàng đạt ngưỡng được miễn phí giao hàng. Đơn dưới ngưỡng áp dụng phí cố định một lần cho cả đơn.</p>
 	<form method="post"><?php wp_nonce_field( 'lavuon-shipping' ); ?>
-	<label for="amount">Miễn phí giao hàng từ</label>
-	<input id="amount" type="number" name="amount" min="1" step="1" max="999999999999" required value="<?php echo esc_attr( shipping_threshold() ); ?>"> ₫
+	<table class="form-table" role="presentation">
+	<tr><th scope="row"><label for="amount">Miễn phí giao hàng từ</label></th>
+	<td><input id="amount" type="number" name="amount" min="1" step="1" max="999999999999" required value="<?php echo esc_attr( shipping_threshold() ); ?>"> ₫</td></tr>
+	<tr><th scope="row"><label for="fee">Phí giao hàng cố định</label></th>
+	<td><input id="fee" type="number" name="fee" min="1" step="1" max="999999999999" required value="<?php echo esc_attr( shipping_fee() ); ?>"> ₫</td></tr>
+	</table>
 	<?php submit_button( 'Lưu mức giao hàng' ); ?></form></div>
 	<?php
 }
@@ -75,7 +92,7 @@ add_filter( 'acf/prepare_field', static function ( $field ) {
 	$screen = get_current_screen();
 	if ( ! $screen || $screen->post_type !== 'page' || $screen->base !== 'post' ) return $field;
 	$key = $field['_name'] ?? $field['name'] ?? '';
-	if ( migrated() && preg_match( '/^(home_benefit|home_free_shipping_threshold$|faq_question_answer_|wholesale_faq_selection$)/', $key ) ) return false;
+	if ( migrated() && preg_match( '/^(home_benefit|home_free_shipping_threshold$|home_shipping_fee$|faq_question_answer_|wholesale_faq_selection$)/', $key ) ) return false;
 	foreach ( layout() as $page ) {
 		foreach ( $page['sections'] as $section => $labels ) {
 			if ( ! isset( $labels[ $key ] ) ) continue;

@@ -1,16 +1,53 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatListingPrice, formatPrice, readCart } from "../src/lib/commerce";
+import { products, getProduct } from "../src/data/products";
+import { cartItemKey, formatListingPrice, formatPrice, getCartLines, getCheckoutHref, getCheckoutItems, readCart } from "../src/lib/commerce";
 import { getShipping } from "../src/lib/checkout-config";
 import { orderSchema, resolveLines } from "../src/lib/orders";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { consumeOrder, recoverOrders, type OrdersDatabase } from "../worker/order-processing";
+import { ownerMessage } from "../worker/zalo-receipt";
+import { pollOrders } from "../worker/order-sync";
 import worker, { handleCheckoutConfig, handleOrder, type Env } from "../worker/index";
 import { input, env, origin, mockWoo } from "./fixtures/woo-v3";
 import { wooCommerceOrderConfig, submitWooCommerceOrder } from "../worker/woocommerce-order";
 
 const robusta200g = { slug: "trung-toan-coffee-robusta", variationId: 424 };
+test("WooCommerce SKU and slug changes preserve v1 carts, checkout links and pending order payloads", () => {
+    const original = { ...robusta200g, quantity: 2 };
+    const renamed = { ...original, slug: products.find(product => product.wooId === 17)!.slug };
+    assert.notEqual(renamed.slug, original.slug);
+    assert.equal(getProduct(original.slug), undefined, "The old slug is not a storefront route");
+    const cart = readCart(JSON.stringify([original]));
+    assert.deepEqual(cart, [original]);
+    const current = { ...original, slug: "LV-RB-LD" };
+    assert.deepEqual(readCart(JSON.stringify([renamed])), [current]);
+    assert.equal(cartItemKey(original), cartItemKey(renamed));
+    assert.equal(cartItemKey(original), "LV-RB-LD~424");
+    assert.deepEqual(readCart(JSON.stringify([current, original])), [{ ...original, quantity: 4 }]);
+    assert.deepEqual(getCheckoutItems(cart, ["LV-RB-LD~424:1"]), [{ ...original, quantity: 1 }]);
+    assert.deepEqual(getCheckoutItems([current], [original.slug + "~424:2"]), [current]);
+    assert.deepEqual(resolveLines([original]), resolveLines([current]));
+    assert.throws(() => resolveLines([original, current]));
+    assert.equal(getCartLines(cart)[0].product.slug, renamed.slug);
+    assert.deepEqual(readCart(JSON.stringify([original, renamed])), [{ ...original, quantity: 4 }]);
+    assert.deepEqual(getCheckoutItems(cart, [original.slug + "~424:2"]), cart);
+    assert.deepEqual(getCheckoutItems(cart, [renamed.slug + "~424:2"]), cart);
+    assert.equal(getCheckoutHref([renamed]), getCheckoutHref(cart));
+    assert.deepEqual(resolveLines([original]), resolveLines([renamed]));
+    assert.throws(() => resolveLines([original, renamed]));
+    assert.throws(() => resolveLines([{ ...original, variationId: 421 }]));
+    const single = { slug: "trung-toan-coffee-robusta-1000g", quantity: 1 };
+    assert.deepEqual(readCart(JSON.stringify([single])), [single]);
+    assert.equal(resolveLines([single])[0].product_id, 23);
+    assert.equal(cartItemKey(single), "LV-RB-DN-1KG");
+    const arabica = { slug: "trung-toan-coffee-arabica", variationId: 421, quantity: 1 };
+    assert.equal(cartItemKey(arabica), "LV-AR-CD~421");
+    assert.equal(resolveLines([arabica])[0].product_id, 19);
+    assert.equal(cartItemKey({ slug: "trung-toan-coffee-robusta-500g", variationId: 427 }), "LV-RB-DL-HONEY~427");
+});
+
 test("enabled checkout reaches its static page and old cart URLs redirect there", async () => {
     const env = { ASSETS: { async fetch(request: Request) {
         assert(new URL(request.url).pathname.startsWith("/thanh-toan"));
@@ -40,8 +77,8 @@ test("checkout reports unavailable policy without bindings and still validates o
         assert.equal((await worker.fetch(new Request(`https://lavuon.example${path}`, { method: "POST" }), env)).status, 403);
     }
 });
-test("catalog prices derive from one number while preserving both approved formats", () => {
-    assert.equal(formatListingPrice(119000), "119.000 vnđ");
+test("listing and purchase prices use the same đồng symbol", () => {
+    assert.equal(formatListingPrice(119000), formatPrice(119000));
     assert.equal(formatPrice(119000), "119.000 ₫");
 });
 
@@ -122,10 +159,13 @@ test("order endpoint rejects cross-origin requests, oversized bodies and malform
 });
 
 const configRequest = new Request(origin + "/api/checkout-config");
-function fixture() {
+function fixture(withChannels = true) {
     const sql = new DatabaseSync(":memory:");
     sql.exec(readFileSync("migrations/orders/0001_requests.sql", "utf8"));
     sql.exec(readFileSync("migrations/orders/0002_buyer_receipt.sql", "utf8"));
+    if (withChannels) sql.exec(readFileSync("migrations/orders/0003_notification_channels.sql", "utf8"));
+    if (withChannels) sql.exec(readFileSync("migrations/orders/0004_order_lookup.sql", "utf8"));
+    if (withChannels) sql.exec(readFileSync("migrations/orders/0005_order_numbers.sql", "utf8"));
     const db: OrdersDatabase = {
         prepare(query) {
             const statement = sql.prepare(query);
@@ -143,6 +183,7 @@ function fixture() {
     const row = () => sql.prepare("SELECT * FROM order_requests WHERE reference=?").get(input.reference)!;
     return { sql, config, messages, row };
 }
+const publicNumber = (sql: DatabaseSync) => String(sql.prepare("SELECT number FROM order_numbers WHERE reference=?").get(input.reference)?.number);
 const request = (body: unknown) => new Request(origin + "/api/orders", {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body),
 });
@@ -174,10 +215,12 @@ test("guest, COD awaiting seller review, native pricing, private fields stripped
     assert.equal(body.billing.role,undefined);
     assert.equal("email" in body.billing, false, "Woo REST rejects empty billing.email");
     assert.equal(body.shipping.address_2,input.customer.ward);
-    assert.deepEqual(body.meta_data,[{key:"lavuon_reference",value:input.reference},{key:"lavuon_estimate_vnd",value:"238000"}]);
+    assert.deepEqual(body.meta_data,[{key:"lavuon_reference",value:input.reference},{key:"lavuon_estimate_vnd",value:"238000"},
+        {key:"lavuon_policy_acceptance",value:JSON.stringify(input.policyAcceptance)}]);
     assert.deepEqual(body.line_items,[{product_id:17,variation_id:424,quantity:2}]);
     assert.equal(body.shipping_lines[0].method_id,"other");
-    assert.match(body.shipping_lines[0].method_title, /chưa gồm phí giao hàng/);
+    assert.equal(body.shipping_lines[0].method_title, "Phí giao hàng cố định");
+    assert.equal(body.shipping_lines[0].total, "30000");
     assert.equal(m.posts.length,1);
 });
 
@@ -296,9 +339,37 @@ test("pinned endpoint, local isolation and public config allowlist",async()=>{
     assert.equal(wooCommerceOrderConfig(env,"untrusted.example"),undefined);
     assert.equal(wooCommerceOrderConfig({...env,WOO_CONSUMER_SECRET:""},"lavuon.cafe"),undefined);
     const m=mockWoo();
-    assert.deepEqual(await (await handleCheckoutConfig(configRequest,fixture().config)).json(),{enabled:true,freeShippingThreshold:500000,shippingFee:null,turnstileSiteKey:"fixture"});
+    assert.deepEqual(await (await handleCheckoutConfig(configRequest,fixture().config)).json(),{enabled:true,freeShippingThreshold:500000,shippingFee:30000,turnstileSiteKey:"fixture"});
     assert.equal((await (await handleCheckoutConfig(configRequest,{...fixture().config,CHECKOUT_PAUSED:"true"})).json()).enabled,false);
     assert.equal(m.posts.length,0);
+});
+
+test("new orders need current consent, replays keep the original acknowledgement", async () => {
+    const { config, sql, row } = fixture();
+    const m = mockWoo();
+    const old = { ...input, policyAcceptance: undefined };
+    assert.equal((await submit(m.send, old, config)).status, 400);
+    assert.equal((await submit(m.send, { ...input, policyAcceptance: { ...input.policyAcceptance, privacy: false } }, config)).status, 400);
+    assert.equal((await submit(m.send, input, config)).status, 202);
+    assert.equal((await submit(m.send, old, config)).status, 202);
+    assert.deepEqual(JSON.parse(String(row().payload)).policyAcceptance, input.policyAcceptance);
+    sql.close();
+});
+
+test("a stale fee requires review and the accepted fee survives later pricing changes", async () => {
+    const { config, sql, row } = fixture();
+    const m = mockWoo();
+    const stale = await submit(m.send, { ...input, shippingFee: 20000 }, config);
+    assert.equal(stale.status, 409);
+    assert.equal((await stale.json()).code, "shipping_changed");
+    assert.equal((await submit(m.send, input, config)).status, 202);
+    const saved = JSON.parse(String(row().payload));
+    const woo = wooCommerceOrderConfig(config, "lavuon.cafe")!;
+    woo.policy.shippingFee = 45000;
+    await submitWooCommerceOrder(saved, woo, m.send);
+    assert.equal(m.posts[0].shipping_lines[0].total, "30000");
+    assert.equal(ownerMessage(input.reference, JSON.stringify(saved), "{shipping_fee}|{total}"), "30.000 ₫|268.000 ₫");
+    sql.close();
 });
 
 test("202 commits once, strips tokens, rejects conflicts, recovers without a dispatch", async () => {
@@ -307,9 +378,10 @@ test("202 commits once, strips tokens, rejects conflicts, recovers without a dis
     const results = await Promise.all(Array.from({ length: 10 }, () => submit(m.send, input, config)));
     for (const result of results) {
         assert.equal(result.status, 202);
-        assert.deepEqual(await result.json(), { accepted: true, reference: input.reference });
+        assert.deepEqual(await result.json(), { accepted: true, reference: input.reference, orderNumber: publicNumber(sql),
+            lookupCode: String(row().lookup_code).match(/.{4}/g)?.join("-") });
     }
-    assert.equal(row().payload, JSON.stringify(orderSchema.parse(input)));
+    assert.equal(row().payload, JSON.stringify({ ...orderSchema.parse(input), shippingThreshold: 500000, shippingBaseFee: 30000 }));
     assert.equal((await submit(m.send, { ...input, notes: "changed" }, config)).status, 409);
     assert.equal((await submit(m.send, { ...input, turnstileToken: "fresh" }, config)).status, 202);
     assert.equal((await submit(m.send, input, { ...config, CHECKOUT_PAUSED: "true" })).status, 503);
@@ -328,6 +400,112 @@ const buyerBot = {
     ZALO_NOTIFICATIONS: "buyer_bot", ZALO_BOT_URL: "https://zalo.me/example-bot",
     ZALO_BOT_TOKEN: "123:test", ZALO_WEBHOOK_SECRET: "test-webhook-key-for-local-use-only",
 };
+
+test("owner Bot sends one private catalog summary without ZBS, even after checkout replay", async t => {
+    const { config, sql, messages } = fixture();
+    const opts = { ...config, ZALO_NOTIFICATIONS: "both", ZALO_OWNER_ENABLED: "true",
+        ZALO_BOT_TOKEN: "test", ZALO_CHAT_ID: "shop", ZBS_ACCESS_TOKEN: "unused", ZBS_TEMPLATE_ID: "unused" };
+    const calls: {url: string; body: {chat_id: string; text: string}}[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        if (url.endsWith("/lavuon-zalo-template")) return new Response(null, { status: 503 });
+        calls.push({ url, body: JSON.parse(String(init.body)) });
+        return Response.json({ ok: true, result: { message_id: "ok" } });
+    });
+    const tasks: Promise<unknown>[] = [];
+    for (let i=0; i<2; i++) {
+        const res = await handleOrder(request(input), opts, mockWoo().send, undefined, { waitUntil: task => tasks.push(task) });
+        assert.equal(res.status, 202);
+        assert.equal((await res.json()).zalo, undefined);
+    }
+    await Promise.all(tasks);
+    assert.deepEqual(messages, [input.reference]);
+    assert.equal(calls.length, 1);
+    assert.equal(new URL(calls[0].url).hostname, "bot-api.zaloplatforms.com");
+    assert.equal(calls[0].body.chat_id, "shop");
+    const text = calls[0].body.text;
+    assert.match(text, /Robusta · 200 g × 2/);
+    assert.match(text, /238\.000 ₫/);
+    assert(text.includes(publicNumber(sql)));
+    assert(!text.includes(input.reference));
+    for (const value of [...Object.values(input.customer),input.notes,"0912345678"].filter(Boolean)) assert(!text.includes(value));
+    assert.deepEqual(sql.prepare("SELECT recipient,state FROM order_notifications").all().map(r=>({...r})),
+        [{recipient:"owner",state:"sent"}]);
+    sql.close();
+});
+
+test("WordPress owner template includes order contact details and handles optional email", () => {
+    const { default: template } = JSON.parse(readFileSync("wordpress/zalo-template.json", "utf8"));
+    const customer = { ...input.customer, email: "shopper@example.com" };
+    const payload = JSON.stringify({ ...input, customer });
+    const message = ownerMessage(input.reference, payload, template);
+    for (const value of Object.values(customer)) assert(message.includes(value));
+    assert(!message.includes(input.notes));
+    assert.match(ownerMessage(input.reference, JSON.stringify(input), template), /Email: Không cung cấp/);
+    assert(!ownerMessage(input.reference, payload).includes(customer.email));
+});
+
+test("owner template formats optional data once and falls back for invalid or oversize messages", () => {
+    const payload = JSON.stringify({ ...input, notes: "Giao sớm\n{phone}", shippingThreshold: 200000 });
+    const text = ownerMessage(input.reference, payload, "{order_id}|{customer_name}|{address}|{quantity}|{shipping_fee}|{total}|{notes}");
+    assert.equal(text, [input.reference, input.customer.name, [input.customer.address,input.customer.ward,input.customer.city].join(", "),
+        "2","Miễn phí","238.000 ₫","Giao sớm {phone}"].join("|"));
+    assert.equal(ownerMessage(input.reference, JSON.stringify(input), "{total}"), "268.000 ₫");
+    assert.match(ownerMessage(input.reference, JSON.stringify({...input, shippingFee: null}), "{total}"), /chưa gồm phí/);
+    for (const bad of ["{typo}", "{phone", "{notes}".repeat(200)]) {
+        assert.equal(ownerMessage(input.reference, payload, bad), ownerMessage(input.reference, payload));
+    }
+});
+
+test("an old D1 schema accepts an owner-only order without falling back to both recipients", async () => {
+    const { config, sql, row } = fixture(false);
+    const res = await submit(mockWoo().send, input, { ...config, ZALO_OWNER_ENABLED: "true" });
+    assert.equal(res.status, 202);
+    assert.equal(row().notify, 0);
+    assert.equal(sql.prepare("SELECT count(*) n FROM order_notifications").get()?.n, 0);
+    sql.close();
+});
+
+test("only opt-in enables ZBS, and disabling a pending owner job prevents a later send", async t => {
+    const { config, sql } = fixture();
+    const send = t.mock.method(globalThis, "fetch", async () => { throw new Error("unexpected send"); });
+    const m = mockWoo();
+    await submit(m.send, input, { ...config, ZALO_OWNER_ENABLED: "true" });
+    await recoverOrders({ ...config, ZALO_OWNER_ENABLED: "false", ZALO_BOT_TOKEN: "test", ZALO_CHAT_ID: "shop" });
+    assert.equal(send.mock.callCount(), 0);
+    assert.equal(sql.prepare("SELECT reason FROM order_notifications").get()?.reason, "zalo_disabled");
+    const ref = crypto.randomUUID();
+    await submit(m.send, { ...input, reference: ref }, { ...config, ZALO_CUSTOMER_MODE: "zbs" });
+    assert.deepEqual(sql.prepare("SELECT recipient FROM order_notifications WHERE reference=?").all(ref)
+        .map(row => row.recipient), ["customer"]);
+    sql.close();
+});
+
+test("owner and opt-in buyer Bot can run together without a paid send", async t => {
+    const { config, sql } = fixture();
+    const opts = { ...config, ...buyerBot, ZALO_CUSTOMER_MODE: "buyer_bot", ZALO_OWNER_ENABLED: "true", ZALO_CHAT_ID: "shop" };
+    const tasks: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (task: Promise<unknown>) => tasks.push(task) };
+    const chats: string[] = [];
+    t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+        if (_url === "https://lavuon.cu.ma/wp-json/wc/v3/lavuon-zalo-template" && init.method === "GET" &&
+            init.redirect === "manual" && new Headers(init.headers).has("Authorization")) {
+            return Response.json({ template: "Đơn {order_id} · {phone}" });
+        }
+        const body = JSON.parse(String(init.body));
+        if (body.chat_id === "shop") assert.equal(body.text, "Đơn " + publicNumber(sql) + " · 0912345678");
+        chats.push(body.chat_id);
+        return Response.json({ ok: true, result: { message_id: "msg" } });
+    });
+    const res = await handleOrder(request(input), opts, mockWoo().send, undefined, ctx);
+    const { zalo } = await res.json();
+    await Promise.all(tasks);
+    assert.deepEqual(chats, ["shop"]);
+    await worker.fetch(botUpdate(zalo.code), opts, ctx);
+    await worker.fetch(botUpdate(zalo.code), opts, ctx);
+    await Promise.all(tasks);
+    assert.deepEqual(chats, ["shop","buyer"]);
+    sql.close();
+});
 function botUpdate(code: string, chat = "buyer", secret = buyerBot.ZALO_WEBHOOK_SECRET, type = "PRIVATE") {
     return new Request(origin + "/api/zalo/receipt", {
         method: "POST", headers: { "X-Bot-Api-Secret-Token": secret, "Content-Type": "application/json" },
@@ -368,7 +546,8 @@ test("buyer bot replies once to the private conversation that redeems a fresh re
     assert.equal(sent.length, 1);
     assert.equal(sent[0].url, "https://bot-api.zaloplatforms.com/bot123:test/sendMessage");
     assert.equal(sent[0].body.chat_id, "buyer");
-    assert.ok(sent[0].body.text.includes(input.reference));
+    assert.ok(sent[0].body.text.includes(publicNumber(sql)));
+    assert.ok(!sent[0].body.text.includes(input.reference));
     assert.match(sent[0].body.text, /238\.000/);
     for (const value of [zalo.code, input.customer.name, "0912345678", input.customer.address, input.notes]) {
         assert.ok(!sent[0].body.text.includes(value));
@@ -383,7 +562,7 @@ test("missing buyer migration cannot stop an otherwise valid checkout", async ()
     sql.exec("DROP TRIGGER claim_buyer_receipt; DROP INDEX orders_buyer_code; ALTER TABLE order_requests DROP COLUMN buyer_code");
     const response = await submit(mockWoo().send, input, { ...config, ...buyerBot });
     assert.equal(response.status, 202);
-    assert.deepEqual(await response.json(), { accepted: true, reference: input.reference });
+    assert.equal((await response.json()).accepted, true);
     assert.equal(row().state, "pending");
 });
 
@@ -530,6 +709,9 @@ test("100 independent accepted requests, bounded recovery batches", async () => 
     const m = mockWoo();
     const responses = await Promise.all(Array.from({length:100}, () => submit(m.send, { ...input, reference:crypto.randomUUID() }, config)));
     assert.ok(responses.every(r => r.status === 202));
+    const numbers = await Promise.all(responses.map(async r => (await r.json()).orderNumber));
+    assert.equal(new Set(numbers).size,100);
+    assert.ok(numbers.every(n => /^\d{10}$/.test(n)));
     assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM order_requests").get()?.n,100);
     sql.exec("UPDATE order_requests SET dispatch_at=0");
     await recoverOrders(config);
@@ -544,12 +726,13 @@ test("recovery independently retries only the explicitly rejected ZBS delivery",
     await submit(mockWoo().send, input, opts); // interrupted before background dispatch
     let owner = 0, customer = 0;
     t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        if (url.endsWith("/lavuon-zalo-template")) return Response.json({ template: "{order_id}" });
         if (url.includes("bot-api")) {
             owner++;
             return Response.json({ ok: true, result: { message_id: "owner-1" } });
         }
         const payload = JSON.parse(String(init.body));
-        assert.equal(payload.template_data.order_code, input.reference);
+        assert.equal(payload.template_data.order_code, publicNumber(sql));
         assert.equal(payload.phone, "84912345678");
         assert.equal(new Headers(init.headers).get("access_token"), "test");
         customer++;
@@ -582,5 +765,117 @@ test("late consumer cannot overwrite a newer lease, and interrupted notification
     assert.equal(row().state,"processing");
     assert.equal(row().lease,"newer");
     assert.equal(row().woo_id,null);
+    sql.close();
+});
+
+test("private lookup, Woo outage, queue recovery, edits, replay and deletion", async t => {
+    const { config, sql, messages } = fixture();
+    const m = mockWoo();
+    const { lookupCode } = await (await submit(m.send, input, config)).json();
+    assert.match(lookupCode, /^[A-F0-9]{4}(-[A-F0-9]{4}){5}$/);
+    const lookup = (code = lookupCode, phone = input.customer.phone) => worker.fetch(new Request(origin + "/api/order-lookup", {
+        method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+        body: JSON.stringify({ code, phone }),
+    }), config);
+    assert.equal((await lookup()).status, 503);
+    config.LOOKUP_RATE_LIMITER = { async limit(){ return { success:false }; } };
+    assert.equal((await lookup()).status, 429);
+    config.LOOKUP_RATE_LIMITER = env.ORDER_RATE_LIMITER;
+    assert.equal((await lookup(input.reference)).status, 404);
+    assert.equal((await lookup(lookupCode,"0900000000")).status, 404);
+    const receipt = await lookup();
+    assert.equal(receipt.headers.get("Cache-Control"),"no-store");
+    const early = await receipt.json();
+    assert.equal(early.total,268000);
+    assert.equal(early.status,"received");
+    assert.equal(early.number,publicNumber(sql));
+    assert.doesNotMatch(JSON.stringify(early),/phone|email|address|customer|lookup|0912345678/);
+    const snapshot = {
+        id: 1, revision: 8, code: "A".repeat(24), phone: "0912345678", reference: input.reference,
+        details: { number: publicNumber(sql), updated: 1700000000, status: "processing", shipping: 0, total: 238000, refunded: 0,
+            items: [{ name: "Robusta", quantity: 2, amount: 238000 }] },
+    };
+    const cursor = () => sql.prepare("SELECT cursor FROM order_sync").get()?.cursor;
+    const changes = (revision: number, ...rows: unknown[]) => async () => Response.json({ version: 1, revision, changes: rows });
+    await pollOrders(config, async () => { throw new Error("offline"); });
+    sql.exec("UPDATE order_requests SET ready_at=unixepoch()+900,reason='woo_unreachable'; UPDATE woo_gate SET resume_at=unixepoch()+300");
+    const urls: string[] = [];
+    await pollOrders(config, async url => { urls.push(String(url)); return changes(7)(); });
+    assert.match(urls[0], /lavuon-sync$/);
+    assert.equal(cursor(),0);
+    await recoverOrders(config);
+    assert.deepEqual(messages, [input.reference]);
+    t.mock.method(globalThis, "fetch", m.send);
+    await consumeOrder(config,input.reference);
+    assert.equal(m.posts[0].meta_data.find((m: {key:string})=>m.key==="_lavuon_order_number")?.value,early.number);
+    await pollOrders(config, async url => { urls.push(String(url)); return changes(8,snapshot)(); }, true);
+    assert.match(urls[1], /after=0$/);
+    assert.equal(cursor(),8);
+    await pollOrders(config, async url => { urls.push(String(url)); return changes(8)(); }, true);
+    assert.equal(urls.length, 2, "no extra poll after deferred read was cleared");
+    assert.equal((await (await lookup()).json()).status,"processing");
+    assert.equal((await (await lookup(snapshot.code)).json()).total,238000);
+    assert.equal((await (await lookup(snapshot.code)).json()).number,early.number);
+    await pollOrders(config,changes(9,{ ...snapshot, revision: 9, details: null }));
+    assert.equal(cursor(),8);
+    assert.equal((await (await lookup()).json()).status,"processing");
+    sql.exec("CREATE TRIGGER fail_cursor BEFORE UPDATE OF cursor ON order_sync BEGIN SELECT RAISE(ABORT, 'lost'); END");
+    const edit = { ...snapshot, revision: 9, details: { ...snapshot.details, status: "completed" } };
+    await pollOrders(config,changes(9,edit));
+    assert.equal(cursor(),8);
+    sql.exec("DROP TRIGGER fail_cursor");
+    await pollOrders(config,changes(9,edit));
+    assert.equal(cursor(),9);
+    assert.equal((await (await lookup()).json()).status,"completed");
+    await pollOrders(config,changes(10,{id:1,revision:10,deleted:true}));
+    assert.equal((await lookup()).status,404);
+    assert.equal((await lookup(snapshot.code)).status,404);
+    assert.equal(m.posts.length,1);
+    sql.close();
+});
+
+test("public numbers use Vietnam time, preserve historical requests and never reset or truncate", () => {
+    const { sql } = fixture(false);
+    sql.exec(readFileSync("migrations/orders/0003_notification_channels.sql", "utf8"));
+    sql.exec(readFileSync("migrations/orders/0004_order_lookup.sql", "utf8"));
+    const insert = (ref: string, utc: string) => sql.prepare(`INSERT INTO order_requests
+        (reference,payload,storefront,accepted_at,dispatch_at,notify)
+        VALUES (?,'{}','lavuon.cafe',unixepoch(?),0,0) ON CONFLICT(reference) DO NOTHING`).run(ref,utc);
+    insert("b","2026-12-28 17:00:00");
+    insert("a","2026-12-28 16:59:59");
+    sql.exec(readFileSync("migrations/orders/0005_order_numbers.sql", "utf8"));
+    const number = (ref:string) => sql.prepare("SELECT number FROM order_numbers WHERE reference=?").get(ref)?.number;
+    assert.equal(number("a"),"2612280001");
+    assert.equal(number("b"),"2612290002");
+    insert("b","2026-12-29 17:01:00");
+    for (let i=3; i<=15; i++) insert(String(i),"2026-12-29 05:01:00");
+    assert.equal(number("15"),"2612290015");
+    sql.exec("DELETE FROM order_requests WHERE reference='15'");
+    insert("16","2026-12-31 17:00:00");
+    assert.equal(number("16"),"2701010016");
+    sql.exec("UPDATE sqlite_sequence SET seq=9999 WHERE name='order_numbers'");
+    insert("large","2027-01-01 17:00:00");
+    assert.equal(number("large"),"27010210000");
+    sql.close();
+});
+
+test("legacy Woo reconciliation retries only the number, never recreates an order", async () => {
+    const { config, sql } = fixture();
+    const { orderNumber } = await (await submit(mockWoo().send,input,config)).json();
+    sql.exec("UPDATE order_requests SET state='completed',woo_id=91");
+    const calls: string[] = [];
+    const send: typeof fetch = async (url, opts) => {
+        if (opts?.method === "GET") return Response.json({version:1,revision:0,changes:[]});
+        calls.push(String(url));
+        assert.deepEqual(JSON.parse(String(opts?.body)), {orders:[{woo_id:91,reference:input.reference,number:orderNumber}]});
+        if (calls.length === 1) throw new Error("lost reply");
+        return Response.json({saved:[91]});
+    };
+    await pollOrders(config,send);
+    await pollOrders(config,send);
+    await pollOrders(config,send);
+    assert.equal(calls.length,2);
+    assert.ok(calls.every(url => url.endsWith("/lavuon-order-numbers")));
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM pending_order_numbers").get()?.n,0);
     sql.close();
 });

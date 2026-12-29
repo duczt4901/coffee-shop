@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { productHref } from "@/lib/product-url";
 import { useLayoutEffect, useRef, useState } from "react";
 import { SkeletonImage as Image } from "@/components/ui/SkeletonImage";
 import { Button } from "@/components/ui/Button";
@@ -58,11 +59,11 @@ export function CartItems({ disabled = false, excluded, onSelect }: {
                                     />
                                 </label>
                             )}
-                            <Link href={`/san-pham/${product.slug}/`} className={styles.itemImage} tabIndex={-1} aria-hidden="true">
+                            <Link href={productHref(product, variationId)} className={styles.itemImage} tabIndex={-1} aria-hidden="true">
                                 <Image src={product.image} alt="" width={120} height={140} style={{ objectFit: "contain" }} />
                             </Link>
                             <div>
-                                <Link href={`/san-pham/${product.slug}/`} className={styles.itemTitle}>{product.name}</Link>
+                                <Link href={productHref(product, variationId)} className={styles.itemTitle}>{product.name}</Link>
                                 <p className={styles.muted}>{product.sizeLabel} · {formatPrice(product.priceVnd)} / gói</p>
                                 <fieldset data-reveal-wrap disabled={disabled} className={styles.itemActions}>
                                     <legend className="sr-only">Điều chỉnh {itemName}</legend>

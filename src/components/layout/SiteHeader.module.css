@@ -9,6 +9,9 @@
     translate: var(--site-header-translate, none);
     transition: background-color 300ms;
 }
+.header:has(~ main [data-hero-media]) {
+    margin-block-end: calc(-1 * var(--site-header-height));
+}
 .header::before {
     content: "";
     position: absolute;
@@ -34,7 +37,7 @@
     align-items: center;
     justify-content: space-between;
     min-block-size: var(--site-header-height);
-    padding-inline: clamp(1.25rem, 3.333vw, 4rem);
+    padding-inline: var(--header-gutter);
     border-block-end: 1px solid var(--line);
 }
 .left,
@@ -157,7 +160,6 @@
     .header {
         --header-button-height: 2.75rem;
     }
-    .row { padding-inline: 1rem; }
     .logo {
         width: clamp(4rem, 22vw, 5.25rem);
     }

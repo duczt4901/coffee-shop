@@ -19,6 +19,43 @@
     scroll-margin-block-start: 1rem;
 }
 
+.catalogue,
+.benefitsHeading,
+.standards {
+    position: relative;
+    isolation: isolate;
+}
+
+.catalogue::before,
+.catalogue::after,
+.benefitsHeading::after,
+.standards::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.catalogue::before,
+.standards::after {
+    filter: var(--coffee-line-filter);
+    opacity: var(--coffee-line-opacity);
+}
+
+.catalogue::before {
+    inset: 0 auto auto 0;
+    width: calc(min(28vw, 26rem) + var(--coffee-print-grow));
+    aspect-ratio: 1.4;
+    background: url("/images/brand/canh-ca-phe/tan-ngang-net.webp") left top / contain no-repeat;
+}
+
+.catalogue::after {
+    inset: 0 0 auto auto;
+    width: calc(clamp(3rem, 10vw, 10rem) + var(--coffee-sprig-grow));
+    height: calc(var(--section-space) * 2);
+    background: url("/images/brand/canh-ca-phe/canh-ru.webp") right top / contain no-repeat;
+}
+
 .sectionHeading {
     margin-block-end: var(--about-gap);
     text-align: center;
@@ -81,8 +118,7 @@
     padding-block: clamp(1.5rem, 3vw, 2.75rem);
 }
 
-.productName,
-.stepContent h3 {
+.productName {
     font-family: var(--font-lexend), Arial, sans-serif;
     font-size: clamp(1rem, 1.4vw, 1.25rem);
     font-weight: 500;
@@ -142,6 +178,25 @@
     margin-block-end: clamp(2.75rem, 5vw, 4.5rem);
 }
 
+.benefitsHeading::after {
+    right: 0;
+    bottom: -1rem;
+    width: calc(min(23vw, 14rem) + var(--coffee-sprig-grow));
+    aspect-ratio: 2;
+    background: url("/images/brand/canh-ca-phe/nhanh-nho.webp") center / contain no-repeat;
+}
+
+.benefitRow:nth-child(2) .benefitImage::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -5% auto;
+    width: calc(32% + var(--coffee-print-grow));
+    aspect-ratio: 1;
+    background: url("/images/brand/canh-ca-phe/tan-goc.webp") bottom left / contain no-repeat;
+    transform: scaleX(-1);
+    pointer-events: none;
+}
+
 .benefits .benefitsHeading h2 {
     max-inline-size: 16ch;
     font-size: var(--section-heading-size);
@@ -184,56 +239,25 @@
 }
 
 .process {
-    display: grid;
-    align-content: space-evenly;
-    row-gap: var(--about-gap);
-    min-block-size: 100vh;
-    background: var(--foreground);
-    color: var(--background);
+    padding-block-start: 0;
 }
 
-.steps {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(0.75rem, 2vw, 2rem);
-}
-
-.steps > li {
-    background: color-mix(in srgb, var(--foreground) 94%, var(--background));
-}
-
-.stepContent {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: clamp(0.85rem, 2.4vw, 2.5rem);
-}
-
-.stepArtwork {
-    position: relative;
-    align-self: center;
-    inline-size: 50%;
-    max-inline-size: 9rem;
-}
-
-.stepIllustration {
-    display: block;
-    inline-size: 100%;
-    block-size: auto;
-}
-
-.stepArtwork > svg {
-    position: absolute;
-    inset-block-start: 56%;
-    inset-inline-start: 50%;
-    inline-size: 19%;
-    margin: 0;
-    color: #f8a926;
-    translate: -50% -50%;
+.processHeading {
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding: var(--section-space) 16vw;
+    text-align: center;
 }
 
 .standards {
     background: color-mix(in srgb, var(--background) 82%, var(--white));
+}
+
+.standards::after {
+    inset: auto 0 0 auto;
+    width: calc(min(32vw, 24rem) + var(--coffee-print-grow));
+    aspect-ratio: 1;
+    background: url("/images/brand/canh-ca-phe/tan-goc-net.webp") right bottom / contain no-repeat;
+    transform: scaleX(-1);
 }
 
 .standardsLayout,
@@ -293,14 +317,11 @@
     .benefitRow:nth-child(even) { grid-template-areas: "copy photo"; }
 }
 
-@media (min-width: 64rem) {
-    .process {
-        row-gap: clamp(3.5rem, 9svh, 7rem);
-        padding-block: clamp(2.5rem, 6svh, 5rem);
-    }
-}
-
 @media (max-width: 47.999rem) {
+    .benefitsHeading::after { bottom: -2.5rem; }
+    .catalogue::after { height: calc(var(--section-space) + var(--coffee-sprig-grow)); }
+    .processHeading { padding-inline: var(--page-gutter); }
+
     .rowContent {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -308,9 +329,5 @@
     .quote {
         justify-self: start;
         text-align: start;
-    }
-
-    .steps {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }

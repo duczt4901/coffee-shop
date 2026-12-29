@@ -11,9 +11,10 @@ import { SkeletonHtml } from "@/components/ui/SkeletonHtml";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { freeShippingThreshold } from "@/lib/checkout-config";
-import { formatPrice } from "@/lib/commerce";
+import { formatShippingCopy } from "@/lib/shipping-copy";
 import { createMetadata } from "@/lib/metadata";
+import { productHref, productHeading } from "@/lib/product-url";
+import { ProductSchema } from "@/components/seo/ProductSchema";
 import { getProduct, productDescriptions, products, productSeo } from "@/data/products";
 import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
@@ -40,11 +41,11 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
     return product
         ? createMetadata({
-              title: `${product.name} | Là Vườn Coffee`,
+              title: `${productHeading(product)} | ${siteContent.site_name}`,
               description: product.tagline,
-              path: `/san-pham/${product.slug}/`,
+              path: productHref(product),
               image: product.image,
-              page: productSeo[slug],
+              page: productSeo[product.slug],
           })
         : {};
 }
@@ -54,12 +55,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
     const product = getProduct(slug);
 
     if (!product) notFound();
-    const productPath = `/san-pham/${product.slug}/`;
-    const yoastTrail = productSeo[slug]?.breadcrumbs ?? [];
+    const productPath = productHref(product);
+    const yoastTrail = productSeo[product.slug]?.breadcrumbs ?? [];
+    const productLabel = yoastTrail.find(item => item.path === productPath)?.name;
     const breadcrumb = siteSeo.breadcrumbs === false ? [] : [
         ...yoastTrail.filter(item => item.path === "/"),
         { path: "/san-pham/", name: siteContent.site_nav_products },
-        { path: productPath, name: yoastTrail.find(item => item.path === productPath)?.name ?? product.name },
+        { path: productPath, name: productLabel && productLabel !== product.name ? productLabel : productHeading(product) },
     ];
 
     const details = [
@@ -69,15 +71,16 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ["Độ cao", product.altitude],
         ["Mức rang", product.roast],
         ["Khối lượng", product.variations?.map(option => option.sizeLabel).join(", ") ?? product.sizeLabel],
+        ...Object.entries(product.labelInfo ?? {}),
     ];
 
     const description = productDescriptions[product.slug];
-    const promotion = (labels.products_promotion_note ?? defaults.products_promotion_note.default)
-        .replaceAll("{free_shipping}", formatPrice(freeShippingThreshold));
+    const promotion = formatShippingCopy(labels.products_promotion_note ?? defaults.products_promotion_note.default);
     const returnsAnswer = (
         <p>
             {returnsCopy}
             <br />
+            <Link href="/chinh-sach/#doi-tra" className="underline underline-offset-4">Điều kiện đổi trả và hoàn tiền</Link>{" · "}
             <Link href="/lien-he/" className="mt-2 inline-block underline underline-offset-4">{siteContent.site_nav_contact}</Link>
         </p>
     );
@@ -86,6 +89,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <FaqItem id="product-delivery" name="product-purchase" question={faqContent.faq_title_4} answer={
                 <>
                     <p>{deliveryAnswer}</p>
+                    <Link href="/chinh-sach/#giao-hang" className="underline underline-offset-4">Phạm vi, thời gian giao và kiểm hàng</Link>
                     <p>{homeContent.home_benefit_3_description}</p>
                 </>
             } />
@@ -101,7 +105,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
     return (
         <article data-page="product" className={styles.product}>
-            <BreadcrumbSchema path={productPath} items={breadcrumb} seo={productSeo[slug]} />
+            <BreadcrumbSchema path={productPath} items={breadcrumb} seo={productSeo[product.slug]} />
+            <ProductSchema product={product} />
             <ProductPurchase key={product.slug} product={product} promotion={promotion} orderDetails={orderDetails}>
                 <EditorialReveal as="section" data-section="product-specifications" className={styles.specifications} aria-labelledby="product-specs-title">
                     <h2 id="product-specs-title" data-reveal="words">
@@ -140,7 +145,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 headingClassName={styles.heading}
             />
             <section data-section="related-products" className="pb-section" aria-labelledby="product-related-title">
-                <h2 id="product-related-title" className={styles.heading}>{content.products_h2_2} {content.products_h2_3}</h2>
+                <h2 id="product-related-title" data-coffee-print="before" className={styles.heading}>{content.products_h2_2} {content.products_h2_3}</h2>
                 <FeaturedProducts excludeSlug={product.slug} limit={4} />
             </section>
         </article>

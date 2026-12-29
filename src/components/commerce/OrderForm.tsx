@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { policy, policyVersion } from "@/data/sales-policy";
 import { RevealLine } from "@/components/ui/EditorialReveal";
 import { useToast } from "@/components/ui/Toast";
 import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem } from "@/lib/commerce";
@@ -15,7 +16,7 @@ import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
 
 type ZaloReceipt = { url: string; code: string; expiresAt: number };
-type Receipt = { reference: string; subtotal: number; zalo?: ZaloReceipt };
+type Receipt = { orderNumber?: string; subtotal: number; shipping: number | null; items: string[]; zalo?: ZaloReceipt; lookupCode?: string };
 type Outcome =
     | { state: "idle" | "sending" }
     | { state: "failed"; error: string; review?: boolean; unavailable?: boolean }
@@ -79,6 +80,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     };
     const [prices, setPrices] = useState<Record<string, number>>({});
     const challengeContainer = useRef<HTMLDivElement>(null);
+    const [dataConsent, setDataConsent] = useState(false);
     const active = useRef<AbortController>(null);
     const lines = getCartLines(items).map(line => {
         const unitPrice = prices[cartItemKey(line)] ?? line.product.priceVnd;
@@ -108,7 +110,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     const unresolved = outcome.state === "unknown" ? outcome.reference : "";
     const blocked = !!(failed?.review || failed?.unavailable || unresolved === previousCheckout);
     const challenge = useRef<ReturnType<typeof prepareCheckoutTurnstile> | null>(null);
-    const siteKey = enabled && config?.enabled && !blocked && outcome.state !== "success" ? config.turnstileSiteKey : null;
+    const siteKey = dataConsent && enabled && config?.enabled && !blocked && outcome.state !== "success" ? config.turnstileSiteKey : null;
     useLayoutEffect(() => {
         if (!siteKey || !challengeContainer.current) return;
         const session = prepareCheckoutTurnstile(challengeContainer.current, siteKey);
@@ -147,6 +149,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
         if (active.current || sending || blocked || outcome.state === "success" || !lines.length || !config?.enabled) return;
         setTimeline(mark({}, "form", "running", Date.now()));
         const form = new FormData(event.currentTarget);
+        if (!dataConsent || !form.has("privacy") || !form.has("terms")) return fail("Vui lòng xác nhận thông tin và điều kiện đặt hàng.");
         const customer = Object.fromEntries(["name", "phone", "email", "city", "ward", "address"].map(key => [key, String(form.get(key) ?? "").trim()]));
         if (!customer.city || !customer.ward) {
             const missing = customer.city ? "ward" : "city";
@@ -187,7 +190,8 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 if (!stillCurrent()) return fail(changed);
                 report("browser", "done");
                 report("request", "running");
-                const body = JSON.stringify({ reference, ...payload, shippingThreshold: config.freeShippingThreshold ?? undefined, turnstileToken });
+                const body = JSON.stringify({ reference, ...payload, shippingThreshold: config.freeShippingThreshold ?? undefined,
+                    policyAcceptance: { terms: true, privacy: true, version: policyVersion }, turnstileToken });
                 if (!pending) {
                     localStorage.setItem(fingerprintKey, signature);
                     localStorage.setItem(pendingKey, reference);
@@ -233,7 +237,9 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     }
                 } catch { /* Preserve the receipt even if cart storage fails. */ }
                 report("receipt", "done");
-                setOutcome({ state: "success", receipt: { reference, subtotal, zalo: result.zalo }, warning });
+                const summary = lines.map(line => `${line.product.name} · ${line.product.sizeLabel} × ${line.quantity} — ${formatPrice(line.lineTotal)}`);
+                const orderNumber = /^\d{10,}$/.test(result.orderNumber) ? result.orderNumber : undefined;
+                setOutcome({ state: "success", receipt: { orderNumber, subtotal, shipping, items: summary, zalo: result.zalo, lookupCode: result.lookupCode }, warning });
             });
         } catch {
             if (dispatched) setOutcome({ state: "unknown", reference: dispatched });
@@ -244,6 +250,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     }
 
     return { lines, subtotal, shipping, sending, challengeContainer, submit, config, blocked, unresolved, acknowledge,
+        dataConsent, setDataConsent, version,
         timeline, mismatch: outcome.state === "unknown" && outcome.mismatch,
         error: failed?.error ?? "", needsReview: failed?.review, unavailable: failed?.unavailable,
         accept: () => { reset(); notify({ tone: "success", message: "Đã xác nhận giá mới." }); },
@@ -283,16 +290,56 @@ function BuyerZaloReceipt({ zalo }: { zalo: ZaloReceipt }) {
 }
 
 export function OrderReceipt({ receipt, children }: { receipt: Receipt; children?: ReactNode }) {
+    const notify = useToast();
     const receiptRef = useRef<HTMLDivElement>(null);
+    const summary = [
+        "Là Vườn Coffee · Yêu cầu đặt hàng",
+        ...(receipt.orderNumber ? ["Mã đơn hàng: " + receipt.orderNumber] : []),
+        ...(receipt.lookupCode ? ["Mã tra cứu riêng tư: " + receipt.lookupCode, "https://lavuon.cafe/tra-cuu-don-hang/"] : []),
+        ...receipt.items,
+        "Tiền hàng tạm tính: " + formatPrice(receipt.subtotal),
+        "Phí giao hàng: " + (receipt.shipping === null ? "Cửa hàng xác nhận" : formatPrice(receipt.shipping)),
+        ...(receipt.shipping === null ? [] : ["Tổng dự kiến: " + formatPrice(receipt.subtotal + receipt.shipping)]),
+        "Thanh toán khi nhận hàng (COD). Chờ cửa hàng gọi xác nhận.",
+        "Phương thức giao: " + policy("carrier"), "Thời gian dự kiến: " + policy("delivery"),
+        "Thuế và chi phí khác: " + policy("tax"),
+    ];
     useEffect(() => {
         receiptRef.current?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: "instant" });
     }, []);
     return (
         <div ref={receiptRef} tabIndex={-1} className={styles.receipt} role="status">
-            <p className={styles.receiptId}>Mã yêu cầu <bdi>{receipt.reference}</bdi></p>
+            {receipt.orderNumber && <p className={styles.receiptId}>Mã đơn hàng <strong><bdi>{receipt.orderNumber}</bdi></strong>{" "}
+                <button className={styles.textLink} type="button" onClick={async () => {
+                    try {
+                        await navigator.clipboard.writeText(receipt.orderNumber!);
+                        notify({ tone: "success", message: "Đã sao chép mã đơn hàng." });
+                    } catch { notify({ tone: "warning", message: "Hãy chọn mã và sao chép thủ công." }); }
+                }}>Sao chép mã đơn</button>
+            </p>}
+            {receipt.lookupCode && <p>
+                Mã tra cứu riêng tư<br />
+                <code className={styles.lookupCode}>{receipt.lookupCode}</code>{" "}
+                <button className={styles.textLink} type="button" onClick={async () => {
+                    try {
+                        await navigator.clipboard.writeText(receipt.lookupCode!);
+                        notify({ tone: "success", message: "Đã sao chép mã tra cứu." });
+                    } catch { notify({ tone: "warning", message: "Hãy chọn mã và sao chép thủ công." }); }
+                }}>Sao chép</button><br />
+                Lưu mã này hoặc tải bản tóm tắt để <Link className={styles.textLink} href="/tra-cuu-don-hang/">tra cứu đơn hàng</Link> bằng số điện thoại đặt hàng.
+            </p>}
             <p>Đã nhận yêu cầu đặt hàng. Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng cùng số tiền cần thanh toán.</p>
-            <p><strong>Tiền hàng tạm tính: {formatPrice(receipt.subtotal)}</strong></p>
+            <ul>{receipt.items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+            <p>Tiền hàng tạm tính {formatPrice(receipt.subtotal)}<br />
+                {receipt.shipping === null ? "Phí giao hàng chờ xác nhận" : <>
+                    Phí giao hàng {formatPrice(receipt.shipping)}<br />
+                    <strong>Tổng dự kiến khi nhận hàng {formatPrice(receipt.subtotal + receipt.shipping)}</strong>
+                </>}
+            </p>
+            <p>Giao hàng · {policy("carrier")}<br />Thời gian dự kiến · {policy("delivery")}<br />Thuế và phí khác · {policy("tax")}</p>
+            <p><a className={styles.textLink} download={receipt.orderNumber ? `don-hang-${receipt.orderNumber}.txt` : "don-hang.txt"} data-transition-ignore
+                href={`data:text/plain;charset=utf-8,${encodeURIComponent(summary.join("\n"))}`}>Tải bản tóm tắt yêu cầu</a></p>
             {receipt.zalo && <BuyerZaloReceipt zalo={receipt.zalo} />}
             {children}
         </div>
@@ -301,11 +348,16 @@ export function OrderReceipt({ receipt, children }: { receipt: Receipt; children
 
 export function OrderForm({ order, informationId, hidden }: { order: ReturnType<typeof useOrder>; informationId: string; hidden?: boolean }) {
     const { shipping, lines, subtotal, sending, challengeContainer, error, submit, config, reloadConfig } = order;
+    const { freeShippingThreshold, shippingFee } = config ?? shippingPolicy;
     const titleId = `${informationId}-title`;
     return (
         <form action="/api/orders" method="post" aria-labelledby={titleId} onSubmit={submit} className={styles.layout} hidden={hidden}>
             <fieldset id={informationId} data-reveal-wrap disabled={sending} className={styles.form}>
                 <legend id={titleId} data-reveal="block" className={`${styles.sectionTitle} ${styles.shippingTitle}`}>Thông tin giao hàng</legend>
+                <p className={styles.privacyNotice} data-reveal-skip>
+                    Là Vườn dùng thông tin để xử lý đơn, giao hàng và hỗ trợ sau mua. Xem{" "}
+                    <a href="/bao-mat/" target="_blank" rel="noopener noreferrer">cách sử dụng, chia sẻ và thời hạn lưu dữ liệu</a>.
+                </p>
                 <div className={styles.fields}>
                     <label data-reveal="block" htmlFor={`${informationId}-name`} className={`${styles.field} ${styles.wide}`}>
                         <span>Họ và tên <span className={styles.requiredMark} aria-hidden="true">*</span></span>
@@ -347,6 +399,7 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     <p className={styles.muted}>
                         Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng và tổng tiền trước khi giao. Bạn thanh toán khi nhận hàng.
                     </p>
+                    <p className={styles.muted}>Khu vực · {policy("area")}<br />Giao hàng · {policy("carrier")}<br />Thời gian dự kiến · {policy("delivery")}<br />Thuế và phí khác · {policy("tax")}</p>
                     <RevealLine side="bottom" className="text-[color:var(--line)]" />
                 </div>
             </fieldset>
@@ -371,11 +424,22 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     </div>
                     <div data-reveal-wrap className={styles.summaryRow}>
                         <RevealLine side="bottom" className="text-foreground/15" />
-                        <dt>Phí giao hàng</dt>
+                        <dt>
+                            Phí giao hàng
+                            {freeShippingThreshold !== null && freeShippingThreshold > 0 && (
+                                <small className={styles.feeNote}>
+                                    Miễn phí giao hàng cho đơn từ{" "}
+                                    <span className="whitespace-nowrap">{formatPrice(freeShippingThreshold)}</span>
+                                </small>
+                            )}
+                        </dt>
                         <dd>
                             <span role="status">
+                                {shipping === 0 && shippingFee !== null && shippingFee > 0 && (
+                                    <s className={`${styles.feeNote} whitespace-nowrap`} aria-hidden="true">{formatPrice(shippingFee)}</s>
+                                )}
                                 {shipping === null ? "Cửa hàng xác nhận"
-                                    : shipping === 0 ? "Miễn phí" : formatPrice(shipping)}
+                                    : <span className="whitespace-nowrap">{shipping === 0 ? "Miễn phí" : formatPrice(shipping)}</span>}
                             </span>
                         </dd>
                     </div>
@@ -398,14 +462,24 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                 {order.unresolved && <div role="alert" className={styles.error}>
                     <p>{order.unresolved === previousCheckout
                         ? "Thiết bị còn một giao dịch từ phiên bản cũ. Hãy kiểm tra với cửa hàng trước khi đặt thêm."
-                        : <>Chưa rõ kết quả cho mã <bdi>{order.unresolved}</bdi>. {order.mismatch
-                            ? "Thông tin khác lần gửi trước hoặc mã thuộc phiên bản cũ. Hãy liên hệ cửa hàng trước khi đặt thêm."
+                        : <>Chưa rõ kết quả lần gửi đơn trước. {order.mismatch
+                            ? "Thông tin đã thay đổi. Hãy liên hệ cửa hàng trước khi đặt thêm."
                             : "Bạn có thể gửi lại với thông tin như lần trước hoặc liên hệ cửa hàng để kiểm tra."}</>}</p>
                     <Link href="/lien-he/" className={styles.textLink}>Liên hệ kiểm tra đơn</Link>{" · "}
                     <button type="button" className={styles.textLink} onClick={order.acknowledge}>Tôi đã đối soát với cửa hàng</button>
                 </div>}
+                <div className={styles.confirmations} data-reveal-skip>
+                    <label>
+                        <input type="checkbox" name="privacy" required disabled={sending} checked={order.dataConsent} onChange={event => order.setDataConsent(event.target.checked)} />
+                        <span>Tôi đồng ý cho xử lý dữ liệu để thực hiện đơn hàng theo <a href="/bao-mat/" target="_blank" rel="noopener noreferrer">chính sách bảo mật</a>.</span>
+                    </label>
+                    <label>
+                        <input key={order.version} type="checkbox" name="terms" required disabled={sending} />
+                        <span>Tôi đã kiểm tra đơn, tổng tiền và đồng ý với <a href="/chinh-sach/" target="_blank" rel="noopener noreferrer">điều kiện mua hàng</a>.</span>
+                    </label>
+                </div>
                 <Button type="submit" dark fullWidth disabled={sending || !config?.enabled || order.blocked}>
-                    {sending ? "Đang gửi đơn…" : order.unresolved ? "Gửi lại cùng mã" : "Đặt hàng"}
+                    {sending ? "Đang gửi đơn…" : order.unresolved ? "Gửi lại yêu cầu" : "Đặt hàng"}
                 </Button>
                 <div ref={challengeContainer} data-reveal-skip className={styles.checkoutChallenge} />
                 <OrderProgress timeline={order.timeline} sending={sending} uncertain={!!order.unresolved} />

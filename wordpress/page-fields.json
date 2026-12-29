@@ -171,21 +171,36 @@
         "allowMissing": true,
         "instructions": "Nhập số tiền bằng đồng, ví dụ 500000. Đơn có tiền hàng bằng hoặc cao hơn mức này được miễn phí giao hàng."
       },
+      "home_shipping_fee": {
+        "label": "Phí giao hàng cố định",
+        "type": "number",
+        "default": 30000,
+        "required": true,
+        "allowMissing": true,
+        "instructions": "Phí áp dụng một lần cho đơn dưới ngưỡng miễn phí giao hàng. Nhập số đồng nguyên dương."
+      },
       "home_benefit_2_title": {
         "label": "Quyền lợi · Mục 2 · Tiêu đề",
         "default": "Miễn phí giao hàng từ {free_shipping}",
         "allowMissing": true,
         "required": true,
         "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên.",
-        "legacyTokens": ["500.000đ", "500.000 ₫"]
+        "legacyTokens": [
+          "500.000đ",
+          "500.000 ₫"
+        ]
       },
       "home_benefit_2_description": {
         "label": "Quyền lợi · Mục 2 · Nội dung",
-        "default": "Đơn hàng có tiền hàng từ {free_shipping} được miễn phí giao hàng. Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+        "default": "Miễn phí giao hàng cho đơn từ {free_shipping}. Đơn dưới mức này có phí giao hàng cố định {shipping_fee}.",
         "allowMissing": true,
         "type": "textarea",
-        "instructions": "Dùng {free_shipping} để hiển thị mức miễn phí giao hàng ở trên.",
-        "legacyTokens": ["500.000đ", "500.000 ₫"]
+        "instructions": "Giữ {free_shipping} cho ngưỡng miễn phí và {shipping_fee} cho phí cố định trong WooCommerce → Phí giao hàng.",
+        "legacyTokens": [
+          "Với đơn dưới mức này, cửa hàng xác nhận phí giao hàng trước khi gửi.",
+          "500.000đ",
+          "500.000 ₫"
+        ]
       },
       "home_benefit_3_title": {
         "label": "Quyền lợi · Mục 3 · Tiêu đề",
@@ -353,141 +368,121 @@
         "label": "chapter: Câu chuyện cà phê · Lâm Đồng",
         "default": "Câu chuyện cà phê · Lâm Đồng"
       },
-      "story_h1_1": {
-        "label": "h1: Từ",
-        "default": "Từ"
-      },
-      "story_em_1": {
-        "label": "em: Cây",
-        "default": "Cây"
-      },
-      "story_h1_2": {
-        "label": "h1: Đến Tách",
-        "default": "Đến Tách"
+      "story_h1_title": {
+        "label": "Tiêu đề trang",
+        "default": "Hạt của Là Vườn Coffee đến từ đâu?",
+        "allowMissing": true,
+        "required": true
       },
       "story_lede_1": {
-        "label": "lede: Không có tách cà phê nào bắt đầu ở quầy pha chế. Nó bắt đầu từ mộ",
-        "default": "Không có tách cà phê nào bắt đầu ở quầy pha chế. Nó bắt đầu từ một mùa mưa, một hạt giống và những bàn tay biết chờ đợi."
+        "label": "Lời dẫn",
+        "default": "Là Vườn chọn Robusta từ Lâm Đồng và Đắk Nông, Arabica từ Cầu Đất, Đà Lạt. Trên mỗi gói cà phê, bạn có thể xem vùng trồng, cách sơ chế và mức rang.",
+        "allowMissing": true,
+        "required": true,
+        "legacyTokens": [
+          "Vì sao gói Robusta hợp với ly phin đen",
+          "Không có tách cà phê nào bắt đầu ở quầy pha chế. Nó bắt đầu từ một mùa mưa, một hạt giống và những bàn tay biết chờ đợi."
+        ]
       },
-      "story_eyebrow_2": {
-        "label": "eyebrow: Chương I · Vùng trồng",
-        "default": "Chương I · Vùng trồng"
+      "story_step_heading": {
+        "label": "Tiêu đề quy trình",
+        "default": "7 bước từ cây đến tách",
+        "allowMissing": true,
+        "required": true
       },
-      "story_h2_1": {
-        "label": "h2: Gieo",
-        "default": "Gieo"
+      "story_step_intake_title": {
+        "label": "Bước 01 · Tiêu đề",
+        "default": "Nhận nhân xanh",
+        "allowMissing": true,
+        "required": true
       },
-      "story_em_2": {
-        "label": "em: Trồng",
-        "default": "Trồng"
+      "story_step_intake_description": {
+        "label": "Bước 01 · Mô tả ngắn",
+        "default": "Nhân xanh về xưởng được chia theo giống, vùng trồng và cách sơ chế. Nhờ vậy, mỗi mẻ rang đều có thể truy về lô hạt ban đầu.",
+        "allowMissing": true,
+        "required": true
       },
-      "story_lede_2": {
-        "label": "lede: Hương vị bắt đầu từ nơi cây bén rễ.",
-        "default": "Hương vị bắt đầu từ nơi cây bén rễ."
+      "story_step_batch_title": {
+        "label": "Bước 02 · Tiêu đề",
+        "default": "Chuẩn bị mẻ rang",
+        "allowMissing": true,
+        "required": true
       },
-      "story_p_1": {
-        "label": "p: Câu chuyện bắt đầu từ một hạt nằm trong quả cà phê chín. Cây non ",
-        "default": "Câu chuyện bắt đầu từ một hạt nằm trong quả cà phê chín. Cây non được ươm dưới bóng râm, giữ ẩm rồi bén rễ vào đất khi mùa mưa đến. Phải đợi khoảng ba đến bốn năm cây mới cho lứa quả đầu tiên; trong quãng chờ ấy, thổ nhưỡng, độ cao, mưa và nắng đã âm thầm viết nên hương vị của vùng trồng."
+      "story_step_batch_description": {
+        "label": "Bước 02 · Mô tả ngắn",
+        "default": "Từ đơn hàng trong ngày, thợ rang chọn lô hạt và cân đủ lượng cho từng mẻ. Hạt pha phin và hạt pha máy được chuẩn bị riêng.",
+        "allowMissing": true,
+        "required": true
       },
-      "story_strong_1": {
-        "label": "strong: 3–4",
-        "default": "3–4"
+      "story_step_roast_title": {
+        "label": "Bước 03 · Tiêu đề",
+        "default": "Rang mộc",
+        "allowMissing": true,
+        "required": true
       },
-      "story_span_1": {
-        "label": "span: năm cho lứa quả đầu tiên",
-        "default": "năm cho lứa quả đầu tiên"
+      "story_step_roast_description": {
+        "label": "Bước 03 · Mô tả ngắn",
+        "default": "Cà phê được rang nguyên hạt, không thêm bơ hay hương liệu. Thợ rang chọn mức rang phù hợp với từng loại hạt và cách pha.",
+        "allowMissing": true,
+        "required": true
       },
-      "story_eyebrow_3": {
-        "label": "eyebrow: Chương II · Mùa chín",
-        "default": "Chương II · Mùa chín"
+      "story_step_heat_title": {
+        "label": "Bước 04 · Tiêu đề",
+        "default": "Canh nhiệt và làm nguội",
+        "allowMissing": true,
+        "required": true
       },
-      "story_h2_2": {
-        "label": "h2: Thu",
-        "default": "Thu"
+      "story_step_heat_description": {
+        "label": "Bước 04 · Mô tả ngắn",
+        "default": "Thợ rang theo dõi nhiệt độ và thời gian, lắng nghe tiếng hạt nổ. Khi đạt mức rang đã chọn, hạt được đưa ra khay và đảo cho nguội đều.",
+        "allowMissing": true,
+        "required": true
       },
-      "story_em_3": {
-        "label": "em: Hái",
-        "default": "Hái"
+      "story_step_quality_title": {
+        "label": "Bước 05 · Tiêu đề",
+        "default": "Kiểm tra màu và nếm thử",
+        "allowMissing": true,
+        "required": true
       },
-      "story_lede_3": {
-        "label": "lede: Chỉ những quả vừa chín mới rời cành.",
-        "default": "Chỉ những quả vừa chín mới rời cành."
+      "story_step_quality_description": {
+        "label": "Bước 05 · Mô tả ngắn",
+        "default": "Trước khi đóng gói, thợ rang kiểm tra màu hạt rồi pha thử một mẫu. Hương thơm, độ chua và hậu vị được đối chiếu với đặc trưng của từng dòng cà phê.",
+        "allowMissing": true,
+        "required": true
       },
-      "story_p_2": {
-        "label": "p: Khi quả chuyển sang đỏ thẫm, người hái trở lại từng hàng cây để c",
-        "default": "Khi quả chuyển sang đỏ thẫm, người hái trở lại từng hàng cây để chỉ chọn những quả vừa chín. Cách hái chọn lọc có thể lặp lại sau mỗi tám đến mười ngày: chậm hơn, tốn công hơn, nhưng giúp mẻ cà phê đồng đều và giữ trọn phẩm chất mà cây đã tích lũy suốt một mùa."
+      "story_step_packing_title": {
+        "label": "Bước 06 · Tiêu đề",
+        "default": "Cân và đóng túi",
+        "allowMissing": true,
+        "required": true
       },
-      "story_strong_2": {
-        "label": "strong: 8–10",
-        "default": "8–10"
-      },
-      "story_span_2": {
-        "label": "span: ngày giữa mỗi lượt hái chọn",
-        "default": "ngày giữa mỗi lượt hái chọn"
-      },
-      "story_eyebrow_4": {
-        "label": "eyebrow: Chương III · Chuyển hóa",
-        "default": "Chương III · Chuyển hóa"
-      },
-      "story_h2_3": {
-        "label": "h2: Sơ",
-        "default": "Sơ"
-      },
-      "story_em_4": {
-        "label": "em: Chế",
-        "default": "Chế"
-      },
-      "story_p_3": {
-        "label": "p: Quả vừa hái phải được sơ chế sớm để không hư hỏng. Với phương phá",
-        "default": "Quả vừa hái phải được sơ chế sớm để không hư hỏng. Với phương pháp tự nhiên, quả được phơi nguyên vẹn; với phương pháp ướt, lớp vỏ và thịt quả được tách trước khi lên men; còn phương pháp honey giữ lại một phần lớp nhầy ngọt quanh hạt."
-      },
-      "story_p_4": {
-        "label": "p: Trên giàn phơi, hạt được đảo đều để khô chậm và ổn định. Chính lự",
-        "default": "Trên giàn phơi, hạt được đảo đều để khô chậm và ổn định. Chính lựa chọn sơ chế này quyết định cà phê sẽ trong trẻo, đậm vị trái cây hay ngọt dày trước cả khi hạt bước vào máy rang."
-      },
-      "story_eyebrow_5": {
-        "label": "eyebrow: Chương IV · Đánh thức",
-        "default": "Chương IV · Đánh thức"
-      },
-      "story_h2_4": {
-        "label": "h2: Rang",
-        "default": "Rang"
-      },
-      "story_em_5": {
-        "label": "em: &amp;",
-        "default": "&"
-      },
-      "story_h2_5": {
-        "label": "h2: Pha",
-        "default": "Pha"
-      },
-      "story_lede_4": {
-        "label": "lede: Nhiệt độ mở khóa điều đất đai đã cất giữ.",
-        "default": "Nhiệt độ mở khóa điều đất đai đã cất giữ."
-      },
-      "story_p_5": {
-        "label": "p: Hạt xanh mang theo toàn bộ tiềm năng hương vị của nơi nó lớn lên.",
-        "default": "Hạt xanh mang theo toàn bộ tiềm năng hương vị của nơi nó lớn lên. Người rang điều chỉnh thời gian và nhiệt độ cho từng mẻ để mở ra hương thơm, độ chua, thể chất và hậu vị riêng thay vì ép mọi hạt vào cùng một công thức. Khi pha, độ xay, tỷ lệ nước và thời gian được cân chỉnh để câu chuyện từ nông trại hiện rõ trong từng ngụm."
+      "story_step_packing_description": {
+        "label": "Bước 06 · Mô tả ngắn",
+        "default": "Cà phê được cân theo quy cách từng gói rồi hàn kín miệng túi. Trên bao bì có tên hạt, vùng trồng và mức rang để bạn dễ chọn lại.",
+        "allowMissing": true,
+        "required": true
       },
       "story_eyebrow_6": {
         "label": "eyebrow: Điểm đến · Cũng là khởi đầu",
         "default": "Điểm đến · Cũng là khởi đầu"
       },
-      "story_h2_6": {
-        "label": "h2: Trong",
-        "default": "Trong"
+      "story_step_brew_title": {
+        "label": "Bước 07 · Tiêu đề",
+        "default": "Pha và thưởng thức",
+        "allowMissing": true,
+        "required": true
       },
-      "story_em_6": {
-        "label": "em: Tách",
-        "default": "Tách"
+      "story_step_brew_description": {
+        "label": "Bước 07 · Mô tả ngắn",
+        "default": "Cho cà phê vừa xay vào phin. Rót một ít nước nóng để bột nở đều, rồi châm thêm nước và đậy nắp. Khi giọt cuối cùng rơi xuống, khuấy nhẹ cho vị cà phê hòa đều.",
+        "allowMissing": true,
+        "required": true
       },
-      "story_lede_5": {
-        "label": "lede: Một ngụm nhỏ mang theo đất đỏ, mùa mưa và cả quãng đường dài của ",
-        "default": "Một ngụm nhỏ mang theo đất đỏ, mùa mưa và cả quãng đường dài của những bàn tay không xuất hiện trong khung hình."
-      },
-      "story_brewingnote_1": {
-        "label": "brewingNote: Chậm lại · Ngửi hương · Nhấp một ngụm",
-        "default": "Chậm lại · Ngửi hương · Nhấp một ngụm"
+      "story_step_brew_note": {
+        "label": "Bước 07 · Gợi ý thưởng thức",
+        "default": "Thử một ngụm cà phê đen trước khi thêm sữa hoặc đá.",
+        "allowMissing": true,
+        "required": true
       }
     }
   },
@@ -650,10 +645,17 @@
         "default": "Thông tin liên hệ"
       },
       "contact_intro_1": {
-        "label": "intro: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do e",
-        "default": "",
+        "label": "Lời dẫn biểu mẫu liên hệ",
+        "default": "Vui lòng ghi rõ khẩu vị và cách pha. Nếu mua sỉ, ghi thêm lượng dùng dự kiến. Nếu cần hỗ trợ đơn hàng, gửi mã đơn hàng qua Zalo hoặc email.",
+        "legacyTokens": ["Để chọn hạt, hãy kể Vườn nghe"],
         "type": "textarea",
         "instructions": "Để trống nếu không cần đoạn giới thiệu."
+      },
+      "contact_message_label": {
+        "label": "Nhãn ô nội dung liên hệ",
+        "default": "Nội dung",
+        "allowMissing": true,
+        "required": true
       },
       "contact_h2_1": {
         "label": "h2: Địa chỉ",
@@ -799,10 +801,14 @@
         "default": "Phí giao hàng được tính như thế nào?"
       },
       "faq_question_answer_26": {
-        "label": "question_answer: Đơn từ 500.000đ được miễn phí giao hàng. Với đơn dưới mức này, vu",
-        "default": "Bạn có thể xem phí giao hàng và ưu đãi miễn phí khi đặt hàng. Nếu chưa xác định được phí, cửa hàng sẽ liên hệ để xác nhận trước khi gửi.",
-        "instructions": "Dùng nội dung chung. Cấu hình phí và ngưỡng miễn phí trong WooCommerce → Đặt hàng Là Vườn.",
-        "legacyTokens": ["{free_shipping}", "500.000đ", "500.000 ₫"]
+        "label": "Hỏi đáp · Cách tính phí giao hàng",
+        "default": "Với đơn có tổng tiền hàng dưới {free_shipping}, phí giao hàng là {shipping_fee} cho cả đơn. Đơn từ {free_shipping} được miễn phí giao hàng.",
+        "instructions": "Giữ {free_shipping} cho ngưỡng miễn phí và {shipping_fee} cho phí cố định trong WooCommerce → Phí giao hàng.",
+        "legacyTokens": [
+          "Bạn có thể xem phí giao hàng và ưu đãi miễn phí khi đặt hàng.",
+          "500.000đ",
+          "500.000 ₫"
+        ]
       },
       "faq_question_answer_27": {
         "label": "question_answer: Tôi có thể thay đổi thông tin đơn hàng không?",
@@ -1022,6 +1028,127 @@
         "allowMissing": true,
         "type": "email",
         "instructions": "Dùng cho footer và trang Liên hệ. Để trống để ẩn."
+      },
+      "site_policy_seller": {
+        "label": "Tên chủ thể bán hàng theo đăng ký",
+        "default": "[trống]",
+        "allowMissing": true
+      },
+      "site_policy_representative": {
+        "label": "Người đại diện theo pháp luật (nếu có)",
+        "default": "[trống]",
+        "allowMissing": true
+      },
+      "site_policy_registration": {
+        "label": "Số đăng ký hoặc mã số thuế, ngày cấp và nơi cấp theo loại hình",
+        "default": "[trống]",
+        "allowMissing": true
+      },
+      "site_policy_address": {
+        "label": "Địa chỉ đăng ký của bên bán",
+        "default": "[trống]",
+        "allowMissing": true
+      },
+      "site_policy_email": {
+        "label": "Email tiếp nhận khiếu nại và yêu cầu về dữ liệu",
+        "default": "[trống]",
+        "allowMissing": true
+      },
+      "site_policy_tax": {
+        "label": "Thuế và chi phí khác đã gồm hoặc chưa gồm trong giá",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_limits": {
+        "label": "Điều kiện bán hàng, giới hạn số lượng và thời gian nhận đơn",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_area": {
+        "label": "Phạm vi giao hàng và khu vực hạn chế",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_carrier": {
+        "label": "Phương thức và đơn vị vận chuyển",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_delivery": {
+        "label": "Thời gian giao dự kiến theo khu vực",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_tracking": {
+        "label": "Tra cứu vận đơn, trách nhiệm của đơn vị vận chuyển và xử lý giao trễ",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_inspection": {
+        "label": "Đồng kiểm khi nhận hàng",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_cancellation": {
+        "label": "Điều kiện sửa hoặc hủy đơn theo từng giai đoạn",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_returns": {
+        "label": "Điều kiện, thời hạn yêu cầu đổi trả và hoàn tiền",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_return_route": {
+        "label": "Cách gửi lại hàng, địa chỉ nhận và thời gian xử lý",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_return_fee": {
+        "label": "Bên chịu phí đổi trả theo từng trường hợp",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_refund": {
+        "label": "Phương thức và thời hạn hoàn tiền",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_response": {
+        "label": "Thời hạn phản hồi ban đầu khi tiếp nhận khiếu nại",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_resolution": {
+        "label": "Thời hạn dự kiến giải quyết theo từng loại yêu cầu",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_retention": {
+        "label": "Thời hạn lưu hoặc cách xác định theo nhóm dữ liệu, gồm đơn hàng và tin nhắn",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
+      },
+      "site_policy_recipients": {
+        "label": "Đơn vị xử lý dữ liệu khác và việc chuyển dữ liệu ra nước ngoài (nếu có)",
+        "default": "[trống]",
+        "allowMissing": true,
+        "type": "textarea"
       },
       "site_footer_explore": {
         "label": "Footer · Tiêu đề cột Khám phá",

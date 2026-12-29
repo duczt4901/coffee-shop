@@ -68,7 +68,7 @@ export default async function BlogPage({ params }: Props) {
                     }}
                 />
             )}
-            <div className={styles.content}>
+            <div className={styles.content} data-coffee-print="after bottom">
                 <EditorialReveal>
                     <h1 data-reveal="words">{title}</h1>
                 </EditorialReveal>
