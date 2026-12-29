@@ -402,7 +402,7 @@ export const siteContent = {
     "site_contact_copy": "Sao chép nội dung",
     "site_contact_copied": "Đã sao chép. Mở Zalo để dán và gửi tin nhắn.",
     "site_contact_copy_manual": "Hãy sao chép nội dung đã chọn rồi gửi trong Zalo.",
-    "site_release_revision": "d9caf6dd-2ca9-4ac7-b187-bfd0f4adc8ce"
+    "site_release_revision": "b922c281-dfeb-4d57-8923-e099f479560b"
 };
 
 export const wholesaleContent = {
@@ -577,7 +577,7 @@ export const pageSeo: Record<string, PageSeo> = {
         "ogType": "article",
         "ogSiteName": "Là Vườn Coffee",
         "publishedTime": "2026-11-18T01:02:32+00:00",
-        "modifiedTime": "2026-12-22T08:41:23+00:00",
+        "modifiedTime": "2026-12-29T03:29:10+00:00",
         "twitterCard": "summary_large_image",
         "robots": {
             "max-snippet": "max-snippet:-1",

@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { SkeletonImage } from "@/components/ui/SkeletonImage";
+import { OrderSummary, shippingText } from "./OrderSummary";
 import { useToast } from "@/components/ui/Toast";
 import { policy, unsetPolicy } from "@/data/sales-policy";
-import { cartItemKey, formatPrice, type getCartLines } from "@/lib/commerce";
+import { formatPrice, type getCartLines } from "@/lib/commerce";
 import type { Timeline } from "@/lib/order-progress";
 import { OrderProgress } from "./OrderProgress";
 import commerce from "./Commerce.module.css";
@@ -58,9 +58,7 @@ const deliveryInfo = [
 
 export function OrderReceipt({ receipt, timeline, warning }: { receipt: Receipt; timeline: Timeline; warning: string }) {
     const { orderNumber, items, subtotal, shipping, zalo } = receipt;
-    const notify = useToast();
     const heading = useRef<HTMLHeadingElement>(null);
-    const shippingLabel = shipping === null ? "Chờ xác nhận" : shipping === 0 ? "Miễn phí" : formatPrice(shipping);
     const total = shipping === null ? null : subtotal + shipping;
     const summary = [
         "Là Vườn Coffee · Yêu cầu đặt hàng",
@@ -70,7 +68,7 @@ export function OrderReceipt({ receipt, timeline, warning }: { receipt: Receipt;
             `${product.name} · ${product.sizeLabel} × ${quantity} — ${formatPrice(lineTotal)}`),
         "",
         "Tiền hàng tạm tính: " + formatPrice(subtotal),
-        "Phí giao hàng: " + shippingLabel,
+        "Phí giao hàng: " + shippingText(shipping),
         "Tổng dự kiến: " + (total === null ? "Chờ xác nhận" : formatPrice(total)),
         "Thanh toán khi nhận hàng (COD). Chờ cửa hàng gọi xác nhận.",
         ...deliveryInfo.map(([label, value]) => label + ": " + value),
@@ -79,16 +77,6 @@ export function OrderReceipt({ receipt, timeline, warning }: { receipt: Receipt;
         heading.current?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: "instant" });
     }, []);
-
-    async function copyNumber() {
-        if (!orderNumber) return;
-        try {
-            await navigator.clipboard.writeText(orderNumber);
-            notify({ tone: "success", message: "Đã sao chép mã đơn hàng." });
-        } catch {
-            notify({ tone: "warning", message: "Hãy chọn mã và sao chép thủ công." });
-        }
-    }
 
     return (
         <article className={styles.receipt} data-page="order-receipt" data-reveal-skip aria-labelledby="receipt-title">
@@ -103,40 +91,11 @@ export function OrderReceipt({ receipt, timeline, warning }: { receipt: Receipt;
                 <p className={styles.note}>Là Vườn sẽ kiểm tra tồn kho và gọi xác nhận tổng tiền, bao gồm phí giao hàng.</p>
             </header>
             <div className={styles.sheet}>
-                <dl className={styles.meta}>
-                    {orderNumber && <div>
-                        <dt>Mã đơn hàng</dt>
-                        <dd>
-                            <bdi>{orderNumber}</bdi>
-                            <button type="button" className={styles.copy} onClick={copyNumber} aria-label="Sao chép mã đơn hàng" title="Sao chép mã đơn hàng">
-                                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                                    <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" /><path d="M13.5 4.5V4A1.5 1.5 0 0 0 12 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h.5" />
-                                </svg>
-                            </button>
-                        </dd>
-                    </div>}
-                    <div>
-                        <dt>Thanh toán</dt>
-                        <dd>Khi nhận hàng (COD)</dd>
-                    </div>
-                </dl>
-                <ul className={styles.items} aria-label="Sản phẩm đã đặt">
-                    {items.map(line => (
-                        <li key={cartItemKey(line)}>
-                            <SkeletonImage src={line.product.image} width={88} height={88} sizes="88px" alt="" loading="eager" revealOnLoad={false} />
-                            <div>
-                                <strong>{line.product.name}</strong>
-                                <p>{line.product.sizeLabel} <span>×</span> {line.quantity} gói</p>
-                            </div>
-                            <span>{formatPrice(line.lineTotal)}</span>
-                        </li>
-                    ))}
-                </ul>
-                <dl className={styles.totals}>
-                    <div><dt>Tiền hàng</dt><dd>{formatPrice(subtotal)}</dd></div>
-                    <div><dt>Phí giao hàng</dt><dd>{shippingLabel}</dd></div>
-                    <div className={styles.total}><dt>Tổng dự kiến</dt><dd>{total === null ? "Chờ xác nhận" : formatPrice(total)}</dd></div>
-                </dl>
+                <OrderSummary orderNumber={orderNumber} shipping={shipping} total={total} estimate
+                    meta={{ label: "Thanh toán", value: "Khi nhận hàng (COD)" }}
+                    items={items.map(({ product, quantity, lineTotal }) => ({
+                        name: product.name, image: product.image, size: product.sizeLabel, quantity, amount: lineTotal,
+                    }))} />
                 {deliveryInfo.length > 0 && <dl className={styles.delivery}>
                     {deliveryInfo.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
                 </dl>}

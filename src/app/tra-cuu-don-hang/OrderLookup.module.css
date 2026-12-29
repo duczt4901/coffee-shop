@@ -1,5 +1,5 @@
 .lookup {
-    width: min(34rem, var(--content-frame));
+    width: min(46rem, var(--content-frame));
     margin-inline: auto;
     padding-block: clamp(5rem, 9vw, 9rem) var(--section-space-large);
     text-align: center;
@@ -10,7 +10,7 @@
     line-height: 1.1;
     margin-bottom: 1rem;
 }
-.lookup p {
+.lookup > header p, .lookup > p {
     color: var(--muted-foreground);
     font-size: 0.925rem;
     text-wrap: pretty;
@@ -20,6 +20,10 @@
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
+.form, .lookup > header {
+    max-width: 34rem;
+    margin-inline: auto;
+}
 .form {
     display: grid;
     gap: 1.35rem;
@@ -27,59 +31,5 @@
     text-align: left;
 }
 .challenge:empty { display: none; }
-.codeField {
-    --code-gap: 0.35em;
-    position: relative;
-    font-size: 0.95rem;
-}
-.form .codeField input:not(:placeholder-shown) {
-    color: transparent;
-    caret-color: var(--foreground);
-}
-.codeDisplay {
-    position: absolute;
-    inset: 1px calc(1rem + 1px);
-    display: flex;
-    align-items: center;
-    gap: var(--code-gap);
-    overflow: hidden;
-    white-space: nowrap;
-    pointer-events: none;
-    user-select: none;
-}
-.codeDisplay span { flex: none; }
-@media (forced-colors: active) {
-    .codeDisplay { display: none; }
-    .form .codeField input:not(:placeholder-shown) { color: FieldText; }
-}
 .feedback:not(:empty) { margin-bottom: 1.5rem; }
 .lookup .error { color: #9a3829; }
-.details {
-    padding: clamp(1rem, 3vw, 2rem);
-    text-align: left;
-    background: var(--white);
-    overflow-wrap: anywhere;
-}
-.details h2 {
-    font-size: clamp(1.9rem, 4vw, 2.6rem);
-    line-height: 1.15;
-    margin-block: 0.35rem;
-}
-.details dl {
-    display: grid;
-    gap: 0.8rem;
-    margin-block: 1.5rem;
-    font-size: 0.925rem;
-}
-.details dl > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-.details dd { flex: none; }
-.total {
-    border-top: 1px solid var(--line);
-    padding-top: 0.8rem;
-    font-weight: 500;
-}
-.details p { font-size: 0.84rem; }

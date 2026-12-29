@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { formatPrice } from "@/lib/commerce";
+import { products } from "@/data/products";
+import { OrderSummary } from "@/components/commerce/OrderSummary";
+import receipt from "@/components/commerce/OrderReceipt.module.css";
 import { loadCheckoutConfig } from "@/lib/checkout-config";
 import { LOOKUP_CHALLENGE_ACTION } from "@/lib/checkout-challenge";
 import { runTurnstile } from "@/lib/checkout-turnstile";
@@ -27,56 +29,22 @@ const date = (seconds: number) => new Date(seconds * 1000).toLocaleString("vi-VN
 function Details({ order }: { order: Result }) {
     const awaitingSync = order.status === "received" || order.status === "review";
     const estimate = awaitingSync || order.status === "lavuon-review";
-    return <section className={styles.details} aria-labelledby="order-status">
-        {order.number && <p>Đơn hàng #{order.number}</p>}
-        <h2 id="order-status">{Object.hasOwn(statuses, order.status) ? statuses[order.status] : "Liên hệ cửa hàng để kiểm tra"}</h2>
-        <p>{awaitingSync ? "Ghi nhận" : "Cập nhật"} lúc {date(order.updated)}</p>
-        <dl>
-            {order.items.map((item, index) => <div key={index}>
-                <dt>{item.name} × {item.quantity}</dt><dd>{formatPrice(item.amount)}</dd>
-            </div>)}
-            <div><dt>Phí giao hàng</dt><dd>{order.shipping === null ? "Chờ xác nhận" : formatPrice(order.shipping)}</dd></div>
-            <div className={styles.total}><dt>{estimate ? "Tổng dự kiến" : "Tổng tiền"}</dt>
-                <dd>{order.total === null ? "Chờ xác nhận" : formatPrice(order.total)}</dd></div>
-            {order.refunded > 0 && <div><dt>Đã hoàn</dt><dd>{formatPrice(order.refunded)}</dd></div>}
-        </dl>
-        {estimate && <p>Cửa hàng sẽ liên hệ để xác nhận hàng và chi phí.</p>}
-        {order.checkedAt && <p>Dữ liệu đồng bộ lần cuối lúc {date(order.checkedAt)}. Các thay đổi sau đó có thể chưa hiển thị.</p>}
+    const items = order.items.map(item => {
+        const product = products.find(({ name }) => item.name === name || item.name.startsWith(name + " · ") || item.name.startsWith(name + " - "));
+        if (!product) return item;
+        return { ...item, name: product.name, image: product.image, size: item.name.slice(product.name.length).replace(/^ [·-] /, "") };
+    });
+    return <section className={receipt.lookupReceipt} aria-labelledby="order-status" data-reveal-skip>
+        <header className={receipt.intro}>
+            <h2 id="order-status">{Object.hasOwn(statuses, order.status) ? statuses[order.status] : "Liên hệ cửa hàng để kiểm tra"}</h2>
+            {estimate && <p className={receipt.note}>Cửa hàng sẽ liên hệ để xác nhận hàng và chi phí.</p>}
+        </header>
+        <div className={receipt.sheet}>
+            <OrderSummary orderNumber={order.number} items={items} shipping={order.shipping} total={order.total}
+                estimate={estimate} refunded={order.refunded} meta={{ label: awaitingSync ? "Ghi nhận lúc" : "Cập nhật lúc", value: date(order.updated) }} />
+            {order.checkedAt && <p className={receipt.note}>Dữ liệu đồng bộ lần cuối lúc {date(order.checkedAt)}. Các thay đổi sau đó có thể chưa hiển thị.</p>}
+        </div>
     </section>;
-}
-
-function OrderNumberInput({ busy }: { busy: boolean }) {
-    const [code, setCode] = useState("");
-    const display = useRef<HTMLSpanElement>(null);
-    // Keep the native input, selection and clipboard free of formatting characters.
-    function alignCaret(input: HTMLInputElement) {
-        const position = input.selectionDirection === "backward" ? input.selectionStart : input.selectionEnd;
-        input.style.textIndent = (position ?? 0) >= 6 ? "var(--code-gap)" : "";
-    }
-    return (
-        <span className={styles.codeField}>
-            <input name="code" required readOnly={busy} maxLength={48} inputMode="numeric" pattern="[0-9]{1,25}" spellCheck={false}
-                placeholder="XXXXXX XXXX" value={code}
-                onChange={({ currentTarget: input }) => {
-                    const raw = input.value;
-                    const clean = raw.replace(/[\s#-]/g, "");
-                    if (clean !== raw) {
-                        const caret = raw.slice(0, input.selectionStart ?? raw.length).replace(/[\s#-]/g, "").length;
-                        input.value = clean;
-                        input.setSelectionRange(caret, caret);
-                    }
-                    setCode(clean);
-                    alignCaret(input);
-                }}
-                onSelect={event => alignCaret(event.currentTarget)}
-                onScroll={event => {
-                    if (display.current) display.current.scrollLeft = event.currentTarget.scrollLeft;
-                }} />
-            <span ref={display} aria-hidden="true" className={styles.codeDisplay}>
-                <span>{code.slice(0, 6)}</span><span>{code.slice(6)}</span>
-            </span>
-        </span>
-    );
 }
 
 export function OrderLookup() {
@@ -117,7 +85,9 @@ export function OrderLookup() {
     return <>
         <form method="post" className={styles.form} onSubmit={submit} onChange={clear} autoComplete="off">
             <label className={commerce.field}>Mã đơn hàng
-                <OrderNumberInput busy={busy} />
+                <input name="code" type="text" inputMode="numeric" pattern="[0-9]{1,25}" required readOnly={busy}
+                    maxLength={25} placeholder="XXXXXXXXXX"
+                    onInput={({ currentTarget }) => { currentTarget.value = currentTarget.value.replace(/\D/g, ""); }} />
             </label>
             <label className={commerce.field}>Số điện thoại đặt hàng
                 <input type="tel" name="phone" autoComplete="tel" required readOnly={busy} maxLength={25} />

@@ -11,14 +11,15 @@
         "name": "lavuon_zalo_owner_template",
         "label": "Mẫu tin báo đơn mới",
         "type": "textarea",
-        "rows": 13,
+        "rows": 23,
         "maxlength": 1500,
         "new_lines": "",
-        "default_value": "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: {order_id}\n\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\n\n{products}\n\nTiền hàng tạm tính: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\n\nChờ kiểm tra tồn kho và xác nhận phí giao hàng.\nDanh sách đơn: {order_url}",
+        "default_value": "Đơn hàng mới - {order_time}\n──────────────────\nMã đơn hàng: {order_id}\n──────────────────\nNgười đặt: {customer_name}\n──────────────────\nSĐT: {phone}\n──────────────────\nEmail: {email}\n──────────────────\nĐịa chỉ: {address}\n──────────────────\nSản phẩm\n{products}\n──────────────────\nTiền hàng: {subtotal}\n──────────────────\nPhí giao hàng: {shipping_fee}\n──────────────────\nTổng tạm tính: {total}\n──────────────────\nDanh sách đơn ↗\n{order_url}",
         "instructions": "Chèn biến trong ngoặc nhọn theo bảng bên dưới. Để trống rồi lưu để khôi phục mẫu mặc định."
       }
     ],
     "lavuon_variables": {
+      "order_time": "Thời điểm nhận đơn trên website theo giờ Việt Nam (HH:mm DD/MM/YYYY).",
       "order_id": "Mã đơn hàng theo ngày đặt và số thứ tự toàn hệ thống, ví dụ 2612290015.",
       "products": "Danh sách sản phẩm, khối lượng và số gói, mỗi loại một dòng.",
       "quantity": "Tổng số gói trong đơn.",
@@ -31,6 +32,7 @@
       "email": "Email người đặt. Hiện “Không cung cấp” khi để trống.",
       "address": "Địa chỉ giao hàng gồm số nhà, phường/xã và tỉnh/thành.",
       "notes": "Ghi chú của khách. Hiện “Không có” nếu để trống."
-    }
+    },
+    "lavuon_previous_default": "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: {order_id}\n\nNgười đặt: {customer_name}\nSĐT: {phone}\nEmail: {email}\nĐịa chỉ: {address}\n\n{products}\n\nTiền hàng tạm tính: {subtotal}\nPhí giao hàng: {shipping_fee}\nTổng tạm tính: {total}\n\nChờ kiểm tra tồn kho và xác nhận phí giao hàng.\nDanh sách đơn: {order_url}"
   }
 ]

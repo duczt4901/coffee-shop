@@ -19,9 +19,36 @@ export function notificationChannels(env: OrderEnv) {
 
 const ordersUrl = "https://lavuon.cu.ma/wp-admin/admin.php?page=wc-orders";
 
-export function ownerMessage(orderNumber: string, payload: string, template?: string) {
-    const fallback = "☕ Là Vườn Coffee · Yêu cầu COD mới\nMã: " + orderNumber +
-        "\nCần kiểm tra lại sản phẩm, giá và phí giao hàng.\nDanh sách đơn: " + ordersUrl;
+const vietnamTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+const vietnamDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh" });
+
+// Zalo offsets use UTF-16. Style the final text without interpreting markup in customer input.
+export function ownerTextStyles(text: string) {
+    const styles = [];
+    for (const match of text.matchAll(/^.+$/gm)) {
+        const line = match[0];
+        const title = match.index === 0 && line.startsWith("Đơn hàng mới - ");
+        const label = line === "Sản phẩm" || line === "Danh sách đơn ↗";
+        const value = line.indexOf(": ");
+        if (!title && !label && value < 0) continue;
+        const offset = title || label ? 0 : value + 2;
+        if (offset < line.length) styles.push({
+            start: match.index + offset, len: line.length - offset, st: title ? ["b", "f_18"] : ["b"],
+        });
+    }
+    return styles.length ? styles : undefined;
+}
+
+export function ownerMessage(orderNumber: string, payload: string, template?: string, acceptedAt = Date.now() / 1000) {
+    const date = new Date(acceptedAt * 1000);
+    const orderTime = vietnamTime.format(date) + " " + vietnamDate.format(date);
+    const fallback = [
+        "Đơn hàng mới - " + orderTime, "Mã đơn hàng: " + orderNumber,
+        "Cần kiểm tra lại sản phẩm, giá và phí giao hàng.", "Danh sách đơn ↗\n" + ordersUrl,
+    ].join("\n──────────────────\n");
+    if (template?.trim() === ownerTemplate.previousDefault) template = ownerTemplate.default;
     try {
         const order = JSON.parse(payload) as StoredOrder;
         const { items, displayed, customer, notes } = order;
@@ -38,7 +65,7 @@ export function ownerMessage(orderNumber: string, payload: string, template?: st
         // Keep buyer input on one line. Values are never interpreted as additional placeholders.
         const plain = (s: string) => s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, " ").trim();
         const values: Record<keyof typeof ownerTemplate.variables, string> = {
-            order_id: orderNumber, order_url: ordersUrl, products: details.join("\n"),
+            order_time: orderTime, order_id: orderNumber, order_url: ordersUrl, products: details.join("\n"),
             quantity: String(lines.reduce((sum, line) => sum + line.quantity, 0)),
             subtotal: formatPrice(subtotal),
             shipping_fee: fee === null ? "Chờ xác nhận" : fee === 0 ? "Miễn phí" : formatPrice(fee),

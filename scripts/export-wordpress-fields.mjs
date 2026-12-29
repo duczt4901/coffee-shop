@@ -81,11 +81,12 @@ const outputs = [
         location: [], active: true, show_in_rest: 0,
         fields: [{
             key: "field_" + template.name, name: template.name, label: template.label,
-            type: "textarea", rows: 13, maxlength: 1500, new_lines: "",
+            type: "textarea", rows: 23, maxlength: 1500, new_lines: "",
             default_value: template.default,
             instructions: "Chèn biến trong ngoặc nhọn theo bảng bên dưới. Để trống rồi lưu để khôi phục mẫu mặc định.",
         }],
         lavuon_variables: template.variables,
+        lavuon_previous_default: template.previousDefault,
     }]],
     ["lavuon-site-settings/layout.json", Object.fromEntries(names.map(name => [name, {
         id: ids[name], title: pageFields[name].title, path: pageFields[name].path,

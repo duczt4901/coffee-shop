@@ -19,7 +19,7 @@ type Row = { payload: string | null; state: string; accepted_at: number; details
 export async function findOrder(db: OrdersDatabase, input: unknown, host: string) {
     const body = input as { code?: unknown; phone?: unknown } | null;
     if (typeof body?.code !== "string" || typeof body.phone !== "string") return;
-    const code = body.code.replace(/[-\s]/g, "");
+    const code = body.code;
     const phone = normalizePhone(body.phone);
     if (!/^\d{1,25}$/.test(code) || !/^0[35789]\d{8}$/.test(phone)) return;
     // Never fall back to the original receipt after deletion, reassignment or a phone change.

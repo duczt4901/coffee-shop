@@ -1,5 +1,5 @@
 import type { OrderInput } from "../src/lib/orders";
-import { notificationChannels, ownerMessage } from "./zalo-receipt";
+import { notificationChannels, ownerMessage, ownerTextStyles } from "./zalo-receipt";
 import { submitWooCommerceOrder, wooCommerceOrderConfig, type WooCommerceOrderEnv, type WooResult } from "./woocommerce-order";
 import { shippingPolicy } from "../src/lib/checkout-config";
 
@@ -28,7 +28,7 @@ export interface OrderEnv extends WooCommerceOrderEnv {
 const now = () => Math.floor(Date.now() / 1000);
 const backoff = (attempt: number) => Math.min(1800, 60 * 2 ** Math.min(attempt - 1, 5));
 type Ref = { reference: string };
-type Notice = Ref & { recipient: "owner" | "customer"; attempts: number; payload: string; number: string };
+type Notice = Ref & { recipient: "owner" | "customer"; attempts: number; payload: string; number: string; accepted_at: number };
 
 type AcceptedOrder = { code?: string; acceptedAt: number };
 // A replay is compared with the original buyer input. The policy stamp is
@@ -96,7 +96,7 @@ async function loadOwnerTemplate(woo: NonNullable<ReturnType<typeof wooCommerceO
     try {
         const response = await fetch(woo.base + "/lavuon-zalo-template", {
             method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000),
-            headers: { Authorization: woo.authorization, "Cache-Control": "no-store" },
+            headers: { Authorization: woo.authorization, "Cache-Control": "no-store", "X-Lavuon-Order-Time": "1" },
         });
         if (response.ok) {
             const data = await response.json();
@@ -124,7 +124,8 @@ async function deliver(env: OrderEnv, db: OrdersDatabase, notice: Notice) {
             const headers = new Headers({ "Content-Type": "application/json" });
             if (!owner) headers.set("access_token", env.ZBS_ACCESS_TOKEN!);
             const woo = owner && wooCommerceOrderConfig(env, "lavuon.cafe");
-            const body = owner ? { chat_id: env.ZALO_CHAT_ID, text: ownerMessage(notice.number, notice.payload, woo ? await loadOwnerTemplate(woo) : undefined) }
+            const text = owner ? ownerMessage(notice.number, notice.payload, woo ? await loadOwnerTemplate(woo) : undefined, notice.accepted_at) : "";
+            const body = owner ? { chat_id: env.ZALO_CHAT_ID, text, text_styles: ownerTextStyles(text) }
                 : zbsMessage(env.ZBS_TEMPLATE_ID!, notice);
             const response = await fetch(url, {
                 method: "POST", redirect: "manual", signal: AbortSignal.timeout(6000), headers, body: JSON.stringify(body),
@@ -165,9 +166,10 @@ async function dispatch(env: OrderEnv, db: OrdersDatabase, reference: string, no
                 WHERE reference=? AND state='pending' AND due_at<=?
                 AND EXISTS (SELECT 1 FROM order_requests WHERE reference=? AND storefront='lavuon.cafe')
                 RETURNING reference, recipient, attempts,
+                (SELECT accepted_at FROM order_requests WHERE reference=?) AS accepted_at,
                 (SELECT payload FROM order_requests WHERE reference=?) AS payload,
                 (SELECT number FROM order_numbers WHERE reference=?) AS number`)
-                .bind(time + 90, reference, time, reference, reference, reference).all<Notice>();
+                .bind(time + 90, reference, time, reference, reference, reference, reference).all<Notice>();
             for (const row of results) deliveries.push(deliver(env, db, row));
         } catch { console.error({ event: "notification_claim_failed", reference }); }
     }

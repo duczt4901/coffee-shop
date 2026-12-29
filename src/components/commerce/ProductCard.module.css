@@ -127,7 +127,7 @@
 
 .price {
     margin-block: auto 0;
-    padding-block-start: 0.875rem;
+    padding-block-start: 1.125rem;
     font-weight: 400;
     font-size: var(--label-size);
     font-variant-numeric: tabular-nums;

@@ -1,12 +1,23 @@
-.receipt {
+.receipt, .lookupReceipt {
     --inset: clamp(1.25rem, 5vw, 3.25rem);
     --ink: #0a3040;
-    width: min(var(--content-frame), 46rem);
-    margin-inline: auto;
-    padding-block: clamp(2rem, 5vw, 4rem);
     font-size: 0.9375rem;
     line-height: 1.55;
     font-variant-numeric: tabular-nums;
+}
+.receipt {
+    width: min(var(--content-frame), 46rem);
+    margin-inline: auto;
+    padding-block: clamp(2rem, 5vw, 4rem);
+}
+.lookupReceipt {
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.lookupReceipt h2 {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
 }
 .intro,
 .sheet {
@@ -122,6 +133,7 @@
     aspect-ratio: 1;
     object-fit: contain;
 }
+.items li[data-no-image] { grid-template-columns: minmax(0, 1fr) auto; }
 .items strong,
 .items li > span {
     font-weight: 400;
@@ -196,7 +208,10 @@
     text-underline-offset: 0.3em;
 }
 @media (max-width: 36rem) {
-    .receipt { font-size: 0.875rem; }
+    .receipt, .lookupReceipt { font-size: 0.875rem; }
+    .lookupReceipt .intro { grid-template-columns: minmax(0, 1fr) 25%; }
+    .lookupReceipt .intro::after { grid-area: 1 / 2; }
+    .lookupReceipt .intro .note { grid-column: 1 / -1; }
     .intro {
         padding-block: 1.5rem;
         grid-template-columns: auto minmax(0, 1fr);

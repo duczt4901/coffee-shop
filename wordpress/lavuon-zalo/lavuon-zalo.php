@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Là Vườn · Thông báo Zalo
  * Description: Quản lý mẫu báo đơn của chủ cửa hàng trong WooCommerce bằng ACF.
- * Version: 1.1.1
+ * Version: 1.2.0
  */
 namespace LaVuon\Zalo;
 defined('ABSPATH') || exit;
@@ -20,8 +20,12 @@ add_action('acf/init', static function () {
 });
 
 function current_template() {
-    $field = schema()['fields'][0];
+    $group = schema();
+    $field = $group['fields'][0];
     $value = get_field($field['key'], 'option', false);
+    if (is_string($value) && trim(str_replace("\r\n", "\n", $value)) === ($group['lavuon_previous_default'] ?? '')) {
+        return $field['default_value'];
+    }
     return is_string($value) && trim($value) !== '' ? $value : $field['default_value'];
 }
 
@@ -102,9 +106,14 @@ add_action('rest_api_init', static function () {
         'permission_callback' => static function () {
             return current_user_can('edit_shop_orders') && current_user_can('read_private_shop_orders');
         },
-        'callback' => static function () {
+        'callback' => static function ( $request ) {
             if (!function_exists('get_field')) return new \WP_Error('acf_unavailable', 'ACF chưa bật.', ['status' => 503]);
-            $response = rest_ensure_response(['template' => current_template()]);
+            $template = current_template();
+            // Older Workers reject the entire template if they encounter an unknown variable.
+            if ($request->get_header('x-lavuon-order-time') !== '1') {
+                $template = str_replace([' - {order_time}', '{order_time}'], '', $template);
+            }
+            $response = rest_ensure_response(['template' => $template]);
             $response->header('Cache-Control', 'private, no-store');
             return $response;
         },

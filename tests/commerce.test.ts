@@ -7,7 +7,7 @@ import { orderSchema, resolveLines } from "../src/lib/orders";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { consumeOrder, recoverOrders, type OrdersDatabase } from "../worker/order-processing";
-import { ownerMessage } from "../worker/zalo-receipt";
+import { ownerMessage, ownerTextStyles } from "../worker/zalo-receipt";
 import { pollOrders } from "../worker/order-sync";
 import worker, { handleCheckoutConfig, handleOrder, type Env } from "../worker/index";
 import { input, env, origin, mockWoo } from "./fixtures/woo-v3";
@@ -432,6 +432,25 @@ test("owner Bot sends one private catalog summary without ZBS, even after checko
     sql.close();
 });
 
+test("owner notice uses Vietnam receipt time and keeps multiple products in one row", () => {
+    const { default: template, previousDefault } = JSON.parse(readFileSync("wordpress/zalo-template.json", "utf8"));
+    const payload = JSON.stringify({
+        ...input, customer: { ...input.customer, name: "☕🌱 Test" },
+        items: [...input.items, { slug: "ca-phe-arabica-cau-dat", variationId: 421, quantity: 1 }],
+        displayed: [...input.displayed, { price: 119000, size: "200 g" }],
+    });
+    const at = Date.parse("2026-12-28T17:03:00Z") / 1000;
+    const text = ownerMessage("2612290015", payload, previousDefault, at);
+    assert.equal(text, ownerMessage("2612290015", payload, template, at));
+    const rows = text.split("\n──────────────────\n");
+    assert.equal(rows[0], "Đơn hàng mới - 00:03 29/12/2026");
+    assert.equal(rows[6], "Sản phẩm\n• Robusta · 200 g × 2\n• Arabica · 200 g × 1");
+    assert.match(rows.at(-1)!, /^Danh sách đơn ↗\nhttps:\/\/lavuon\.cu\.ma\/wp-admin\//);
+    const styled = ownerTextStyles(text)?.map(({ start, len }) => text.slice(start, start + len));
+    assert(styled?.includes(input.customer.phone));
+    assert(styled?.includes("2612290015"));
+});
+
 test("WordPress owner template includes order contact details and handles optional email", () => {
     const { default: template } = JSON.parse(readFileSync("wordpress/zalo-template.json", "utf8"));
     const customer = { ...input.customer, email: "shopper@example.com" };
@@ -810,7 +829,8 @@ test("order number lookup, Turnstile, Woo outage, queue recovery, edits, replay 
     m.challenge.hostname = "lavuon.cafe";
     assert.equal((await lookup(input.reference)).status, 404);
     assert.equal((await lookup(orderNumber,"0900000000")).status, 404);
-    const receipt = await lookup(orderNumber.slice(0,6) + " " + orderNumber.slice(6), "+84 912 345 678");
+    assert.equal((await lookup("12 34")).status,404);
+    const receipt = await lookup(orderNumber, "+84 912 345 678");
     assert.equal(receipt.headers.get("Cache-Control"),"no-store");
     const early = await receipt.json();
     assert.equal(early.total,268000);
