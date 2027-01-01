@@ -138,7 +138,7 @@ test("metadata uses page Yoast text with the public frontend canonical", async (
     const { createMetadata } = await importTypeScript(new URL("../src/lib/metadata.ts", import.meta.url), {
         "@/data/page-images": typeScriptModuleURL(new URL("../src/data/page-images.ts", import.meta.url)),
         "@/lib/database": `data:text/javascript,export const database=${encodeURIComponent(JSON.stringify({ site: { url: "https://lavuon.cafe", name: "Là Vườn Coffee", title: "Fallback", description: "Fallback", language: "vi", locale: "vi_VN", keywords: [] } }))}`,
-        "@/data/page-content": `data:text/javascript,export const defaultShareImage="/default.webp";export const siteSeo={};export const pageSeo=${encodeURIComponent(JSON.stringify({ "/san-pham/": { title: "Yoast title", description: "Yoast description", ogTitle: "Social title", image: "/product-list.webp", twitterCreator: "@lavuon", ogLocale: "vi_VN", canonical: "https://lavuon.cafe/san-pham/" } }))}`,
+        "@/data/seo": `data:text/javascript,export const getSeo=path=>pageSeo[path];export const defaultShareImage="/default.webp";export const siteSeo={};export const pageSeo=${encodeURIComponent(JSON.stringify({ "/san-pham/": { title: "Yoast title", description: "Yoast description", ogTitle: "Social title", image: "/product-list.webp", twitterCreator: "@lavuon", ogLocale: "vi_VN", canonical: "https://lavuon.cafe/san-pham/" } }))}`,
     });
     const metadata = createMetadata({ path: "/san-pham/", title: "Old title" });
     assert.equal(metadata.title, "Yoast title");
@@ -147,8 +147,8 @@ test("metadata uses page Yoast text with the public frontend canonical", async (
     assert.equal(metadata.openGraph.title, "Social title");
     assert.equal(metadata.twitter.title, "Yoast title");
     assert.equal(metadata.twitter.creator, "@lavuon");
-    assert.deepEqual(metadata.openGraph.images, ["https://lavuon.cafe/product-list.webp"]);
-    assert.deepEqual(createMetadata().openGraph.images, ["https://lavuon.cafe/default.webp"]);
+    assert.deepEqual(metadata.openGraph.images, [{ url: "https://lavuon.cafe/product-list.webp", alt: "Yoast title" }]);
+    assert.deepEqual(createMetadata().openGraph.images, [{ url: "https://lavuon.cafe/default.webp", alt: "Fallback" }]);
     assert.equal(metadata.robots.index, false);
     assert.equal(metadata.robots.follow, false);
 });

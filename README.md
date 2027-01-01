@@ -66,7 +66,6 @@ Nội dung 6 trang và title/description Yoast cũng được lấy lúc build. 
 
 Catalog sản phẩm và ảnh được lấy từ WooCommerce **ở bước build**, rồi dùng chung snapshot `src/data/products.ts` cho HTML, giỏ hàng và Worker COD. Các lượt xem catalog dùng bản tĩnh trên Cloudflare. Khi có người gửi đơn COD, Worker kiểm tra yêu cầu và gọi WordPress để lưu đơn vào WooCommerce. Xem [cấu hình catalog](docs/wordpress-catalog.md) và [triển khai COD](docs/cod-checkout.md).
 
-Blog dùng riêng `WORDPRESS_API_BASE_URL`, để trống mặc định; cấu hình catalog không tự bật blog. Blog nằm ở `/bai-viet/`, không thay `/cau-chuyen/` hoặc menu hiện tại. Báo cáo CMS ban đầu: [headless-wordpress.md](docs/headless-wordpress.md).
 
 ```bash
 pnpm test:cms

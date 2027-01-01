@@ -1,22 +1,52 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { importTypeScript } from "./lib/import-typescript.mjs";
+import { importTypeScript, typeScriptModuleURL } from "./lib/import-typescript.mjs";
 
 const root = resolve("out");
 const origin = "https://lavuon.cafe";
 assert.ok(existsSync(join(root, "index.html")), "Run the production build first");
-const { pageSeo, siteSeo } = await importTypeScript(new URL("../src/data/page-content.ts", import.meta.url));
+const { routes, getSeo, siteSeo, business } = await importTypeScript(new URL("../src/data/seo.ts", import.meta.url));
 const tabIcon = siteSeo.icon || "/images/brand/lavuon-sun.svg";
+for (const route of ["/", "/lien-he/", "/cung-cap/"]) {
+    const html = readFileSync(join(root, route, "index.html"), "utf8");
+    const entities = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+        .map(match => JSON.parse(match[1]));
+    const nodes = type => entities.filter(entity => entity["@type"] === type);
+    assert.equal(nodes("Organization").length, business.organization ? 1 : 0, route);
+    assert.equal(nodes("Store").length, route === "/lien-he/" && business.store ? 1 : 0, route);
+    assert.equal(nodes("Service").length, route === "/cung-cap/" ? business.services.length : 0, route);
+    for (const node of [...nodes("Service"), ...nodes("Store")]) {
+        assert.equal((node.provider ?? node.parentOrganization)["@id"], business.organization["@id"]);
+        assert.doesNotMatch(JSON.stringify(node), /lorem ipsum|@example\.com|\[trống\]/i);
+    }
+}
 assert.ok(existsSync(join(root, tabIcon)), "Missing local Site Icon");
 const sitemapFile = join(root, "sitemap.xml");
-assert.equal(existsSync(sitemapFile), siteSeo.sitemap !== false, "Sitemap publication must match Yoast");
-const sitemap = siteSeo.sitemap === false ? "" : readFileSync(sitemapFile, "utf8");
+const publishSitemap = siteSeo.sitemap !== false && process.env.LAVUON_RELEASE_TARGET !== "preview";
+assert.equal(existsSync(sitemapFile), publishSitemap, "Sitemap publication must match Yoast and release target");
+const sitemap = publishSitemap ? readFileSync(sitemapFile, "utf8") : "";
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]));
-assert.ok(locations.length >= 2 || siteSeo.sitemap !== undefined, "Sitemap must contain public pages");
+const imageUrls = [...sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(match => new URL(match[1]));
+for (const url of imageUrls) {
+    assert.equal(url.origin, origin);
+    assert.ok(url.pathname.startsWith("/images/") && existsSync(join(root, url.pathname)), "Missing image " + url.pathname);
+}
+const redirects = new Map();
+for (const line of readFileSync(join(root, "_redirects"), "utf8").trim().split(/\r?\n/).filter(Boolean)) {
+    const [source, target, status] = line.split(" ");
+    assert.equal(status, "301");
+    assert(!redirects.has(source) && !source.startsWith("//") && !target.startsWith("//"));
+    assert(existsSync(join(root, target, "index.html")), "Missing redirect target " + target);
+    redirects.set(source, target);
+}
+for (const target of redirects.values()) assert(!redirects.has(target), "Redirect chain " + target);
+console.log("SEO export:", new Set(imageUrls.map(url => url.href)).size, "unique sitemap images,", redirects.size, "redirects.");
+assert.ok(!publishSitemap || locations.length >= 2, "Sitemap must contain public pages");
+assert.equal(new Set(locations.map(url => url.href)).size, locations.length, "Duplicate sitemap URL");
 for (const url of locations) {
     assert.equal(url.origin, origin, "Sitemap must use the public domain");
-    assert.ok(!/^\/(gio-hang|thanh-toan)(\/|$)/.test(url.pathname), "Private commerce pages must not enter the sitemap");
+    assert.ok(!/^\/(gio-hang|thanh-toan|tra-cuu-don-hang|api)(\/|$)/.test(url.pathname), "Private commerce pages must not enter the sitemap");
     const paths = [url.pathname, decodeURIComponent(url.pathname)].map((path) => resolve(root, `.${path}`, "index.html"));
     assert.ok(
         paths.some((path) => path.startsWith(root + "/") || path.startsWith(root + "\\")),
@@ -28,17 +58,20 @@ for (const url of locations) {
     );
 }
 const robots = readFileSync(join(root, "robots.txt"), "utf8");
-assert.ok(robots.includes("Allow: /") && !robots.includes("Sitemap:"), "Crawlers must read noindex; sitemap promotion stays disabled");
+assert.ok(robots.includes("Allow: /") && robots.includes("Disallow: /api/"));
+assert.deepEqual(robots.match(/^Sitemap: .+$/gm) ?? [], publishSitemap ? [`Sitemap: ${origin}/sitemap.xml`] : []);
 assert.ok(readFileSync(join(root, "_headers"), "utf8").includes("X-Robots-Tag: noindex, nofollow"), "Missing noindex response header");
-const { products, productSeo } = await importTypeScript(new URL("../src/data/products.ts", import.meta.url));
-for (const path of Object.keys(pageSeo)) {
+const { products } = await importTypeScript(new URL("../src/data/products.ts", import.meta.url));
+for (const path of Object.keys(routes)) {
     const html = readFileSync(join(root, path, "index.html"), "utf8");
-    assert.ok(html.includes('name="description"') && html.includes(`href="${origin}${path}"`), `Missing page SEO: ${path}`);
+    assert.ok(html.includes('name="description"') && html.includes(`href="${getSeo(path)?.canonical ?? origin + path}"`), `Missing page SEO: ${path}`);
     const robots = html.match(/name="robots" content="([^"]+)"/)?.[1].split(", ") ?? [];
     assert.ok(robots.includes("noindex") && robots.includes("nofollow"), `Missing noindex: ${path}`);
 }
 const { productHref } = await importTypeScript(new URL("../src/lib/product-url.ts", import.meta.url));
 const feed = readFileSync(join(root, "merchant.xml"), "utf8");
+const offers = [...feed.matchAll(/<item>([\s\S]+?)<\/item>/g)].map(match => match[1]);
+assert.equal(new Set(offers.map(item => item.match(/<g:id>(\d+)<\/g:id>/)?.[1])).size, offers.length);
 const checkout = readFileSync(join(root, "thanh-toan/index.html"), "utf8");
 assert.doesNotMatch(checkout, /rel="canonical" href="https:\/\/lavuon\.cafe\/"/);
 assert.match(checkout, /name="robots" content="noindex, nofollow/);
@@ -48,7 +81,7 @@ for (const product of products) {
     const url = origin + `/san-pham/${product.slug}/`;
     assert.equal(origin + productHref(product), url, "The storefront must use the WooCommerce slug");
     const html = readFileSync(join(productDir, "index.html"), "utf8");
-    assert.ok(html.includes(`rel="canonical" href="${url}"`), `Wrong canonical for ${url}`);
+    assert.ok(html.includes(`rel="canonical" href="${getSeo(productHref(product))?.canonical ?? url}"`), `Wrong canonical for ${url}`);
     assert.match(html, /name="robots" content="noindex, nofollow/);
     assert.match(html, /name="googlebot" content="noindex, nofollow/);
     const data = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
@@ -67,7 +100,16 @@ for (const product of products) {
             assert.equal(variant.offers.priceCurrency, "VND");
             assert.equal(variant.offers.availability, product.available && option.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock");
         }
-        assert.equal(feed.includes(`<g:link>${href}</g:link>`), option.priceVnd > 0 && !productSeo[product.slug]?.noindex);
+        assert.equal(feed.includes(`<g:link>${href}</g:link>`), option.priceVnd > 0 && !getSeo(productHref(product))?.noindex);
+        if (option.priceVnd > 0 && !getSeo(productHref(product))?.noindex) {
+            const item = offers.find(entry => entry.includes(`<g:link>${href}</g:link>`));
+            assert(item.includes(`<g:id>${option.id ?? product.wooId}</g:id>`));
+            assert(item.includes(`<g:price>${option.priceVnd} VND</g:price>`));
+            if (/^\d+ g$/.test(option.sizeLabel)) {
+                assert.equal(variant.weight?.value, parseInt(option.sizeLabel, 10));
+                assert(item.includes(`<g:product_weight>${option.sizeLabel}</g:product_weight>`));
+            }
+        }
     }
 
     if (existsSync(join(productDir, "__next._tree.txt"))) {
@@ -89,6 +131,11 @@ function inspect(directory) {
             if (entry.name.endsWith(".js")) assert.ok(!/wc\/store\/v1|WOOCOMMERCE_API_BASE_URL|wp\/v2\/pages/.test(contents), "Build-only CMS API code leaked into a browser bundle");
             if (entry.name.endsWith(".html")) {
                 pages++;
+                for (const [, href] of contents.matchAll(/<a\b[^>]*?\shref="(\/[^"]*)"/g)) {
+                    const url = new URL(href, origin);
+                    if (url.origin !== origin || !url.pathname.endsWith("/")) continue;
+                    assert(existsSync(join(root, url.pathname, "index.html")), "Broken internal link " + href + " in " + path);
+                }
                 const icons = [...contents.matchAll(/<link\b[^>]*rel="icon"[^>]*href="([^"]+)"/g)];
                 assert.deepEqual(icons.map(match => match[1]), [tabIcon], `Wrong or duplicate favicon in ${path}`);
                 for (const canonical of contents.matchAll(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/g)) {
@@ -97,7 +144,7 @@ function inspect(directory) {
                 const articleSchemas = [...contents.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
                     .map((match) => JSON.parse(match[1]))
                     .filter((schema) => schema["@type"] === "Article");
-                assert.ok(articleSchemas.length <= 1, `Duplicate Article schema in ${path}`);
+                assert.ok(articleSchemas.length === 0, `Unexpected Article schema in ${path}`);
             }
         }
     }

@@ -21,7 +21,10 @@ export const siteConfig: Database = {
     header: {
         ...rawDatabase.header,
         ariaLabel: content.site_name,
-        headerItems: content.site_nav_order.map(key => mainLinks[key]),
+        headerItems: [
+            ...content.site_nav_order.map(key => mainLinks[key]),
+            { href: "/lien-he/", ariaLabel: content.site_nav_contact },
+        ],
     },
     footer: { copyright: content.site_footer_copyright || rawDatabase.footer.copyright },
 };

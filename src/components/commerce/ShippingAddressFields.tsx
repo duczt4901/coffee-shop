@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { useButtonFeedback } from "@/components/ui/useButtonFeedback";
 import { useEffect, useState } from "react";
 import { ADDRESS_CATALOG_PATH, type VietnamAddressCatalog } from "@/lib/vietnam-addresses";
-import { ShippingAddressSelect } from "./ShippingAddressSelect";
+import { SelectField } from "@/components/ui/SelectField";
+import { measure } from "@/lib/analytics";
 import styles from "./Commerce.module.css";
 
 export function ShippingAddressFields({ id, active = true }: { id: string; active?: boolean }) {
     const [catalog, setCatalog] = useState<VietnamAddressCatalog | null>();
+    const [retrying, setRetrying] = useState(false);
+    const { complete, visible, confirm } = useButtonFeedback();
     const [provinceCode, setProvinceCode] = useState("");
     const [wardCode, setWardCode] = useState("");
     const wards = catalog?.wards[provinceCode] ?? [];
@@ -22,17 +27,23 @@ export function ShippingAddressFields({ id, active = true }: { id: string; activ
                 if (!response.ok) throw new Error("Address catalogue unavailable");
                 const data = await response.json() as VietnamAddressCatalog;
                 if (!Array.isArray(data.provinces) || !data.provinces.length || !data.wards) throw new Error("Address catalogue unavailable");
-                if (!controller.signal.aborted) setCatalog(data);
+                if (controller.signal.aborted) return;
+                setCatalog(data);
+                if (retrying) confirm();
+                setRetrying(false);
             })
             .catch(() => {
-                if (!controller.signal.aborted) setCatalog(null);
+                if (controller.signal.aborted) return;
+                setCatalog(null);
+                measure("checkout_error", { reason: "address_catalog" });
+                setRetrying(false);
             });
         return () => controller.abort();
-    }, [active, catalog]);
+    }, [active, catalog, retrying, confirm]);
 
     return (
         <>
-            <ShippingAddressSelect
+            <SelectField
                 id={cityId}
                 name="city"
                 label="Tỉnh / Thành phố"
@@ -46,7 +57,7 @@ export function ShippingAddressFields({ id, active = true }: { id: string; activ
                     setWardCode("");
                 }}
             />
-            <ShippingAddressSelect
+            <SelectField
                 key={provinceCode}
                 id={wardId}
                 name="ward"
@@ -59,13 +70,15 @@ export function ShippingAddressFields({ id, active = true }: { id: string; activ
             />
 
             <div data-reveal="block" className={`${styles.addressHelp} ${styles.wide}`}>
-                {catalog === null && (
-                    <>
-                        <span role="status">Chưa tải được danh mục địa chỉ.</span>
-                        <button type="button" onClick={() => setCatalog(undefined)}>Thử tải lại</button>
-                        <Link href="/lien-he/">Liên hệ cửa hàng</Link>
-                    </>
+                {catalog === null && <span role="status">Chưa tải được danh mục địa chỉ.</span>}
+                {(catalog === null || retrying || visible) && (
+                    <Button inline disabled={catalog !== null} aria-live="polite"
+                        onClick={() => { setRetrying(true); setCatalog(undefined); }}
+                        feedback={{ icon: "address", pending: retrying, complete, successLabel: "Đã tải địa chỉ" }}>
+                        {retrying ? "Đang tải…" : "Thử tải lại"}
+                    </Button>
                 )}
+                {catalog === null && <Link href="/lien-he/">Liên hệ cửa hàng</Link>}
                 <a href="https://diachiviet.com/du-lieu-mo/" target="_blank" rel="noopener noreferrer">Nguồn địa chỉ: Địa Chỉ Việt (CC BY 4.0)</a>
             </div>
         </>

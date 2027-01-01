@@ -169,22 +169,55 @@
 }
 
 @media (max-width: 47.999rem) {
+    .purchase .item, .close {
+        min-block-size: var(--touch-size);
+        min-inline-size: var(--touch-size);
+    }
+    .close { font-size: var(--label-size); }
+    .detailsHeader { align-items: center; gap: var(--grid-gap); }
     .benefitsBar {
-        padding-block: clamp(3.5rem, 16.5vw, 4rem);
+        padding-block: var(--layout-gap);
     }
 
     .list {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.625rem;
+        gap: var(--grid-gap);
     }
 
     .item {
         inline-size: 100%;
         justify-content: center;
         padding-block: 0.25rem;
+        font-size: var(--label-size);
         line-height: 1.4;
         text-align: center;
         overflow-wrap: anywhere;
+    }
+
+    .benefitsBar .item { text-wrap: balance; }
+    .benefitsBar .descriptions { gap: var(--layout-gap); margin-top: var(--heading-gap); }
+    .benefitsBar .descriptions dt { font-size: var(--body-size); }
+}
+
+@media (width < 30rem) {
+    .benefitsBar { padding-block: 0.5rem; }
+    .benefitsBar .list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .benefitsBar li + li { border-block-start: 1px solid var(--line); }
+    .benefitsBar .item {
+        min-block-size: 3rem;
+        justify-content: space-between;
+        text-align: start;
+    }
+    .benefitsBar .icon {
+        display: block;
+        order: 1;
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-inline-end: 0.25rem;
+        border-block-start: 1px solid currentColor;
+        border-inline-end: 1px solid currentColor;
+        rotate: 45deg;
     }
 }

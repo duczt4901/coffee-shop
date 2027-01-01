@@ -14,6 +14,7 @@ const REVEALS = {
     words: TEXT_FRAMES,
     lines: CONTENT_FRAMES,
     block: CONTENT_FRAMES,
+    fade: [{ opacity: 0 }, { opacity: 1 }],
     border: [
         { transform: "scaleX(0)", transformOrigin: "left" },
         { transform: "scaleX(1)", transformOrigin: "left" },

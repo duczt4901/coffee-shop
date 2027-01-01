@@ -14,9 +14,10 @@ const { createWordPressClient, WordPressApiError } = await importTypeScript(new 
 const { productSchema } = await importTypeScript(new URL("../src/schemas/product.ts", import.meta.url), { zod: import.meta.resolve("zod") });
 const { sanitizeWordPressHtml, wordPressText } = await importTypeScript(new URL("../src/lib/wordpress-content.ts", import.meta.url), { "sanitize-html": import.meta.resolve("sanitize-html") });
 
-export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
+export async function generateProducts({ onSettings, baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
     const client = createWordPressClient({ baseUrl, fetch: send });
     const settings = await readSiteSettings(client, env, baseUrl);
+    onSettings?.(settings);
     async function readAll(getPage, label) {
         const first = await getPage({ perPage: 100 });
         assert(first.total > 0 && first.totalPages > 0, `WooCommerce returned no ${label}; keeping the previous snapshot`);
@@ -33,6 +34,18 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
     const items = await readAll(client.getProducts, "catalog products");
     assert.equal(new Set(items.map(item => item.slug)).size, items.length, "Duplicate WooCommerce product slug");
 
+    // Older plugin versions expose only the individual endpoint.
+    const heads = new Map();
+    if (settings?.seo.productBatch) {
+        for (let start = 0; start < items.length; start += 100) {
+            const ids = items.slice(start, start + 100).map(item => item.id);
+            const batch = await client.getProductSeoBatch(ids);
+            for (const id of ids) {
+                assert(Object.hasOwn(batch, id), "Missing SEO response for product " + id);
+                heads.set(id, batch[id]);
+            }
+        }
+    }
     const cmsOrigin = new URL(baseUrl).origin;
     const assets = new Map();
     async function mirrorImage(src, item) {
@@ -153,7 +166,7 @@ export async function generateProducts({ baseUrl = process.env.WOOCOMMERCE_API_B
         products.push(product);
         descriptions[product.slug] = descriptionHtml;
         if (settings) {
-            const head = await client.getProductSeo(item.id);
+            const head = heads.has(item.id) ? heads.get(item.id) : await client.getProductSeo(item.id);
             if (head) {
                 const path = `/san-pham/${product.slug}/`;
                 seo[product.slug] = yoastMetadata(head, Boolean(settings.seo.public), publicOrigin);

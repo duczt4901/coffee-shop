@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { useButtonFeedback } from "@/components/ui/useButtonFeedback";
 import { products } from "@/data/products";
 import { OrderSummary } from "@/components/commerce/OrderSummary";
 import receipt from "@/components/commerce/OrderReceipt.module.css";
@@ -47,17 +49,18 @@ function Details({ order }: { order: Result }) {
     </section>;
 }
 
-export function OrderLookup() {
+export function OrderLookup({ children }: { children: ReactNode }) {
+    const found = useButtonFeedback();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [order, setOrder] = useState<Result | null>(null);
     const challenge = useRef<HTMLDivElement>(null);
     const active = useRef<AbortController | null>(null);
     useEffect(() => () => active.current?.abort(), []);
-    function clear() { setError(""); setOrder(null); }
+    function clear() { setError(""); setOrder(null); found.reset(); }
     async function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (active.current || !challenge.current) return;
+        if (active.current || !challenge.current || found.complete) return;
         const controller = new AbortController();
         active.current = controller;
         const form = new FormData(event.currentTarget);
@@ -78,25 +81,42 @@ export function OrderLookup() {
             else if (response.status === 403) setError("Chưa xác minh được lượt tra cứu. Vui lòng thử lại.");
             else if (response.status === 429) setError("Bạn đã tra cứu nhiều lần. Vui lòng thử lại sau một phút.");
             else if (!response.ok) throw new Error();
-            else setOrder(await response.json());
+            else {
+                const result = await response.json();
+                setOrder(result);
+                found.confirm();
+            }
         } catch { setError("Tạm thời chưa thể tra cứu đơn hàng. Vui lòng thử lại sau."); }
         finally { active.current = null; setBusy(false); }
     }
     return <>
-        <form method="post" className={styles.form} onSubmit={submit} onChange={clear} autoComplete="off">
-            <label className={commerce.field}>Mã đơn hàng
-                <input name="code" type="text" inputMode="numeric" pattern="[0-9]{1,25}" required readOnly={busy}
-                    maxLength={25} placeholder="XXXXXXXXXX"
-                    onInput={({ currentTarget }) => { currentTarget.value = currentTarget.value.replace(/\D/g, ""); }} />
-            </label>
-            <label className={commerce.field}>Số điện thoại đặt hàng
-                <input type="tel" name="phone" autoComplete="tel" required readOnly={busy} maxLength={25} />
-            </label>
-            <div ref={challenge} data-reveal-skip className={styles.challenge} />
-            <Button dark fullWidth type="submit" disabled={busy}>{busy ? "Đang tra cứu…" : "Tra cứu đơn hàng"}</Button>
-        </form>
+        <div className={styles.search}>
+            <header>
+                <h1 id="lookup-title">Tra cứu đơn hàng</h1>
+                <p>Nhập mã đơn hàng trên biên nhận và số điện thoại đã dùng khi đặt hàng.</p>
+            </header>
+            <form method="post" className={styles.form} onSubmit={submit} onChange={clear} autoComplete="off">
+                <label className={commerce.field}>Mã đơn hàng
+                    <input name="code" type="text" inputMode="numeric" pattern="[0-9]{1,25}" required readOnly={busy}
+                        maxLength={25} placeholder="XXXXXXXXXX"
+                        onInput={({ currentTarget }) => { currentTarget.value = currentTarget.value.replace(/\D/g, ""); }} />
+                </label>
+                <label className={commerce.field}>Số điện thoại đặt hàng
+                    <input type="tel" name="phone" autoComplete="tel" required readOnly={busy} maxLength={25} />
+                </label>
+                <div className={styles.submitArea}>
+                    <Button dark fullWidth type="submit" disabled={busy} aria-disabled={found.complete || undefined}
+                        feedback={{ icon: "search", pending: busy, complete: found.complete, successLabel: "Đã tìm thấy đơn" }}>
+                        {busy ? "Đang tra cứu…" : "Tra cứu đơn hàng"}
+                    </Button>
+                    <div ref={challenge} data-reveal-skip data-turnstile-slot />
+                </div>
+            </form>
+            <p>Chưa có mã hoặc đã mất mã? <Link href="/lien-he/?chu-de=don-hang#footer-consultation-title">Liên hệ Là Vườn</Link></p>
+        </div>
         <div aria-live="polite" aria-busy={busy} className={styles.feedback}>
             {error && <p className={styles.error}>{error}</p>}
+            {!order && !error && children}
             {order && <Details order={order} />}
         </div>
     </>;

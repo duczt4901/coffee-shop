@@ -7,21 +7,6 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configuredPageIds, pageFields } from "./generate-pages.mjs";
 
-const post = {
-    id: 42,
-    slug: "ca-phe-moc",
-    status: "publish",
-    categories: [7],
-    featured_media: 501,
-    tags: [],
-    title: { rendered: "Cà phê &amp; vườn" },
-    excerpt: { rendered: "<p>Từ nông trại đến tách.</p>", protected: false },
-    content: {
-        rendered: '<p>Nội dung kiểm thử <strong>cà phê</strong>.</p><script>CMS_UNSAFE_SCRIPT()</script><img src="https://example.com/coffee.jpg" alt="Cà phê" onerror="CMS_UNSAFE_SCRIPT()">',
-        protected: false,
-    },
-};
-const category = { id: 7, slug: "vuon", name: "Vườn", description: "", count: 2 };
 const product = JSON.parse(readFileSync("tests/fixtures/woocommerce-product.json", "utf8"));
 const weights = [{ id: 101, value: "200 g", price: "123000", inStock: true }, { id: 102, value: "500 g", price: "235000", inStock: false }];
 const variableProduct = {
@@ -100,8 +85,7 @@ const server = createServer((request, response) => {
         response.end(route === "/fixture-gallery.webp" ? galleryImage : productImage);
         return;
     }
-    const items = route === "/wp/v2/posts" ? [post, { ...post, id: 43, slug: "c%C3%A0-ph%C3%AA" }] : route === "/wp/v2/categories" ? [category]
-        : route === "/wc/store/v1/products" && url.searchParams.get("type") === "variation" && url.searchParams.get("parent[]") === String(variableProduct.id) ? weights.map(({ id, price, inStock }) => ({
+    const items = route === "/wc/store/v1/products" && url.searchParams.get("type") === "variation" && url.searchParams.get("parent[]") === String(variableProduct.id) ? weights.map(({ id, price, inStock }) => ({
             id, parent: variableProduct.id, type: "variation", prices: { ...product.prices, price },
             is_in_stock: inStock, is_purchasable: true, is_password_protected: false,
         })) : route === "/wc/store/v1/products" ? [{
@@ -136,7 +120,7 @@ try {
     }
     process.chdir(fixture);
     const { port } = server.address();
-    const env = { ...process.env, ...pageEnv, WORDPRESS_BLOG_PUBLIC: "true", WORDPRESS_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/`, WOOCOMMERCE_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/` };
+    const env = { ...process.env, ...pageEnv, WORDPRESS_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/`, WOOCOMMERCE_API_BASE_URL: `http://127.0.0.1:${port}/index.php/wp-json/` };
     await run(["scripts/generate-products.mjs"], env);
     await run(["scripts/generate-pages.mjs"], env);
     const stale = "/images/products/wp-999-0123456789abcdef.webp";
@@ -153,18 +137,6 @@ try {
     assert.deepEqual([iconBytes.readUInt32BE(16), iconBytes.readUInt32BE(20)], [64, 64]);
     assert.ok(!existsSync(`out${stale}`) && existsSync(`public${stale}`));
     await run(["scripts/check-static-export.mjs"]);
-    assert.ok(hits.includes("/wp/v2/posts") && hits.includes("/wp/v2/categories"));
-    const html = readFileSync("out/bai-viet/ca-phe-moc/index.html", "utf8");
-    assert.ok(html.includes("<strong>cà phê</strong>"));
-    assert.ok(html.includes('alt="CMS Ảnh đại diện"'));
-    assert.ok(!html.includes("CMS_UNSAFE_SCRIPT"));
-    assert.ok(html.includes('href="https://lavuon.cafe/bai-viet/ca-phe-moc/"'));
-    assert.ok(existsSync("out/bai-viet/chuyen-muc/vuon/index.html"));
-    const accentedPostPath = ["out/bai-viet/cà-phê/index.html", "out/bai-viet/c%C3%A0-ph%C3%AA/index.html"].find(existsSync);
-    assert.ok(accentedPostPath, "Missing static article with an accented slug");
-    const accentedPost = readFileSync(accentedPostPath, "utf8");
-    assert.ok(accentedPost.includes("<strong>cà phê</strong>"), "The accented article must render its content in static HTML");
-    assert.ok(accentedPost.includes('href="https://lavuon.cafe/bai-viet/c%C3%A0-ph%C3%AA/"'));
     const productHtml = readFileSync(`out/san-pham/${product.slug}/index.html`, "utf8");
     assert.match(productHtml, /<title>CMS SEO sản phẩm riêng<\/title>/);
     const feed = readFileSync("out/merchant.xml", "utf8");
@@ -189,7 +161,7 @@ try {
     const albumSrc = gallery.match(/<img\b[^>]* src="(\/images\/products\/wp-17-[a-f0-9]+\.webp)"/)?.[1];
     assert.ok(albumSrc && readFileSync("out" + albumSrc).equals(galleryImage), "Export the original WooCommerce album photo");
     assert.equal(productHero.match(/<details name="product-purchase"/g)?.length, 3);
-    assert.match(productHero, /href="\/lien-he\/\?hat=robusta&amp;sp=17#footer-consultation-title"[\s\S]*Nhận báo giá sỉ[\s\S]*CMS Giá theo sản lượng[\s\S]*href="\/lien-he\/\?hat=robusta&amp;sp=17&amp;mau-thu=1#footer-consultation-title"[\s\S]*CMS Thử hạt/);
+    assert.match(productHero, /href="\/lien-he\/\?chu-de=ban-si&amp;hat=robusta&amp;sp=17#footer-consultation-title"[\s\S]*Nhận báo giá sỉ[\s\S]*CMS Giá theo sản lượng[\s\S]*href="\/lien-he\/\?chu-de=mau-thu&amp;hat=robusta&amp;sp=17&amp;mau-thu=1#footer-consultation-title"[\s\S]*CMS Thử hạt/);
     assert.match(productHero, /data-product-price="true"[\s\S]*123\.000 ₫[\s\S]*Khối lượng[\s\S]*aria-label="Số lượng"[\s\S]*data-product-add[\s\S]*Mua ngay/);
     assert.match(productHero, /data-product-purchase-bar[\s\S]*data-purchase-notices[\s\S]*CMS Giao hàng từ 645\.000 ₫[\s\S]*CMS Ưu đãi[\s\S]*<dialog\b[\s\S]*CMS xác nhận COD trước khi giao[\s\S]*<\/dialog>[\s\S]*data-product-add/);
     assert.doesNotMatch(productHero, /CMS Về hạt|product-details-title/);
@@ -250,9 +222,9 @@ try {
     assert.doesNotMatch(about, /Dòng nguồn gốc CMS đã bỏ|Đoạn văn CMS đã bỏ khỏi divider|overlapPhoto|leftPhotos|rightPhotos|widePhoto|Trò chuyện cùng Là Vườn/);
     assert.doesNotMatch(about, /Hẹn nhau một tách/);
     assert.match(about, /aria-labelledby="about-values-title"[\s\S]*aria-labelledby="about-origin-title"[\s\S]*aria-labelledby="about-intro-title"/);
-    assert.match(about, /Soạn tin nhắn Zalo/);
+    assert.match(about, /name="topic"/);
     assert.match(home, /property="og:image" content="https:\/\/lavuon\.cafe\/images\/pages\//);
-    for (const html of [home, contact, wholesale]) assert.match(html, /CMS Địa chỉ chung/);
+    for (const html of [home, wholesale]) assert.match(html, /CMS Địa chỉ chung/);
     for (const html of [home, contact, wholesale, about]) {
         const consultationRegion = html === contact ? html.match(/<main\b[\s\S]*?<\/main>/) : html.match(/<footer data-site-footer="true"[\s\S]*?<\/footer>/);
         assert.match(consultationRegion?.[0] ?? "", /id="footer-consultation-title"[^>]*>CMS Liên hệ toàn site<\/h2>[\s\S]*?<form\b/);

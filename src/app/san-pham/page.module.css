@@ -105,15 +105,19 @@
 
 @media (max-width: 47.999rem) {
     .intro {
-        padding: 2.5rem var(--page-gutter) 2.25rem;
+        padding: var(--group-space) var(--page-gutter);
     }
     .intro h1 {
         padding-inline: 2.5rem;
+        line-height: 1.12;
         text-wrap: balance;
     }
+    .collection { padding-block-end: 0; }
     .feature {
         grid-template-columns: minmax(0, 1fr);
     }
+    .featureCopy h2 { line-height: 1.15; }
+    .featureCopy ul { margin-block: var(--heading-gap) var(--layout-gap); }
     .featureImage {
         aspect-ratio: 1;
     }

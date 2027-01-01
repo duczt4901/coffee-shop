@@ -40,7 +40,6 @@ export function ProductCard({ product, heading: Heading, loading, fetchPriority 
                 </div>
                 <div className={styles.details} data-product-details>
                     <Heading className={styles.name}>{productHeading(product)}</Heading>
-                    <span className={styles.taste} data-reveal="block">{product.tagline}</span>
                     {product.available && first && (
                         <p className={styles.price}>
                             {available.some(option => option.priceVnd !== first.priceVnd) && "Từ "}

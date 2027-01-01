@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Là Vườn Site Settings
  * Description: Storefront settings and Yoast SEO for the static Là Vườn website.
- * Version: 2.5.0
+ * Version: 2.9.0
  * Requires PHP: 7.4
  */
 
@@ -18,6 +18,8 @@ require_once __DIR__ . '/editor.php';
 require_once __DIR__ . '/questions.php';
 require_once __DIR__ . '/cloudflare.php';
 require_once __DIR__ . '/publishing.php';
+require_once __DIR__ . '/business.php';
+require_once __DIR__ . '/technical.php';
 
 function fields() {
 	static $fields;
@@ -44,6 +46,8 @@ function clean_field( $value, $field ) {
 			return valid_image( $value );
 		case 'email':
 			return sanitize_email( $value );
+		case 'url':
+			return esc_url_raw( trim( $value ), [ 'https' ] );
 		case 'zalo':
 			return preg_match( '~^https://zalo\.me/\w[\w-]+/?$~D', trim( $value ) ) ? trim( $value ) : '';
 		case 'phone':
@@ -61,6 +65,10 @@ function values() {
 	$output = [];
 	foreach ( fields() as $key => $field ) {
 		$output[ $key ] = $saved[ $key ] ?? $field['default'];
+		if ( in_array( $key, [ 'site_address_1', 'site_address_2', 'site_address_3', 'site_email' ], true )
+			&& preg_match( '/^(?:Lorem Ipsum — Dolor Sit Amet|123 Lorem Ipsum|Consectetur Adipiscing Elit|lorem@example\.com)$/iu', $output[ $key ] ) ) {
+			$output[ $key ] = $field['default'];
+		}
 		if ( strpos( $key, 'home_benefit' ) === 0 && ( ! migrated() || ! isset( $saved[ $key ] ) ) ) {
 			$output[ $key ] = home_value( $key, $field['default'] );
 		}
@@ -75,6 +83,18 @@ function sanitize_settings( $input ) {
 		if ( ! array_key_exists( $key, (array) $input ) || ( isset( $saved[ $key ] ) && $input[ $key ] === $saved[ $key ] ) ) {
 			continue;
 		}
+		if ( strpos( $key, 'site_technical_' ) === 0 ) {
+			$rows = clean_technical_rows( $key, $input[ $key ] );
+			if ( $rows === false ) return $saved;
+			$output[ $key ] = $rows;
+			continue;
+		}
+		if ( $key === 'site_business_services' ) {
+			$rows = clean_services( $input[ $key ] );
+			if ( $rows === false ) return $saved;
+			$output[ $key ] = $rows;
+			continue;
+		}
 		$value = clean_field( $input[ $key ], $field );
 		if ( $key === 'site_policy_email' && $value !== '' && $value !== '[trống]' && ! is_email( $value ) ) {
 			add_settings_error( OPTION, $key, 'Kiểm tra email tiếp nhận khiếu nại.' );
@@ -87,6 +107,7 @@ function sanitize_settings( $input ) {
 		}
 		$output[ $key ] = $value;
 	}
+	if ( isset( $input['site_business_street'] ) && ! valid_business( $output ) ) return $saved;
 	return $output;
 }
 
@@ -185,7 +206,11 @@ function render_settings() {
 function render_field( $key, $field, $value ) {
 	$name = OPTION . '[' . $key . ']';
 	$type = $field['type'] ?? 'text';
-	if ( isset( $field['choices'] ) ) {
+	if ( strpos( $key, 'site_technical_' ) === 0 ) {
+		render_technical_rows( $key, $name, $value );
+	} elseif ( $key === 'site_business_services' ) {
+		render_services( $name, $value );
+	} elseif ( isset( $field['choices'] ) ) {
 		for ( $position = 0; $position < count( $field['choices'] ); $position++ ) {
 			?>
 			<select id="<?php echo esc_attr( $position === 0 ? $key : $key . '-' . $position ); ?>" name="<?php echo esc_attr( $name . '[]' ); ?>" aria-label="<?php echo esc_attr( 'Vị trí ' . ( $position + 1 ) ); ?>">
@@ -208,7 +233,7 @@ function render_field( $key, $field, $value ) {
 	} elseif ( $type === 'textarea' || strlen( $field['default'] ) > 100 ) {
 		?><textarea class="large-text" rows="3" id="<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $name ); ?>" maxlength="10000"><?php echo esc_textarea( $value ); ?></textarea><?php
 	} else {
-		$input = [ 'email' => 'email', 'zalo' => 'url', 'phone' => 'tel' ][ $type ] ?? 'text';
+		$input = [ 'email' => 'email', 'zalo' => 'url', 'url' => 'url', 'phone' => 'tel' ][ $type ] ?? 'text';
 		?><input class="regular-text" type="<?php echo esc_attr( $input ); ?>" id="<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>" maxlength="10000" <?php echo empty( $field['required'] ) ? '' : 'required'; ?>><?php
 	}
 	if ( ! empty( $field['instructions'] ) ) {
@@ -221,6 +246,27 @@ add_action( 'rest_api_init', static function () {
 		'methods' => 'GET',
 		'permission_callback' => '__return_true',
 		'callback' => __NAMESPACE__ . '\\public_settings',
+	] );
+	register_rest_route( 'lavuon/v1', '/seo', [
+		'methods' => 'GET',
+		'permission_callback' => '__return_true',
+		'args' => [
+			'products' => [
+				'required' => true,
+				'validate_callback' => static function ( $ids ) {
+					return is_string( $ids ) && 1 === preg_match( '/^[1-9][0-9]{0,9}(?:,[1-9][0-9]{0,9}){0,99}$/D', $ids );
+				},
+			],
+		],
+		'callback' => static function ( $request ) {
+			$products = [];
+			foreach ( array_unique( explode( ',', $request['products'] ) ) as $id ) {
+				$head = product_seo( [ 'id' => (int) $id ] );
+				if ( is_wp_error( $head ) ) return $head;
+				$products[ $id ] = $head;
+			}
+			return [ 'products' => (object) $products ];
+		},
 	] );
 	register_rest_route( 'lavuon/v1', '/product-seo/(?P<id>[1-9]\d*)', [
 		'methods' => 'GET',
@@ -245,7 +291,7 @@ function public_settings( $request = null ) {
 	} ) );
 	$fields = array_diff_key( $fields, $media );
 	$name = get_bloginfo( 'name' );
-	$seo = [ 'name' => $name, 'description' => get_bloginfo( 'description' ) ];
+	$seo = [ 'productBatch' => true, 'name' => $name, 'description' => get_bloginfo( 'description' ) ];
 	if ( class_exists( '\WPSEO_Options' ) ) {
 		$seo['name'] = \WPSEO_Options::get( 'website_name' ) ?: $name;
 		$seo['shortName'] = (string) \WPSEO_Options::get( 'alternate_website_name' );

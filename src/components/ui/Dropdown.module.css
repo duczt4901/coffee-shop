@@ -70,3 +70,21 @@
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
+@media (width < 48rem) {
+    .dropdown { font-size: var(--body-size); }
+    .trigger {
+        gap: 0.5rem;
+        min-height: var(--control-height);
+        padding: var(--control-padding);
+        line-height: 1.5;
+    }
+    .trigger:focus-visible { outline-width: 2px; outline-offset: 3px; }
+    .options { max-height: min(18rem, 45dvh); overscroll-behavior: contain; }
+    .options li { padding: 0; }
+    .options li[role="option"], .optionLink {
+        display: flex;
+        align-items: center;
+        min-height: var(--touch-size);
+        padding: 0.5rem 0.75rem;
+    }
+}

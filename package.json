@@ -9,6 +9,7 @@
     "scripts": {
         "dev": "node scripts/prepare-cms.mjs && node scripts/generate-page-reveal.mjs && node scripts/generate-image-placeholders.mjs && next dev",
         "dev:api": "wrangler dev --port 8787 --compatibility-date 2026-08-06 --assets public",
+        "dev:checkout": "pnpm run --workspace-concurrency=2 \"/^dev(:api)?$/\"",
         "build": "node scripts/prepare-cms.mjs && node scripts/generate-page-reveal.mjs && node scripts/generate-image-placeholders.mjs && node scripts/check-coffee-bean-atlas.mjs && node scripts/check-coffee-framing-css.mjs && next build && node scripts/finalize-static-export.mjs",
         "sync:cms": "node scripts/prepare-cms.mjs --live",
         "zalo:owner": "node scripts/pair-zalo-owner.mjs",

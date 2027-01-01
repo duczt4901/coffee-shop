@@ -1,4 +1,4 @@
-import { pageSeo } from "@/data/page-content";
+import { getSeo } from "@/data/seo";
 import { database } from "@/lib/database";
 import type { Breadcrumb, PageSeo } from "@/lib/seo-data";
 
@@ -23,7 +23,7 @@ const pageTypes: Record<string, string> = {
   "/san-pham/": "CollectionPage",
 };
 
-export function BreadcrumbSchema({ path, items, seo = pageSeo[path] }: { path: string; items?: Breadcrumb[]; seo?: PageSeo }) {
+export function BreadcrumbSchema({ path, items, seo = getSeo(path) }: { path: string; items?: Breadcrumb[]; seo?: PageSeo }) {
   const crumbs = items ?? seo?.breadcrumbs;
   const base = database.site.url;
   const url = new URL(path, base).href;

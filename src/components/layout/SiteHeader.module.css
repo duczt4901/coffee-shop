@@ -6,8 +6,10 @@
     color: var(--foreground);
     background: var(--background);
     pointer-events: none;
-    translate: var(--site-header-translate, none);
     transition: background-color 300ms;
+}
+.header[data-scroll-hidden="true"]:not(:has(details[open], :focus-visible)) {
+    translate: 0 -100%;
 }
 .header:has(~ main [data-hero-media]) {
     margin-block-end: calc(-1 * var(--site-header-height));
@@ -121,7 +123,7 @@
 .header[data-menu-enhanced="false"]:has(.menu[open]) .hamburger i:last-child {
     transform: translateY(-3px) rotate(-45deg);
 }
-@media (hover: hover) {
+@media (hover: hover) and (width >= 48rem) {
     .toggle:hover,
     .actions > a:hover {
         background: color-mix(in srgb, var(--background) 94%, var(--foreground));
@@ -158,19 +160,42 @@
 }
 @media (max-width: 47.999rem) {
     .header {
-        --header-button-height: 2.75rem;
+        --header-button-height: var(--touch-size);
+    }
+    .header[data-over-hero="true"],
+    .header:not([data-over-hero]):has(~ main [data-hero-media]) {
+        background: linear-gradient(to bottom, rgb(0 0 0 / 48%), rgb(0 0 0 / 20%));
+        color: var(--white);
     }
     .logo {
+        display: flex;
+        align-items: center;
         width: clamp(4rem, 22vw, 5.25rem);
+        min-height: var(--touch-size);
     }
     .toggle,
     .actions > a {
-        padding-inline: 0.75rem;
+        background: transparent;
+        color: inherit;
+        padding-inline: 0.5rem;
         gap: 0.5rem;
-        font-size: 0.75rem;
+        font-size: var(--label-size);
     }
+    .toggle { margin-inline-start: -0.5rem; }
+    .actions > a { margin-inline-end: -0.5rem; }
+    .header[data-menu-enhanced="false"]:has(.menu[open]) .toggle {
+        color: var(--foreground);
+        background: var(--background);
+    }
+    .toggle:active, .actions > a:active { background: color-mix(in srgb, currentColor 12%, transparent); }
     .hamburger {
-        width: 17px;
+        width: 20px;
+    }
+}
+@media (width < 22.5rem) {
+    .toggle, .actions > a {
+        gap: 0.25rem;
+        font-size: var(--caption-size);
     }
 }
 @media (prefers-reduced-motion: reduce) {

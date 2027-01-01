@@ -78,3 +78,16 @@
         will-change: auto;
     }
 }
+
+@media (width < 48rem) {
+    .pageFrame[data-page="home"] .heroContent {
+        min-block-size: clamp(23rem, calc(var(--stable-viewport-height) - 10.25rem), 42rem);
+    }
+
+    .pageFrame[data-page="home"] .heroBackdrop {
+        inset-block: 0;
+        animation: none;
+        transform: none;
+        will-change: auto;
+    }
+}

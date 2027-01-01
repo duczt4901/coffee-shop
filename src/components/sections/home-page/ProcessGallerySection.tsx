@@ -26,7 +26,7 @@ export function ProcessGallerySection(): ReactElement {
             <div data-process-gallery className={styles.galleryGrid}>
                 <div data-process-feature className={styles.stickyPhoto}>
                     <ImageReveal>
-                        <Image src={images.home_image_coffee_parchment_drying} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className={styles.photoImage} />
+                        <Image src={images.home_image_coffee_parchment_drying} alt="" fill sizes="(min-width: 48rem) 50vw, 67vw" className={styles.photoImage} />
                     </ImageReveal>
                 </div>
 
@@ -34,12 +34,12 @@ export function ProcessGallerySection(): ReactElement {
                     <div className={styles.photoPair}>
                         <div className={styles.photoFrame}>
                             <ImageReveal parallax={80}>
-                                <Image src={images.home_image_coffee_harvest_bucket} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className={styles.photoImage} />
+                                <Image src={images.home_image_coffee_harvest_bucket} alt="" fill sizes="(min-width: 48rem) 25vw, 34vw" className={styles.photoImage} />
                             </ImageReveal>
                         </div>
                         <div className={styles.photoFrame}>
                             <ImageReveal parallax={60}>
-                                <Image src={images.home_image_raised_coffee_drying_beds} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className={styles.photoImage} />
+                                <Image src={images.home_image_raised_coffee_drying_beds} alt="" fill sizes="(min-width: 48rem) 25vw, 34vw" className={styles.photoImage} />
                             </ImageReveal>
                         </div>
                     </div>

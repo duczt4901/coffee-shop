@@ -2,6 +2,7 @@ import { products, type Product } from "@/data/products";
 
 export function wholesaleHref(product?: Product, variationId?: number, sample = false) {
     const params = new URLSearchParams();
+    params.set("chu-de", sample ? "mau-thu" : "ban-si");
     if (product) {
         params.set("hat", product.category.toLowerCase());
         params.set("sp", String(product.wooId));

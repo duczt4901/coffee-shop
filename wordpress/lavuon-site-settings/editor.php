@@ -19,7 +19,9 @@ function settings_url( $tab ) {
 
 function settings_tabs() {
 	$tabs = [
-		'contact' => [ 'Liên hệ', '/^site_(?:phone|zalo_url|email|address_)/', 'Hiển thị ở chân trang, trang Liên hệ và các nút gọi điện, nhắn Zalo.' ],
+		'technical' => [ 'SEO và liên kết', '/^site_technical_/', 'Chỉnh chuyển hướng 301 cho đường dẫn cũ. Đồng bộ và dựng lại website để áp dụng.' ],
+		'business' => [ 'Doanh nghiệp và dịch vụ', '/^site_business_/', 'Điện thoại, email và mạng xã hội lấy từ Liên hệ. Tên và logo lấy từ Yoast. Bỏ trống thông tin chưa xác nhận.' ],
+		'contact' => [ 'Liên hệ', '/^site_(?:phone|zalo_url|facebook_|email|address_)/', 'Hiển thị ở chân trang, trang Liên hệ và các nút liên lạc.' ],
 		'policy' => [ 'Chính sách bán hàng', '/^site_policy_/', 'Các mục [trống] sẽ hiển thị trên website. Điền theo hồ sơ và quy định thực tế trước khi bán hàng. Mục không áp dụng cần ghi rõ. Phí và ngưỡng miễn phí lấy từ WooCommerce → Phí giao hàng.' ],
 		'nav' => [ 'Điều hướng', '/^site_(?:nav_|drawer_)/', 'Thứ tự liên kết chính dùng chung cho menu và chân trang.' ],
 		'footer' => [ 'Footer và tư vấn', '/^site_(?:footer_|contact_)/', 'Nhãn và nội dung biểu mẫu tư vấn trên toàn website.' ],
@@ -124,11 +126,6 @@ add_action( 'add_meta_boxes', static function ( $type, $post ) {
 			}
 			if ( migrated() ) echo '<p><a href="' . esc_url( admin_url( 'edit.php?post_type=lavuon_faq' ) ) . '">Thư viện hỏi đáp</a></p>';
 		}, $type, 'side' );
-	}
-	if ( $type === 'post' ) {
-		add_meta_box( 'lavuon-internal', 'Là Vườn · Bài viết', static function () {
-			echo '<p>Đang chuẩn bị nội dung. Hãy lưu bản nháp. Website chưa mở danh sách, chuyên mục và đường dẫn bài viết.</p>';
-		}, 'post', 'side', 'high' );
 	}
 	if ( $type === 'product' ) {
 		add_meta_box( 'lavuon-catalog', 'Là Vườn · Kiểm tra sản phẩm', __NAMESPACE__ . '\\product_notes', 'product', 'side' );

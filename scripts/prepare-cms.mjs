@@ -9,6 +9,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { configuredPageIds, defaultBase, generatePages, readReleaseRevision } from "./generate-pages.mjs";
 import { generateProducts } from "./generate-products.mjs";
 import { generatedFiles, mediaPaths, mediaReference, readStorefrontData } from "./lib/storefront-media.mjs";
+import { generateSeo } from "./generate-seo.mjs";
 
 const snapshotPath = "wordpress/storefront-snapshot.json.gz";
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -56,8 +57,12 @@ async function readSnapshot(root) {
 }
 
 async function materialize(root, snapshot) {
-    for (const [file, bytes] of mediaFiles(snapshot)) await writeChanged(root, file, bytes);
-    for (const file of generatedFiles) await writeChanged(root, file, snapshot.data[file]);
+    const media = mediaFiles(snapshot);
+    const data = { ...snapshot.data };
+    const seo = generateSeo(data);
+    for (const [file, bytes] of media) await writeChanged(root, file, bytes);
+    for (const file of generatedFiles) await writeChanged(root, file, data[file]);
+    await writeChanged(root, "src/data/seo.ts", seo);
 }
 
 async function restoreSnapshot(root, env) {
@@ -90,8 +95,9 @@ export async function prepareCms({ root = new URL("../", import.meta.url), env =
         const options = { root: staging, baseUrl: sourceFor(env).baseUrl, env, fetch };
         let snapshot;
         try {
-            await generateProducts(options);
-            await generatePages({ ...options, expectedRevision });
+            const sharedSettings = {};
+            await generateProducts({ ...options, onSettings(value) { sharedSettings.value = value; } });
+            await generatePages({ ...options, sharedSettings, expectedRevision });
             snapshot = await captureSnapshot(staging, env);
         } catch (error) {
             if (mode === "live" || !availabilityError(error)) throw error;

@@ -9,6 +9,8 @@ type Turnstile = {
         size: "compact" | "flexible";
         retry: "never";
         "response-field": false;
+        "before-interactive-callback": () => void;
+        "after-interactive-callback": () => void;
         callback: (token: string) => void;
         "error-callback": () => void;
         "expired-callback": () => void;
@@ -67,6 +69,8 @@ export async function runTurnstile(container: HTMLElement, siteKey: string, sign
                 size: container.clientWidth < 300 ? "compact" : "flexible",
                 retry: "never",
                 "response-field": false,
+                "before-interactive-callback": () => container.setAttribute("data-interactive", ""),
+                "after-interactive-callback": () => container.removeAttribute("data-interactive"),
                 callback: resolve,
                 "error-callback": rejectChallenge,
                 "expired-callback": rejectChallenge,
@@ -79,6 +83,7 @@ export async function runTurnstile(container: HTMLElement, siteKey: string, sign
         window.clearTimeout(timer);
         if (abort) signal.removeEventListener("abort", abort);
         if (widget) turnstile.remove(widget);
+        container.removeAttribute?.("data-interactive");
     }
 }
 

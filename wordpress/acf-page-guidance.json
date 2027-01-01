@@ -172,64 +172,62 @@
       },
       {
         "key": "field_coffee_wholesale_standards_title",
-        "label": "Lấy sỉ · Tiêu đề",
+        "label": "Chứng chỉ · Tiêu đề",
         "name": "wholesale_standards_title",
         "type": "text",
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 1,
-        "default_value": "Trước khi đặt lô đầu tiên",
+        "default_value": "Chứng chỉ và danh hiệu",
         "maxlength": 10000
       },
       {
         "key": "field_coffee_wholesale_standards_intro",
-        "label": "Lấy sỉ · Giới thiệu",
+        "label": "Chứng chỉ · Giới thiệu",
         "name": "wholesale_standards_intro",
-        "type": "textarea",
+        "type": "text",
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 1,
-        "default_value": "Khi trao đổi với Vườn, bạn có thể dùng những câu hỏi này để tính lượng hạt cần nhập và chi phí cho quán.",
-        "maxlength": 10000,
-        "rows": 3,
-        "new_lines": ""
+        "default_value": "Danh sách minh họa, chưa phải chứng chỉ và danh hiệu của Là Vườn.",
+        "maxlength": 10000
       },
       {
         "key": "field_coffee_wholesale_standards_item_1",
-        "label": "Lấy sỉ · Lượng nhập",
+        "label": "Chứng chỉ · Mục 1",
         "name": "wholesale_standards_item_1",
         "type": "text",
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "Lần đầu cần lấy bao nhiêu kg? Có thể ghép nhiều dòng hạt không?",
+        "default_value": "ISO 22000 · Quản lý an toàn thực phẩm",
         "maxlength": 10000
       },
       {
         "key": "field_coffee_wholesale_standards_item_2",
-        "label": "Lấy sỉ · Mẫu thử",
+        "label": "Chứng chỉ · Mục 2",
         "name": "wholesale_standards_item_2",
         "type": "text",
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "Gói mẫu có bao nhiêu gram và chi phí gửi mẫu là bao nhiêu?",
+        "default_value": "HACCP · Kiểm soát mối nguy trong chế biến",
         "maxlength": 10000
       },
       {
         "key": "field_coffee_wholesale_standards_item_3",
-        "label": "Lấy sỉ · Báo giá",
+        "label": "Chứng chỉ · Mục 3",
         "name": "wholesale_standards_item_3",
         "type": "text",
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "Giá tính theo từng đơn hay tổng lượng hạt quán nhập mỗi tháng?",
+        "default_value": "4C · Sản xuất cà phê bền vững",
         "maxlength": 10000
       },
       {
         "key": "field_coffee_wholesale_standards_item_4",
-        "label": "Lấy sỉ · Lịch giao",
+        "label": "Chứng chỉ · Mục 4",
         "name": "wholesale_standards_item_4",
         "type": "text",
         "instructions": "Cập nhật rồi build/deploy để website nhận nội dung mới.",
         "required": 0,
-        "default_value": "Khi nào quán nhận được hạt và cần đặt lại trước bao lâu?",
+        "default_value": "OCOP · Mỗi xã một sản phẩm",
         "maxlength": 10000
       }
     ],

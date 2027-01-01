@@ -30,3 +30,8 @@
 .productGrid {
     @apply product-grid self-stretch;
 }
+
+@media (width < 48rem) {
+    .sectionKicker { font-size: var(--label-size); font-style: normal; }
+    .sectionTitle { font-size: var(--section-heading-size); line-height: 1.15; }
+}

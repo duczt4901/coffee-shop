@@ -1,16 +1,24 @@
 .lookup {
-    width: min(46rem, var(--content-frame));
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    gap: clamp(3rem, 7vw, 7rem);
+    width: min(78rem, var(--content-frame));
     margin-inline: auto;
     padding-block: clamp(5rem, 9vw, 9rem) var(--section-space-large);
-    text-align: center;
     line-height: 1.7;
 }
+.search {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--site-header-height) + 1.5rem);
+    min-width: 0;
+}
 .lookup h1 {
-    font-size: clamp(2.5rem, 5vw, 4.4rem);
+    font-size: clamp(2.5rem, 4vw, 4rem);
     line-height: 1.1;
     margin-bottom: 1rem;
 }
-.lookup > header p, .lookup > p {
+.search header p, .search > p {
     color: var(--muted-foreground);
     font-size: 0.925rem;
     text-wrap: pretty;
@@ -20,16 +28,53 @@
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
-.form, .lookup > header {
-    max-width: 34rem;
-    margin-inline: auto;
-}
 .form {
     display: grid;
     gap: 1.35rem;
     margin-block: 2rem 1.5rem;
     text-align: left;
 }
-.challenge:empty { display: none; }
-.feedback:not(:empty) { margin-bottom: 1.5rem; }
+.submitArea { min-width: 0; }
+.feedback { min-width: 0; align-self: start; }
+.feedback:has(.placeholder), .feedback:has(.error) {
+    align-self: center;
+    text-align: center;
+}
+.placeholder {
+    width: min(78%, 24rem);
+    margin-inline: auto;
+    color: color-mix(in srgb, var(--muted-foreground) 40%, var(--background));
+    opacity: 0.65;
+}
 .lookup .error { color: #9a3829; }
+
+@media (width < 56rem) {
+    .lookup {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--layout-gap);
+        max-width: 40rem;
+        text-align: center;
+    }
+    .search { position: static; width: min(100%, 34rem); margin-inline: auto; }
+    .placeholder { width: min(65%, 15rem); }
+}
+
+@media (width < 48rem) {
+    .lookup { padding-block: var(--group-space) var(--section-space); line-height: var(--body-leading); }
+    .lookup h1 { font-size: var(--page-heading-size); line-height: 1.12; text-wrap: balance; }
+    .search header p, .search > p { font-size: var(--body-size); }
+    .form { gap: 1.25rem; margin-block: var(--layout-gap) var(--heading-gap); }
+    .search > p a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: var(--touch-size);
+    }
+    .lookup .error {
+        padding: var(--grid-gap) 1rem;
+        background: var(--white);
+        border-inline-start: 2px solid currentColor;
+        text-align: start;
+        font-size: var(--label-size);
+    }
+}

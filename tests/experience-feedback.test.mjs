@@ -17,6 +17,7 @@ function load(file, imports = {}, globals = {}) {
         require(name) {
             if (name.endsWith(".css")) return { default: new Proxy({}, { get: (_, key) => key }), __esModule: true };
             if (name in imports) return imports[name];
+            if (name === "@/components/ui/useButtonFeedback") return load("src/components/ui/useButtonFeedback.ts", imports, globals);
             if (name === "react/jsx-runtime") return jsxRuntime;
             throw new Error(`Unexpected import: ${name}`);
         },
@@ -39,9 +40,10 @@ const variationCommerce = load("src/lib/commerce.ts", {
     "../data/products": { products: [variableProduct, ...catalog.products.slice(1)], getProduct: slug => slug === variableProduct.slug ? variableProduct : catalog.getProduct(slug) },
 }, { URLSearchParams });
 const Link = ({ children, ...props }) => React.createElement("a", props, children);
-const Button = ({ children, fullWidth, dark, ...props }) => React.createElement("button", { ...props, "data-dark": dark || undefined, "data-full-width": fullWidth || undefined }, children);
+const Button = ({ children, fullWidth, dark, feedback, inline, ...props }) => React.createElement("button", { ...props, "data-dark": dark || undefined, "data-full-width": fullWidth || undefined }, children);
 const Quantity = () => null;
 const baseImports = {
+    "@/lib/analytics": { measure() {}, commerceEvent() {}, orderMeasurement() {} },
     "@/data/sales-policy": load("src/data/sales-policy.ts", { "./page-content": { siteContent: {} } }),
     "next/link": { default: Link, __esModule: true },
     "next/navigation": { useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push() {} }) },
@@ -55,9 +57,8 @@ const baseImports = {
     "@/lib/product-url": load("src/lib/product-url.ts"),
     "@/lib/native-motion": { observeScroll: () => () => {} },
     "@/lib/checkout-config": { ...checkoutConfig, loadCheckoutConfig: async () => testPolicy },
-    "@/lib/order-progress": load("src/lib/order-progress.ts"),
+    "@/lib/checkout-challenge": load("src/lib/checkout-challenge.ts"),
     "@/lib/smooth-scroll": { getSmoothScroll: () => undefined },
-    "./OrderProgress": { OrderProgress: () => null },
     "@/components/ui/SkeletonImage": { SkeletonImage: () => null },
     "@/components/ui/EditorialReveal": { EditorialReveal: ({ children }) => children, RevealLine: () => null },
     "@/components/ui/Button": { Button },
@@ -119,6 +120,27 @@ function mount(file, exportName, imports, globals = {}) {
         flush() { effects.splice(0).forEach(run => run()); },
     };
 }
+
+test("button holds success for three seconds after entry, then finishes the return transition", t => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    for (const reduced of [false, true]) {
+        const view = mount("src/components/ui/useButtonFeedback.ts", "useButtonFeedback", {}, {
+            window: { matchMedia: () => ({ matches: reduced }), setTimeout, clearTimeout },
+        });
+        view.render().confirm();
+        assert.equal(view.render().complete, true);
+        view.flush();
+        t.mock.timers.tick((reduced ? 0 : 900) + 2999);
+        assert.equal(view.render().complete, true);
+        t.mock.timers.tick(1);
+        const returning = view.render();
+        assert.equal(returning.complete, false);
+        assert.equal(returning.visible, true);
+        view.flush();
+        t.mock.timers.tick(reduced ? 220 : 400);
+        assert.equal(view.render().visible, false);
+    }
+});
 
 function nodes(tree) {
     if (Array.isArray(tree)) return tree.flatMap(nodes);
@@ -337,7 +359,7 @@ test("failed background verification can be retried at submit without an automat
     session.dispose();
 });
 
-test("checkout verifies before submit, retries with a fresh token and only clears accepted lines", async () => {
+test("checkout verifies on submit, retries with a fresh token and only clears accepted lines", async () => {
     const items = [{ ...primary, quantity: 3 }];
     const requests = [];
     const confirmed = [];
@@ -355,7 +377,6 @@ test("checkout verifies before submit, retries with a fresh token and only clear
         localStorage: { getItem: key => storage.get(key), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) },
         crypto: { randomUUID: () => `checkout-key-${requests.length}`, subtle: crypto.subtle }, TextEncoder,
         FormData: class {
-            has(key) { return key === "terms" || key === "privacy"; }
             get(key) { return { name: "  Người mua  ", phone: "+84 900 000 000", city: "Thành phố Hà Nội", ward: "Phường Ba Đình" }[key] ?? ""; }
         },
         fetch: async (_path, options) => {
@@ -375,14 +396,10 @@ test("checkout verifies before submit, retries with a fresh token and only clear
     assert.equal(initial.config, undefined);
     view.flush();
     await new Promise(resolve => setImmediate(resolve));
-    const beforeConsent = render();
-    view.flush();
-    assert.equal(challenges, 0);
-    beforeConsent.setDataConsent(true);
     const order = render();
     view.flush();
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(challenges, 1);
+    assert.equal(challenges, 0);
     assert.equal(requests.length, 0);
     const firstSubmit = order.submit(event);
     await order.submit(event);

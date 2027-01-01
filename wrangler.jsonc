@@ -3,6 +3,9 @@
 	"name": "coffee-shop",
 	"main": "worker/index.ts",
 	"keep_vars": true,
+	"vars": {
+		"GA4_MEASUREMENT_ID": "G-JXNZSSB3G4"
+	},
 	"compatibility_date": "2026-08-21",
 	"assets": {
 		"binding": "ASSETS",
@@ -56,6 +59,11 @@
 		]
 	},
 	"ratelimits": [
+		{
+			"name": "CONTACT_RATE_LIMITER",
+			"namespace_id": "73014",
+			"simple": { "limit": 5, "period": 60 }
+		},
 		{
 			"name": "LOOKUP_RATE_LIMITER",
 			"namespace_id": "73013",

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Là Vườn Coffee · Hồ sơ Google</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 5%;max-width:980px;font:16px/1.55 system-ui;color:#05293d;background:#f5f2ea}
+h1,h2{font:normal clamp(28px,4vw,44px)/1.1 Georgia;margin:.5em 0}
+h2{font-size:30px}
+section{background:white;padding:clamp(16px,4vw,36px);margin:24px 0}
+a{color:#11634e;text-underline-offset:3px}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+button,input,textarea,select{font:inherit;color:inherit;padding:10px;border:1px solid #bbc8c6;background:white;min-width:0}
+button{background:#05293d;color:white;cursor:pointer;border:0}
+button:hover{background:#11634e}
+input,textarea,select{width:100%}
+label{display:block;margin:14px 0 4px;font-weight:600}
+.copyRow{display:flex;gap:6px}
+.copyRow button{flex:none}
+li{margin-bottom:10px}
+summary{cursor:pointer;font-weight:bold;padding:12px 0}
+details{border-top:1px solid #dadfd9;padding-bottom:10px}
+small,output{display:block;margin:8px 0}
+#notice{background:#fff1ce;padding:12px}
+</style>
+<header>
+<strong>LÀ VƯỜN COFFEE · LÂM HÀ</strong>
+<h1>Hồ sơ Google & liên kết</h1>
+<p id="notice">Bản làm việc riêng. Website đang giữ noindex, nofollow. Chưa gửi sitemap, yêu cầu lập chỉ mục hay công bố hồ sơ.</p>
+<nav><a href="#search">01 Search Console</a><a href="#business">02 Google Maps</a><a href="#links">03 Backlink</a></nav>
+<small id="saveState" role="status">Bản nháp tự lưu trong trình duyệt này nếu được phép. Không đồng bộ với Google hay WordPress.</small>
+<button id="backup">Tải bản nháp JSON</button>
+<label for="restore">Mở lại bản nháp đã tải (thay dữ liệu hiện tại)</label>
+<input type="file" id="restore" accept=".json">
+</header>
+<main>
+<section id="search">
+<h2>01 · Xác minh tên miền</h2>
+<ol>
+<li>Mở <a href="https://search.google.com/search-console/welcome">Search Console</a> bằng tài khoản chủ sở hữu. Chọn <b>Domain</b>, nhập <b>lavuon.cafe</b>, chọn <b>Continue</b>. Chọn xác minh thủ công bằng TXT rồi sao chép toàn bộ giá trị bắt đầu bằng <code>google-site-verification=</code>.</li>
+<li>Trong <a href="https://dash.cloudflare.com/">Cloudflare</a> chọn <b>lavuon.cafe → DNS → Records → Add record</b>. Type <b>TXT</b>, Name <b>@</b>, Content là giá trị vừa sao chép, TTL <b>Auto</b>. Chọn <b>Save</b>. Giữ nguyên các bản ghi khác.</li>
+<li>Quay lại Google chọn <b>Verify</b>. Nếu chưa thấy bản ghi, đợi DNS cập nhật và thử lại. Giữ TXT sau khi thành công. <a href="https://support.google.com/webmasters/answer/9008080?hl=en">Hướng dẫn xác minh</a>.</li>
+<li>Dừng tại đây. Để trống <b>Sitemaps</b> và bỏ qua <b>Request indexing</b>. Sau khi được phép mở tìm kiếm mới đối chiếu trang thật và gửi sitemap.xml.</li>
+</ol>
+<label for="txt">Đối chiếu TXT tùy chọn · không lưu mã</label>
+<input id="txt" placeholder="google-site-verification=…" autocomplete="off">
+<button id="check">Tra DNS công khai</button>
+<output id="result">Chỉ gửi tên miền đến Google Public DNS khi bấm. Kết quả xác minh chính thức nằm trong Search Console.</output>
+<p>Sau xác minh, dùng tài khoản có quyền Editor của GA4 và Verified owner của Search Console. Vào <a href="https://analytics.google.com/">GA4</a> → Admin → Product links → Search Console Links → Link. Chọn lavuon.cafe và web stream G-JXNZSSB3G4. <a href="https://support.google.com/analytics/answer/10737381?hl=en">Cách liên kết</a>.</p>
+</section>
+<section id="business">
+<h2>02 · Chuẩn bị Google Business Profile</h2>
+<p><a href="https://www.google.com/maps/search/?api=1&amp;query=L%C3%A0+V%C6%B0%E1%BB%9Dn+Coffee+L%C3%A2m+H%C3%A0+0356597539">Tìm trên Maps</a> bằng tên, địa chỉ và số điện thoại. Nếu đã có, chọn <b>Claim this business</b> hoặc yêu cầu quyền quản lý. Chỉ <a href="https://business.google.com/add">tạo mới</a> khi đã loại trừ trùng lặp và sẵn sàng công khai.</p>
+<div id="fields"></div>
+<p>Chỉ hiển thị địa chỉ khi có biển hiệu cố định và nhân viên đón khách trong giờ đã khai. Kiểm tra tên hành chính, mã bưu chính và ghim đúng lối vào. Nếu còn trực tiếp đến phục vụ khách, thêm vùng thực tế. Bỏ qua vùng chỉ gửi qua đơn vị vận chuyển. <a href="https://support.google.com/business/answer/9157481?hl=en">Điều kiện hồ sơ kết hợp</a>.</p>
+<p>Trong <b>Business category</b>, thử tìm “Coffee roasters” nếu hoạt động chính là rang cà phê. Chọn mục chính xác nhất Google cung cấp. Chuẩn bị ảnh mặt tiền, biển hiệu, thiết bị và sản phẩm thật. Làm theo phương thức xác minh được Google đưa ra. <a href="https://support.google.com/business/answer/14271705?hl=en">Nếu Google yêu cầu video</a>.</p>
+<p>Trong WordPress → Cài đặt → Là Vườn → Doanh nghiệp và dịch vụ, nhập giờ từng ngày theo dạng 07:00-11:30, 13:00-18:00, khu vực cách nhau bằng dấu chấm phẩy và URL Maps thật. Tên thương hiệu trên web chỉnh trong Yoast → Site representation. Đối chiếu thủ công với Google.</p>
+<small>GA4 hiện loại tham số truy vấn khỏi page_location. Dùng URL sạch và xem Website clicks trong Performance của hồ sơ khi có dữ liệu.</small>
+</section>
+<section id="links">
+<h2>03 · Theo dõi backlink</h2>
+<p>Đây là cơ hội cần kiểm tra. Chưa gửi tin hay xác nhận liên kết nào. Ưu tiên nơi có quan hệ thực tế. Chỉ dùng mẫu khi thông tin đúng và đã sẵn sàng giới thiệu website.</p>
+<div id="prospects"></div>
+<p>Sau khi có liên kết, mở trang nguồn để kiểm tra đích. Đối chiếu hàng tháng trong Search Console → Links → External links → Top linking sites → Export. <a href="https://support.google.com/webmasters/answer/9049606?hl=en">Báo cáo chỉ hiển thị mẫu</a>. Không mua liên kết để tăng hạng. Với quảng cáo, yêu cầu bên đăng đánh dấu rel="sponsored" theo <a href="https://developers.google.com/search/docs/essentials/spam-policies">chính sách Google</a>.</p>
+</section>
+</main>
+<script>
+const byId = id => document.getElementById(id)
+const key = 'lavuon.google.draft.v1'
+const controls = new Map()
+function field(parent, id, label, value='', rows=0, choices=[]) {
+  const title = document.createElement('label')
+  title.htmlFor = id
+  title.textContent = label
+  const input = document.createElement(choices.length ? 'select' : rows ? 'textarea' : 'input')
+  input.id = id
+  if (rows) input.rows = rows
+  for (const choice of choices) input.add(new Option(choice, choice))
+  input.value = value
+  const row = document.createElement('div')
+  row.className = 'copyRow'
+  row.append(input)
+  if (!choices.length) {
+    const copy = document.createElement('button')
+    copy.textContent = 'Copy'
+    copy.setAttribute('aria-label','Sao chép ' + label)
+    copy.onclick = async () => {
+      if (!input.value.trim()) return input.focus()
+      try { await navigator.clipboard.writeText(input.value); copy.textContent='Đã chép' }
+      catch { input.select(); copy.textContent='Ctrl+C' }
+      setTimeout(()=>copy.textContent='Copy',1800)
+    }
+    row.append(copy)
+  }
+  parent.append(title,row)
+  controls.set(id,input)
+  input.oninput = save
+}
+const fields = byId('fields')
+field(fields,'sign','Business name · điền đúng biển hiệu, tên web hiện là Là Vườn Coffee')
+field(fields,'phone','Phone','0356597539')
+field(fields,'address','Address · cần xác nhận','92, Đinh Văn Lâm Hà, Lâm Đồng 66300, Vietnam')
+field(fields,'website','Website','https://lavuon.cafe/')
+field(fields,'description','Business description · bản gợi ý','Là Vườn Coffee ở Lâm Hà, Lâm Đồng, cung cấp cà phê rang mộc Robusta và Arabica cho người pha tại nhà và các quán. Vườn tư vấn chọn hạt theo gu phin, espresso hoặc pha lọc. Bạn có thể ghé trực tiếp, đặt online hoặc liên hệ để trao đổi nhu cầu của quán.',5)
+field(fields,'hours','Hours · ghi rõ từng ngày có người đón khách','',4)
+field(fields,'areas','Service areas · khu vực trực tiếp đến phục vụ')
+field(fields,'maps','Google Maps · liên kết sau xác minh')
+function prospect(id,name,message,url) {
+  const box=document.createElement('details')
+  const title=document.createElement('summary')
+  title.textContent=name
+  box.append(title)
+  if (url) {
+    const a=document.createElement('a')
+    a.href=url
+    a.textContent='Xem nguồn tham khảo'
+    box.append(a)
+  }
+  field(box,id+'draft','Mẫu liên hệ',message,5)
+  field(box,id+'source','URL trang đặt liên kết')
+  field(box,id+'date','Ngày kiểm tra và ghi chú')
+  field(box,id+'status','Trạng thái','Chưa kiểm tra',0,['Chưa kiểm tra','Phù hợp','Đã hỏi','Đã kiểm tra link thật','Không phù hợp'])
+  byId('prospects').append(box)
+}
+prospect('partner','01 · Quán đang dùng hạt của Vườn','Chào anh chị, nếu quán có trang giới thiệu hạt đang pha, Vườn có thể gửi ảnh và thông tin đúng dòng hạt quán đang dùng. Nếu hữu ích cho khách, anh chị có thể dẫn đến https://lavuon.cafe/san-pham/ để khách xem thêm thông tin hạt.')
+prospect('mention','02 · Bài viết đã nhắc Là Vườn','Chào anh chị, cảm ơn anh chị đã giới thiệu Là Vườn Coffee. Nếu bạn đọc cần tìm đúng địa chỉ và số điện thoại của Vườn, anh chị có thể bổ sung trang liên hệ https://lavuon.cafe/lien-he/ vào đoạn giới thiệu được không?','https://www.google.com/search?q=%22L%C3%A0+V%C6%B0%E1%BB%9Dn+Coffee%22+-site%3Alavuon.cafe')
+prospect('local','03 · Chương trình xúc tiến thương mại Lâm Đồng','Chào anh chị, Là Vườn Coffee tại Lâm Hà muốn tìm hiểu các chương trình kết nối nhà cung cấp cà phê với quán. Anh chị có thể cho biết điều kiện tham gia và cách gửi hồ sơ sản phẩm cho kỳ tiếp theo không? Thông tin cung ứng của Vườn tại https://lavuon.cafe/cung-cap/','https://langbiang.lamdong.gov.vn/chi-tiet-tin-tuc/?param=mo-rong-thi-truong-thong-qua-hoat-dong-xuc-tien-thuong-mai-a3809f02-ed6d-4f20-b9cd-a058993d5a0c')
+prospect('association','04 · VICOFA · kiểm tra điều kiện hội viên','Kính gửi Hiệp hội Cà phê – Ca cao Việt Nam, Là Vườn Coffee muốn tìm hiểu điều kiện tham gia Hiệp hội và quy trình cập nhật thông tin doanh nghiệp trong danh sách hội viên nếu đủ điều kiện. Website của chúng tôi là https://lavuon.cafe/','https://vicofa.org.vn/')
+function snapshot() {return JSON.stringify(Object.fromEntries(Array.from(controls,([id,input])=>[id,input.value])),null,2)}
+function save() {
+  try { localStorage.setItem(key,snapshot()); byId('saveState').textContent='Đã lưu trên trình duyệt này. Tải JSON trước khi chuyển máy hoặc đổi tên file HTML.' }
+  catch { byId('saveState').textContent='Trình duyệt chặn lưu. Hãy tải JSON trước khi đóng.' }
+}
+function restore(raw) {
+  const data=JSON.parse(raw)
+  for (const [id,input] of controls) {
+    if (typeof data[id]!=='string' || (input.options && !Array.from(input.options).some(o=>o.value===data[id]))) throw Error()
+  }
+  for (const [id,input] of controls) input.value=data[id]
+}
+try {const raw=localStorage.getItem(key); if(raw) restore(raw)}
+catch {byId('saveState').textContent='Không đọc được bản lưu. Có thể mở lại file JSON.'}
+byId('backup').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}))
+  a.download='lavuon-google.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+byId('restore').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file) return
+  try {restore(await file.text());save()} catch {alert('Tệp không đúng định dạng bản nháp Là Vườn.')}
+  e.target.value=''
+}
+byId('check').onclick=async()=>{
+  const result=byId('result')
+  const token=byId('txt').value.trim()
+  if(!/^google-site-verification=[A-Za-z0-9_-]+$/.test(token)) {
+    result.textContent='Dán đầy đủ bản ghi TXT của Search Console.'
+    return
+  }
+  result.textContent='Đang tra DNS…'
+  try {
+    const response=await fetch('https://dns.google/resolve?name=lavuon.cafe&type=TXT',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+    const data=await response.json()
+    if(!response.ok || data.Status!==0) throw Error()
+    const found=(data.Answer||[]).some(r=>r.type===16 && r.data.replaceAll('"','')===token)
+    result.textContent=found?'TXT trùng khớp. Quay lại Search Console bấm Verify.':'Chưa thấy mã này. Kiểm tra Content và thử lại sau khi DNS cập nhật.'
+  } catch {result.textContent='Không tra được DNS. Hãy kiểm tra trực tiếp bằng Verify trong Search Console.'}
+}
+</script>
+</html>

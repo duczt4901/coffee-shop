@@ -4,6 +4,7 @@ import type { YoastHead } from "./wordpress";
 export type Breadcrumb = { name: string; path?: string };
 
 export type PageSeo = {
+    sitemapImages?: string[];
     title?: string;
     description?: string;
     ogTitle?: string;

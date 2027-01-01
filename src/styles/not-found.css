@@ -24,3 +24,14 @@
     @apply body-copy;
     color: var(--muted-foreground);
 }
+
+@media (width < 48rem) {
+    [data-page="not-found"] {
+        padding-block: var(--section-space);
+        justify-items: center;
+        text-align: center;
+    }
+    [data-page="not-found"]::before { inline-size: 7rem; }
+    [data-page="not-found"] > p { text-align: center; text-wrap: pretty; }
+    [data-page="not-found"] > a { width: min(100%, 22rem); margin-block-start: 0.5rem; }
+}

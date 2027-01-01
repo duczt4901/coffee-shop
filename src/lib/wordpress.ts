@@ -56,6 +56,8 @@ const postSchema = z.object({
     excerpt: rendered,
     date: z.string().optional(),
     modified: z.string().optional(),
+    date_gmt: z.string().nullish(),
+    modified_gmt: z.string().nullish(),
     status: z.string().optional(),
     categories: z.array(id).default([]),
     tags: z.array(id).default([]),
@@ -90,6 +92,7 @@ const siteSettingsSchema = z.object({
     fields: z.record(z.string(), z.unknown()),
     images: z.record(z.string(), z.number().int().nonnegative()),
     seo: z.object({
+        productBatch: z.boolean().optional(),
         name: z.string(), description: z.string(), shortName: z.string().optional(), organization: z.string().optional(),
         breadcrumbs: z.boolean().optional(), separator: z.string().optional(), sitemap: z.boolean().optional(), public: z.boolean().optional(),
         openGraph: z.boolean().optional(), twitter: z.boolean().optional(),
@@ -251,6 +254,10 @@ export function createWordPressClient(options: { baseUrl?: string; timeoutMs?: n
         getSiteIcon() {
             return request("", z.object({ site_icon: z.number().int().nonnegative().nullish() }), { _fields: "site_icon" })
                 .then(({ data }) => data.site_icon ?? 0);
+        },
+        getProductSeoBatch(ids: number[]) {
+            return request("lavuon/v1/seo", z.object({ products: z.record(z.string(), yoastHead.nullable()) }),
+                { products: ids.map(id => positiveId(id)).join(",") }).then(({ data }) => data.products);
         },
         getProductSeo(productId: number) {
             return request(`lavuon/v1/product-seo/${positiveId(productId)}`, yoastHead.nullable()).then(({ data }) => data);

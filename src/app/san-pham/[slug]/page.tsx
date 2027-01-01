@@ -1,6 +1,7 @@
 import { productsImages as images } from "@/data/page-images";
 import { deliveryAnswer, productQuestions, returnsCopy } from "@/data/faq";
-import { faqContent, homeContent, productsContent as content, siteContent, siteSeo } from "@/data/page-content";
+import { faqContent, homeContent, productsContent as content, siteContent } from "@/data/page-content";
+import { getSeo, siteSeo } from "@/data/seo";
 import { FaqItem } from "@/app/faq/FaqContent";
 import type { Metadata } from "next";
 import manifest from "../../../../wordpress/page-fields.json";
@@ -15,7 +16,8 @@ import { formatShippingCopy } from "@/lib/shipping-copy";
 import { createMetadata } from "@/lib/metadata";
 import { productHref, productHeading } from "@/lib/product-url";
 import { ProductSchema } from "@/components/seo/ProductSchema";
-import { getProduct, productDescriptions, products, productSeo } from "@/data/products";
+import { getProduct, productDescriptions, products } from "@/data/products";
+import { formatProductCopy } from "@/lib/product-copy";
 import { BreadcrumbSchema } from "@/components/seo/json-ld";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { ProductPurchase } from "@/components/commerce/ProductPurchase";
@@ -45,7 +47,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
               description: product.tagline,
               path: productHref(product),
               image: product.image,
-              page: productSeo[product.slug],
+              imageAlt: product.imageAlt || productHeading(product),
           })
         : {};
 }
@@ -56,7 +58,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
     if (!product) notFound();
     const productPath = productHref(product);
-    const yoastTrail = productSeo[product.slug]?.breadcrumbs ?? [];
+    const yoastTrail = getSeo(productPath)?.breadcrumbs ?? [];
     const productLabel = yoastTrail.find(item => item.path === productPath)?.name;
     const breadcrumb = siteSeo.breadcrumbs === false ? [] : [
         ...yoastTrail.filter(item => item.path === "/"),
@@ -74,7 +76,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ...Object.entries(product.labelInfo ?? {}),
     ];
 
-    const description = productDescriptions[product.slug];
+    const description = formatProductCopy(productDescriptions[product.slug] ?? "");
     const promotion = formatShippingCopy(labels.products_promotion_note ?? defaults.products_promotion_note.default);
     const returnsAnswer = (
         <p>
@@ -105,12 +107,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
     return (
         <article data-page="product" className={styles.product}>
-            <BreadcrumbSchema path={productPath} items={breadcrumb} seo={productSeo[product.slug]} />
+            <BreadcrumbSchema path={productPath} items={breadcrumb} seo={getSeo(productPath)} />
             <ProductSchema product={product} />
             <ProductPurchase key={product.slug} product={product} promotion={promotion} orderDetails={orderDetails}>
                 <EditorialReveal as="section" data-section="product-specifications" className={styles.specifications} aria-labelledby="product-specs-title">
                     <h2 id="product-specs-title" data-reveal="words">
-                        {labels.products_specs_heading || defaults.products_specs_heading.default}
+                        {formatProductCopy(labels.products_specs_heading || defaults.products_specs_heading.default)}
                     </h2>
                     <dl data-product-specs>
                         {details.map(([label, value], index) => (
@@ -121,10 +123,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
                         ))}
                     </dl>
                 </EditorialReveal>
-                <EditorialReveal as="section" data-section="product-description" data-product-information className={styles.information} aria-labelledby="product-information-title">
-                    <h2 id="product-information-title" data-reveal="words">
-                        {labels.products_description_heading || defaults.products_description_heading.default}
-                    </h2>
+                <EditorialReveal as="section" data-section="product-description" data-product-information className={styles.information}
+                    aria-label={labels.products_description_heading || defaults.products_description_heading.default}>
                     <div data-product-description>
                         <SkeletonHtml html={description} className={styles.description} />
                     </div>

@@ -8,3 +8,20 @@ export function policy(key: string) {
     const value = fields["site_policy_" + key];
     return typeof value === "string" && value.trim() ? value.trim() : unsetPolicy;
 }
+
+export function policyEntries(labels: Record<string, string>) {
+    const entries: [string, string][] = [];
+    const missing: string[] = [];
+    for (const [key, label] of Object.entries(labels)) {
+        const value = policy(key);
+        if (value === unsetPolicy) missing.push(label);
+        else entries.push([label, value]);
+    }
+    return { entries, missing };
+}
+
+export const deliveryLabels = {
+    carrier: "Đơn vị giao hàng",
+    delivery: "Thời gian dự kiến",
+    tax: "Thuế và phí khác",
+};

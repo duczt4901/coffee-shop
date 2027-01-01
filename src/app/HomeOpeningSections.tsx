@@ -38,7 +38,7 @@ export function HomeOpeningSections() {
     return (
         <div className={styles.editorialOpening}>
             <section data-section="coffee-intro" data-coffee-print="after bottom" className={`${editorialStyles.editorialTypography} ${styles.introLayout} ${print.corner}`} aria-labelledby="about-everyday-title">
-                <Photo className={styles.introPhoto} src={aboutImages.about_image_ripe_coffee_cherries} alt="Sắc đỏ và xanh của những trái cà phê chín" sizes="(min-width: 721px) 36vw, 100vw" />
+                <Photo className={styles.introPhoto} src={aboutImages.about_image_ripe_coffee_cherries} alt="Sắc đỏ và xanh của những trái cà phê chín" sizes="(min-width: 48rem) 36vw, 100vw" />
                 <EditorialReveal as="div" className={styles.introCopy} data-coffee-print="before">
                     <h2 id="about-everyday-title">
                         {content.about_h2_7}
@@ -66,7 +66,7 @@ export function HomeOpeningSections() {
                 <div data-section-four-images data-image-reveal-sequence className={styles.journeyGallery} role="group" aria-label={home.home_journey_gallery}>
                     {journeyPhotos.map(({ src, alt, title, verse: [firstLine, secondLine] }) => (
                         <figure key={alt}>
-                            <Photo as="div" src={src} alt={alt} sizes="(min-width: 768px) 25vw, 50vw" />
+                            <Photo as="div" className={styles.journeyPhoto} src={src} alt={alt} sizes="(min-width: 48rem) 25vw, (min-width: 23.5rem) 50vw, 34vw" />
                             <EditorialReveal as="figcaption" className={styles.journeyCaption}>
                                 <h3 data-reveal="block">{title}</h3>
                                 <span data-reveal="block" className={styles.journeyVerse}>{firstLine}<br />{secondLine}</span>

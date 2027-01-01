@@ -40,10 +40,10 @@ export function SiteHeader() {
         const scrollPosition = () => Math.max(0, Math.min(window.scrollY, root.scrollHeight - window.innerHeight));
         let lastY = scrollPosition();
         let hidden = false;
+        let last: typeof position | undefined;
         return observeScroll(() => {
             const y = scrollPosition();
             const hideAt = getScrollViewportHeight() * 0.8;
-            const headerHeight = header.offsetHeight;
             // Ignore trackpad jitter and mobile overscroll when deciding which way to slide.
             const delta = y - lastY;
             if (y === 0 || y < hideAt || lastY < hideAt || Math.abs(delta) >= 4) {
@@ -51,13 +51,11 @@ export function SiteHeader() {
                 lastY = y;
             }
             const bounds = media?.getBoundingClientRect();
-            const overHero = !!bounds && bounds.top <= 1 && bounds.bottom > headerHeight;
+            const overHero = !!bounds && bounds.top <= 1 && bounds.bottom > header.offsetHeight;
             const blurred = overHero && y > blurAfter;
-            setPosition((previous) => (
-                previous.overHero === overHero && previous.blurred === blurred && previous.hidden === hidden
-                    ? previous
-                    : { overHero, blurred, hidden }
-            ));
+            if (last && last.overHero === overHero && last.blurred === blurred && last.hidden === hidden) return;
+            last = { overHero, blurred, hidden };
+            setPosition(last);
         });
     }, [pathname]);
 

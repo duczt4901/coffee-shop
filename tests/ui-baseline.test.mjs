@@ -11,6 +11,8 @@ const styles = new Proxy({}, { get: (_, name) => name });
 const Link = ({ children, ...props }) => React.createElement("a", { ...props, prefetch: undefined }, children);
 const Pass = ({ children }) => children;
 const modules = {
+    "@/lib/analytics": { measure() {}, commerceEvent() {}, orderMeasurement() {} },
+    "@/components/ui/AnalyticsConsent": { PrivacyOptions: () => null },
     react: React,
     "react/jsx-runtime": jsxRuntime,
     "next/link": { default: Link, __esModule: true },
@@ -41,9 +43,14 @@ const modules = {
 modules["@/lib/site-config"] = { siteConfig: modules["@/lib/database"].database };
 modules["@/data/page-content"] = load("src/data/page-content.ts");
 modules["@/data/page-images"] = load("src/data/page-images.ts");
+modules["@/data/products"] = load("src/data/products.ts");
+modules["@/lib/product-url"] = load("src/lib/product-url.ts");
 modules["@/lib/commerce"] = load("src/lib/commerce.ts", { "../data/products": load("src/data/products.ts") });
 modules["@/lib/checkout-config"] = load("src/lib/checkout-config.ts", { "../data/page-content": modules["@/data/page-content"] });
 modules["@/lib/shipping-copy"] = load("src/lib/shipping-copy.ts");
+modules["@/lib/product-copy"] = load("src/lib/product-copy.ts");
+modules["@/data/faq"] = load("src/data/faq.ts", { "./page-content": modules["@/data/page-content"] });
+modules["@/components/ui/useButtonFeedback"] = load("src/components/ui/useButtonFeedback.ts");
 
 function load(file, overrides = {}, globals = {}) {
     const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
@@ -73,14 +80,14 @@ function load(file, overrides = {}, globals = {}) {
 test("server header has a native menu, centered wordmark and cart without a Zalo header button", () => {
     const { SiteHeader } = load("src/components/layout/SiteHeader.tsx");
     const html = renderToStaticMarkup(React.createElement(SiteHeader));
-    assert.match(html, /<header[^>]*data-over-hero="true"[^>]*class="header"/);
+    assert.match(html, /<header[^>]*data-scroll-hidden="false"[^>]*class="header"/);
     assert.doesNotMatch(html, /data-site-notice|Đóng thông báo/);
     assert.doesNotMatch(html, /data-scroll-ready/);
     assert.match(html, /<details[^>]*class="menu"[^>]*><summary/);
     const menu = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
     assert.equal((menu.match(/href="\/san-pham\/"/g) ?? []).length, 1);
     assert.equal((menu.match(/href="\/faq\/"/g) ?? []).length, 1);
-    assert.match(menu, /href="\/faq\/"[^>]*><span>Câu hỏi thường gặp<\/span>/);
+    assert.match(menu, /href="\/faq\/"[^>]*>Câu hỏi thường gặp<\/a>/);
     assert.doesNotMatch(menu, /<div[^>]*class="panel"[^>]*aria-hidden="true"|<a[^>]*tabindex="-1"/);
     assert(!html.includes("Điều hướng nhanh") && !html.includes("VI-VN"));
     assert(html.includes('class="toggleLabel">Menu</span>'));
@@ -229,47 +236,52 @@ test("benefits use a labeled strip, empty icon slots and a native modal dialog",
     assert(html.includes(renderToStaticMarkup(React.createElement("dd", null, shippingCopy))), "the dialog renders the CMS shipping policy copy");
 });
 
-test("only the home header starts transparent over its hero in the server HTML", () => {
-    for (const [pathname, overHero] of [["/", true], ["/ve-chung-toi/", false], ["/cung-cap/", false], ["/san-pham/robusta/", false], ["/faq/", false]]) {
-        const { SiteHeader } = load("src/components/layout/SiteHeader.tsx", { "next/navigation": { usePathname: () => pathname } });
-        const html = renderToStaticMarkup(React.createElement(SiteHeader));
-        assert(html.includes(`data-over-hero="${overHero}"`));
-    }
+test("header slides independently without animating document or viewport dimensions", () => {
+    const header = readFileSync("src/components/layout/SiteHeader.module.css", "utf8");
+    const global = readFileSync("src/styles/globals.css", "utf8");
+    assert(header.includes('.header:not([data-over-hero]):has(~ main [data-hero-media])'));
+    assert(header.includes('translate: 0 -100%'));
+    assert(header.includes('details[open], :focus-visible'));
+    assert.doesNotMatch(global, /--visible-header-height|--site-header-translate/);
 });
 
 test("footer places contact information below navigation and keeps a separate consultation form", () => {
     const button = load("src/components/ui/Button.tsx", { "./RollingLabel": load("src/components/ui/RollingLabel.tsx") });
     const { SiteFooter } = load("src/components/layout/SiteFooter.tsx", {
         "@/components/ui/Button": button,
-        "@/data/contact": { ...modules["@/data/contact"], SEO_ADDRESS: ["Lorem ipsum"], SEO_EMAIL: "lorem@example.com" },
+        "@/components/ui/ContactChannels": load("src/components/ui/ContactChannels.tsx", {
+            "@/data/seo": { businessContact: { addressText: "Lâm Hà", mapUrl: "https://www.google.com/maps/", schedule: [] } },
+            "@/data/contact": { ...modules["@/data/contact"], ZALO_HANDLE: "/0356597539", FACEBOOK_URL: "#" },
+        }),
         "@/components/ui/ContactForm": load("src/components/ui/ContactForm.tsx", {
             "./Button": button,
             "next/navigation": { usePathname: () => "/", useSearchParams: () => new URLSearchParams() },
             "@/lib/wholesale": { wholesaleSelection: () => "" },
+            "@/lib/contact-topics": load("src/lib/contact-topics.ts"),
+            "@/lib/checkout-turnstile": {},
         }, { process: { env: {} } }),
         "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
-        "@/lib/site-config": { siteConfig: JSON.parse(readFileSync("src/data/db.json", "utf8")) },
+        "@/lib/site-config": load("src/lib/site-config.ts", { "@/data/db.json": JSON.parse(readFileSync("src/data/db.json", "utf8")) }),
     });
     const html = renderToStaticMarkup(React.createElement(SiteFooter));
-    const [footer, coffee] = html.split("</footer>");
+    const [footer, afterFooter] = html.split("</footer>");
     assert.doesNotMatch(footer, /lavuon-wordmark/);
     const footerLinks = title => {
         const nav = footer.match(new RegExp(`<nav aria-labelledby="${title}"[\\s\\S]*?<\\/nav>`))?.[0] ?? "";
         return [...nav.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     };
-    const primary = ["/ve-chung-toi/", "/cau-chuyen/", "/san-pham/", "/cung-cap/"];
+    const primary = ["/ve-chung-toi/", "/cau-chuyen/", "/san-pham/", "/cung-cap/", "/lien-he/"];
     assert.deepEqual(footerLinks("footer-explore-title"), primary);
-    assert.deepEqual(footerLinks("footer-menu-title"), ["/", "/faq/", "/tra-cuu-don-hang/", "/chinh-sach/", "/bao-mat/", "/lien-he/"]);
+    assert.deepEqual(footerLinks("footer-menu-title"), ["/", "/faq/", "/tra-cuu-don-hang/", "/chinh-sach/", "/bao-mat/"]);
     assert.match(footer, /href="\/tra-cuu-don-hang\/">Tra cứu đơn hàng<\/a>/);
     const consultation = footer.match(/<section class="consultation" aria-labelledby="footer-consultation-title">[\s\S]*?<\/section>/)?.[0] ?? "";
-    assert.match(consultation, /Cùng Vườn chọn hạt phù hợp\.[\s\S]*?<form[^>]*>[\s\S]*?name="name"[\s\S]*?name="contactInfo"[\s\S]*?Sao chép nội dung rồi gửi cho Vườn trong Zalo\.[\s\S]*?Soạn tin nhắn Zalo[\s\S]*?<\/form>/);
+    assert.match(consultation, /Cùng Vườn chọn hạt phù hợp\.[\s\S]*?<form[^>]*>[\s\S]*?name="name"[\s\S]*?name="contactInfo"[\s\S]*?Chủ đề liên hệ[\s\S]*?Nhận tư vấn[\s\S]*?<\/form>/);
     assert.match(footer, /<div class="navigationColumn"><nav aria-labelledby="footer-menu-title"[\s\S]*?<\/nav><address[^>]+aria-label="Liên hệ"/);
     assert.match(footer, /© Là Vườn Coffee/);
     assert.doesNotMatch(footer, /Chậm một chút, đậm một ngày/);
-    assert.match(footer, /<address[^>]*>[\s\S]*Lorem ipsum[\s\S]*href="https:\/\/zalo\.me\/0356597539"[\s\S]*lorem@example\.com[\s\S]*<\/address>/);
-    assert.match(coffee, /data-footer-coffee-media/);
-    assert.deepEqual([...coffee.matchAll(/<a[^>]*href="([^"]+)"/g)].map(([, href]) => href), ["/san-pham/", "/cung-cap/"]);
-    assert.equal((coffee.match(/data-label=/g) ?? []).length, 2);
+    assert.match(footer, /<address[^>]*>[\s\S]*lorem@example\.com[\s\S]*Lâm Hà[\s\S]*href="https:\/\/zalo\.me\/0356597539"[\s\S]*<\/address>/);
+    assert.doesNotMatch(html, /data-footer-coffee/);
+    assert.doesNotMatch(afterFooter, /<(nav|section|a)\b/);
     assert(!html.includes("data-reveal-pending"));
 });
 
@@ -302,24 +314,29 @@ test("checkout keeps its static entry point when availability is managed by WooC
 
 test("header hides when scrolling down from 80% of the stable viewport and tracks the home hero separately", () => {
     for (const pathname of ["/", "/san-pham/ca-phe-robusta-lam-dong/"]) {
-        let effect, sync, stopped = false, state, bottom = 900;
+        let effect, sync, stopped = false, state, bottom = 900, renders = 0;
         const events = { scrollY: 0, innerHeight: 900 };
         const { SiteHeader } = load("src/components/layout/SiteHeader.tsx", {
             react: { ...React, useRef: value => ({ current: value }), useLayoutEffect: setup => { effect ??= setup; }, useEffect() {}, useState(initial) {
                 state = initial;
-                return [initial, update => { state = update(state); }];
+                return [initial, update => { renders++; state = typeof update === "function" ? update(state) : update; }];
             } },
             "@/components/ui/useEnhancedDisclosure": { useEnhancedDisclosure: () => ({ detailsRef: {}, panelRef: {}, enhanced: false, open: false, nativeOpen: false, setOpen() {} }) },
             "@/lib/native-motion": { observeScroll(update) { sync = update; update(); return () => { stopped = true; }; } },
             "next/navigation": { usePathname: () => pathname },
-        }, { document: { documentElement: { scrollHeight: 3000 }, querySelector: () => ({ getBoundingClientRect: () => ({ bottom }) }) }, window: events, getComputedStyle: () => ({ fontSize: "16px" }) });
+        }, { document: { documentElement: { scrollHeight: 3000 }, querySelector: selector => selector.includes("hero-media")
+            ? (pathname === "/" ? { getBoundingClientRect: () => ({ top: 0, bottom }) } : null)
+            : pathname.startsWith("/san-pham/") ? {} : null }, window: events, getComputedStyle: () => ({ fontSize: "16px" }) });
         const tree = SiteHeader();
         tree.props.ref.current = { offsetHeight: 100 };
         const cleanup = effect();
         for (const [scrollY, hidden] of [[200, false], [639, false], [640, true], [700, true], [698, true], [680, false], [700, true], [639, false], [0, false]]) {
             events.scrollY = scrollY;
             sync();
-            assert.equal(state.hidden, hidden, `at scrollY=${scrollY} on ${pathname}`);
+            assert.equal(state.hidden, pathname === "/" && hidden, `at scrollY=${scrollY} on ${pathname}`);
+            const previous = renders;
+            sync();
+            assert.equal(renders, previous, "Unchanged scroll state does not schedule another render");
         }
         assert.equal(state.overHero, pathname === "/");
         if (pathname === "/") {
@@ -387,10 +404,10 @@ test("FAQ navigation shares a URL and keyboard destination across layouts", () =
                 matchMedia: () => ({ matches: reduced }),
             },
         });
-        const [mobileNav, content] = FaqContent().props.children;
-        const desktopNav = content.props.children[1].props.children[0];
+        const [, mobileNav, layout] = FaqContent().props.children.props.children;
+        const desktopNav = layout.props.children[0];
         const desktopLink = desktopNav.props.children.find((link) => link.props.href === "#cach-pha");
-        const expected = ["stop", "start", ["focus", { preventScroll: true }], { behavior: reduced ? "instant" : "smooth", block: "start" }];
+        const expected = [["focus", { preventScroll: true }], { behavior: "instant", block: "start" }];
         const click = { button: 0, preventDefault: () => calls.push("prevent") };
         assert.equal(desktopLink.props["data-transition-ignore"], "true");
         desktopLink.props.onClick({ ...click, ctrlKey: true });

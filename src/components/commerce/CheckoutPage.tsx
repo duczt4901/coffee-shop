@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
+import { commerceEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/Button";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { getCheckoutItems } from "@/lib/commerce";
@@ -40,8 +41,19 @@ function Checkout({ requested }: { requested: string[] }) {
         selection: JSON.stringify(requested),
     });
 
+    const started = useRef(false);
+    useEffect(() => {
+        if (!cart.ready || noItems || order.receipt || started.current) return;
+        const begin = () => {
+            if (commerceEvent("begin_checkout", order.lines)) started.current = true;
+        };
+        begin();
+        window.addEventListener("lavuon:analytics-ready", begin);
+        return () => window.removeEventListener("lavuon:analytics-ready", begin);
+    }, [cart.ready, noItems, order.receipt, order.lines]);
+
     if (order.receipt) {
-        return <OrderReceipt receipt={order.receipt} timeline={order.timeline} warning={order.warning} />;
+        return <OrderReceipt receipt={order.receipt} warning={order.warning} />;
     }
 
     return (

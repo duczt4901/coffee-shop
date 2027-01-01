@@ -4,6 +4,7 @@ import { FeaturedProductsSection } from "@/components/sections/home-page";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { ImageReveal } from "@/components/ui/ImageReveal";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
+import { FACEBOOK_URL } from "@/data/contact";
 import { storyContent as content } from "@/data/page-content";
 import { homeImages, storyImages as images, wholesaleImages } from "@/data/page-images";
 import { ProcessSteps, StepNumber } from "@/components/sections/ProcessSteps";
@@ -82,7 +83,7 @@ export default function StoryPage() {
                     <section aria-labelledby="story-brew-title">
                         <figure className={styles.brew} data-coffee-print="before bottom">
                             <StepNumber value={chapters.length + 1} />
-                            <StoryPhoto className={styles.brewPhoto} src={images.story_image_coffee_drinks_assortment} alt="Những tách cà phê đã hoàn thiện" sizes="(min-width: 98rem) 70rem, (min-width: 62rem) 72vw, (min-width: 48rem) 31.25rem, (min-width: 30rem) calc(80vw - 4rem), calc(72vw - 3.6rem)" />
+                            <StoryPhoto className={styles.brewPhoto} src={images.story_image_coffee_drinks_assortment} alt="Những tách cà phê đã hoàn thiện" sizes="(min-width: 98rem) 70rem, (min-width: 62rem) 72vw, (min-width: 34rem) 31.25rem, (min-width: 24rem) calc(100vw - 2.5rem), calc(100vw - 2rem)" />
                             <figcaption>
                                 <EditorialReveal className={styles.brewHeading}>
                                     <h3 id="story-brew-title" data-reveal="words">{content.story_step_brew_title}</h3>
@@ -96,6 +97,7 @@ export default function StoryPage() {
             </div>
 
             <FeaturedProductsSection />
+            <p className={styles.follow}><a href={FACEBOOK_URL}>Theo dõi Là Vườn trên Facebook <span aria-hidden="true">↗</span></a></p>
         </article>
     );
 }

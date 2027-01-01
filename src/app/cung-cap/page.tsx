@@ -2,10 +2,10 @@ import { ProcessSteps } from "@/components/sections/ProcessSteps";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { EditorialHero } from "@/app/ve-chung-toi/EditorialHero";
 import editorialStyles from "@/app/ve-chung-toi/page.module.css";
-import { BreadcrumbSchema } from "@/components/seo/json-ld";
+import { business, businessContact } from "@/data/seo";
+import { BreadcrumbSchema, JsonLd } from "@/components/seo/json-ld";
 import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
-import { ZALO_URL } from "@/data/contact";
 import { wholesaleQuestions as questions } from "@/data/faq";
 import { wholesaleContent as content } from "@/data/page-content";
 import { productsImages, storyImages, wholesaleImages as images } from "@/data/page-images";
@@ -48,6 +48,7 @@ export default function WholesalePage() {
     return (
         <article className={editorialStyles.editorialTypography}>
             <BreadcrumbSchema path="/cung-cap/" />
+            {business.services.map(service => <JsonLd key={String(service["@id"])} data={service} />)}
             <EditorialHero
                 image={images.wholesale_image_hero}
                 eyebrow={content.wholesale_eyebrow}
@@ -60,32 +61,44 @@ export default function WholesalePage() {
                 }
             >
                 <WholesaleCatalogue />
+                {business.customServices && business.services.map(service => (
+                    <section key={service["@id"]} className={styles.service}>
+                        <h2>{service.name}</h2>
+                        <p>{service.description}</p>
+                        {service.areaServed && <p>{service.areaServed.join(", ")}</p>}
+                        {service.offers && <p>{service.offers.price.toLocaleString("vi-VN")} ₫</p>}
+                    </section>
+                ))}
+                {!business.customServices && businessContact.methods.length > 0 && (
+                    <p className={styles.service}>{businessContact.methods.join(" · ")}</p>
+                )}
 
-                <section className={styles.benefits} aria-labelledby="wholesale-benefits-title">
-                    <header className={styles.benefitsHeading} data-coffee-print="after" data-reveal-skip>
+                <EditorialReveal as="section" className={styles.benefits} aria-labelledby="wholesale-benefits-title">
+                    <header className={styles.benefitsHeading} data-coffee-print="after">
                         <h2 id="wholesale-benefits-title">{content.wholesale_benefits_title}</h2>
                     </header>
-                    <EditorialReveal root as="ul" className={styles.benefitRows} role="list">
+                    <ul className={styles.benefitRows} role="list">
                         {benefits.map(({ title, description, image, alt }, index) => (
-                            <li key={index} className={styles.benefitRow} data-reveal-wrap>
-                                <div data-reveal="block" className={styles.benefitImage} data-coffee-print={index === 1 ? "after" : undefined}>
+                            <li key={index} className={styles.benefitRow}>
+                                <div data-reveal="fade" data-image-reveal-skip className={styles.benefitImage} data-coffee-print={index === 1 ? "after" : undefined}>
                                     <SkeletonImage
                                         src={image}
                                         alt={alt}
                                         fill
                                         sizes="(min-width: 80rem) 34rem, (min-width: 48rem) 50vw, 100vw"
                                         loading="lazy"
+                                        revealOnLoad={false}
                                         className={styles.benefitPhoto}
                                     />
                                 </div>
-                                <div className={styles.benefitCopy} data-reveal-skip>
+                                <div className={styles.benefitCopy}>
                                     <h3>{title}</h3>
                                     <p>{description}</p>
                                 </div>
                             </li>
                         ))}
-                    </EditorialReveal>
-                </section>
+                    </ul>
+                </EditorialReveal>
 
                 <section className={styles.process} aria-labelledby="wholesale-process-title">
                     <EditorialReveal as="header" className={`${styles.processHeading} ${print.sprigs}`} data-coffee-print="before after">
@@ -121,7 +134,6 @@ export default function WholesalePage() {
                             <p data-reveal="lines">{content.wholesale_contact_intro}</p>
                             <div className={styles.actions}>
                                 <RevealLink href={wholesaleHref()}>{content.wholesale_contact_cta}</RevealLink>
-                                <RevealLink href={ZALO_URL} variant="dark">{content.wholesale_contact_zalo}</RevealLink>
                             </div>
                         </div>
                     </EditorialReveal>

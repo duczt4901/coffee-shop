@@ -122,7 +122,6 @@ export function releaseMetadata(env = process.env) {
 }
 
 export async function readReleaseRevision(env = process.env, send = fetch) {
-    assert.notEqual(env.WORDPRESS_BLOG_PUBLIC, "true", "Blog publication is disabled");
     const baseUrl = env.WOOCOMMERCE_API_BASE_URL || defaultBase;
     const client = createWordPressClient({ baseUrl, fetch: send, timeoutMs: 45000 });
     const { target, marker, commit } = releaseMetadata(env);
@@ -132,10 +131,10 @@ export async function readReleaseRevision(env = process.env, send = fetch) {
     return settings.revision;
 }
 
-export async function generatePages({ expectedRevision, baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
+export async function generatePages({ sharedSettings, expectedRevision, baseUrl = process.env.WOOCOMMERCE_API_BASE_URL || defaultBase, fetch: send = fetch, root = new URL("../", import.meta.url), env = process.env } = {}) {
     const client = createWordPressClient({ baseUrl, fetch: send, timeoutMs: 45000 });
     const ids = configuredPageIds(env, baseUrl);
-    const settings = await readSiteSettings(client, env, baseUrl);
+    const settings = sharedSettings ? sharedSettings.value : await readSiteSettings(client, env, baseUrl);
     if (expectedRevision) assert.equal(settings?.revision, expectedRevision, "WordPress changed during sync");
     const managed = settings?.storefront;
     if (managed) {
@@ -237,6 +236,19 @@ export async function generatePages({ expectedRevision, baseUrl = process.env.WO
         } : page?.acf;
         for (const [key, field] of Object.entries(config.fields)) {
             let value = values ? values[key] : legacySiteContact[key] ?? field.default;
+            if (key.startsWith("site_technical_")) {
+                const rows = value ?? field.default;
+                assert(Array.isArray(rows), "Invalid SEO rows for " + key);
+                const columns = ["from", "to"];
+                fields[key] = rows.map(row => Object.fromEntries(columns.map(k => [k, String(row[k] ?? "").trim()])));
+                continue;
+            }
+            if (key === "site_business_services") {
+                fields[key] = Array.isArray(value) ? value.map(row => Object.fromEntries(
+                    ["name", "description", "url", "area", "price"].map(part => [part, wordPressText(String(row[part] ?? ""))])
+                )) : [];
+                continue;
+            }
             // Site Settings 1.0.2 predates the shared Explore cards.
             if (name === "site" && !managed && key.startsWith("site_explore_") && value === undefined) value = field.default;
             if (managed && name === "home") {

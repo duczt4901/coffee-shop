@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { AnalyticsConsent } from "@/components/ui/AnalyticsConsent";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { JsonLd } from "@/components/seo/json-ld";
 import { database } from "@/lib/database";
@@ -16,9 +17,7 @@ import { PageScrollbar } from "@/components/layout/PageScrollbar";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { CartDrawer } from "@/components/commerce/CartDrawer";
 import { ToastProvider } from "@/components/ui/Toast";
-import { siteImages } from "@/data/page-images";
-import { pageSeo, siteSeo } from "@/data/page-content";
-import { SEO_ADDRESS, SEO_EMAIL, ZALO_PHONE } from "@/data/contact";
+import { business, getSeo, siteSeo } from "@/data/seo";
 
 // This is local, generated code only. Ship it in the initial document so the
 // reveal never waits for a separate JavaScript download.
@@ -57,24 +56,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
                         name: database.site.name,
                         ...(database.site.shortName !== database.site.name ? { alternateName: database.site.shortName } : {}),
                         url: database.site.url,
-                        description: pageSeo["/"]?.description || database.site.description,
+                        description: getSeo("/")?.description || database.site.description,
                         ...(siteSeo.organization ? { publisher: { "@id": new URL("/#organization", database.site.url).href } } : {}),
                     }}
                 />
-                {siteSeo.organization && (
-                    <JsonLd data={{
-                        "@context": "https://schema.org",
-                        "@type": "Organization",
-                        "@id": new URL("/#organization", database.site.url).href,
-                        name: siteSeo.organization,
-                        url: database.site.url,
-                        logo: new URL(siteSeo.logo || siteImages.site_image_logo || "/images/brand/lavuon-wordmark.svg", database.site.url).href,
-                        ...(siteSeo.sameAs?.length ? { sameAs: siteSeo.sameAs } : {}),
-                        ...(ZALO_PHONE ? { telephone: ZALO_PHONE } : {}),
-                        ...(SEO_EMAIL ? { email: SEO_EMAIL } : {}),
-                        ...(SEO_ADDRESS.length ? { address: { "@type": "PostalAddress", streetAddress: SEO_ADDRESS.join(", ") } } : {}),
-                    }} />
-                )}
+                {business.organization && <JsonLd data={business.organization} />}
 
                 <svg aria-hidden="true" className="absolute" width="0" height="0">
                     <defs>
@@ -94,6 +80,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
                     </p>
                 )}
                 <noscript><style>{'[data-site-header]:has(~ main [data-hero-media]){position:relative}'}</style></noscript>
+                <AnalyticsConsent />
                 <SmoothScroll>
                     <ToastProvider>
                         <TransitionProvider>

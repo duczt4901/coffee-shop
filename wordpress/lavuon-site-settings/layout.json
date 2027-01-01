@@ -359,13 +359,13 @@
         "wholesale_image_step_3": "Quy trình · Ảnh bước 3",
         "wholesale_image_step_4": "Quy trình · Ảnh bước 4"
       },
-      "Trước khi đặt lô đầu tiên": {
-        "wholesale_standards_title": "Lấy sỉ · Tiêu đề",
-        "wholesale_standards_intro": "Lấy sỉ · Giới thiệu",
-        "wholesale_standards_item_1": "Lấy sỉ · Lượng nhập",
-        "wholesale_standards_item_2": "Lấy sỉ · Mẫu thử",
-        "wholesale_standards_item_3": "Lấy sỉ · Báo giá",
-        "wholesale_standards_item_4": "Lấy sỉ · Lịch giao"
+      "Chứng chỉ và danh hiệu": {
+        "wholesale_standards_title": "Chứng chỉ · Tiêu đề",
+        "wholesale_standards_intro": "Chứng chỉ · Giới thiệu",
+        "wholesale_standards_item_1": "Chứng chỉ · Mục 1",
+        "wholesale_standards_item_2": "Chứng chỉ · Mục 2",
+        "wholesale_standards_item_3": "Chứng chỉ · Mục 3",
+        "wholesale_standards_item_4": "Chứng chỉ · Mục 4"
       },
       "Hỏi đáp": {
         "wholesale_faq_title": "Hỏi đáp · Tiêu đề",

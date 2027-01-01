@@ -2,26 +2,31 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type SubmitEvent } from "react";
+import { ChevronDownIcon } from "@/components/ui/Chevron";
 import { Button } from "@/components/ui/Button";
-import { policy, policyVersion } from "@/data/sales-policy";
+import { useButtonFeedback } from "@/components/ui/useButtonFeedback";
+import { commerceEvent, measure, orderMeasurement } from "@/lib/analytics";
+import { PHONE_HREF, ZALO_PHONE } from "@/data/contact";
+import { deliveryLabels, policyEntries, policyVersion } from "@/data/sales-policy";
 import { RevealLine } from "@/components/ui/EditorialReveal";
 import { useToast } from "@/components/ui/Toast";
 import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem } from "@/lib/commerce";
 import { getShipping, loadCheckoutConfig, shippingPolicy, type StorefrontCheckoutConfig } from "@/lib/checkout-config";
-import { prepareCheckoutTurnstile } from "@/lib/checkout-turnstile";
-import { mark, type ReportStep, type Timeline } from "@/lib/order-progress";
-import { OrderProgress } from "./OrderProgress";
+import { CHECKOUT_CHALLENGE_ACTION } from "@/lib/checkout-challenge";
+import { runTurnstile } from "@/lib/checkout-turnstile";
 import type { Receipt } from "./OrderReceipt";
 import { openCartDrawer } from "./cart-drawer";
 import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
 
 type Outcome =
-    | { state: "idle" | "sending" }
+    | { state: "idle" }
+    | { state: "sending"; retry: boolean }
     | { state: "failed"; error: string; review?: boolean; unavailable?: boolean }
     | { state: "unknown"; reference: string; mismatch?: boolean }
     | { state: "success"; receipt: Receipt; warning: string };
 
+const deliveryInfo = policyEntries({ area: "Khu vực giao hàng", ...deliveryLabels });
 const pendingKey = "lavuon-cod-pending";
 const fingerprintKey = "lavuon-cod-fingerprint";
 async function fingerprint(reference: string, payload: string) {
@@ -71,15 +76,12 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     const notify = useToast();
     const [config, setConfig] = useState<StorefrontCheckoutConfig | null>();
     const [configVersion, setConfigVersion] = useState(0);
+    const { confirm: configLoaded, complete: configComplete, visible: configVisible } = useButtonFeedback();
+    const priceFeedback = useButtonFeedback();
+    const reviewFeedback = useButtonFeedback();
     const [outcome, setOutcome] = useState<Outcome>({ state: "idle" });
-    const [timeline, setTimeline] = useState<Timeline>({});
-    const report: ReportStep = (step, state, duration) => {
-        const now = Date.now();
-        setTimeline(prev => mark(prev, step, state, now, duration));
-    };
     const [prices, setPrices] = useState<Record<string, number>>({});
     const challengeContainer = useRef<HTMLDivElement>(null);
-    const [dataConsent, setDataConsent] = useState(false);
     const active = useRef<AbortController>(null);
     const lines = getCartLines(items).map(line => {
         const unitPrice = prices[cartItemKey(line)] ?? line.product.priceVnd;
@@ -97,30 +99,23 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
         loadCheckoutConfig(controller.signal).then(value => {
             if (controller.signal.aborted) return;
             setConfig(value);
-        }).catch(() => { if (!controller.signal.aborted) setConfig(null); });
+            if (configVersion > 0 && value.enabled) configLoaded();
+        }).catch(() => {
+            if (controller.signal.aborted) return;
+            setConfig(null);
+            measure("checkout_error", { reason: "config" });
+        });
         priorOrder().then(reference => {
             if (!controller.signal.aborted && reference && !active.current) setOutcome({ state: "unknown", reference });
         }).catch(() => { if (!controller.signal.aborted) setOutcome({ state: "failed", error: storageError }); });
         return () => controller.abort();
-    }, [enabled, configVersion]);
+    }, [enabled, configVersion, configLoaded]);
 
     const sending = outcome.state === "sending";
     const failed = outcome.state === "failed" ? outcome : null;
     const unresolved = outcome.state === "unknown" ? outcome.reference : "";
     const blocked = !!(failed?.review || failed?.unavailable || unresolved === previousCheckout);
-    const challenge = useRef<ReturnType<typeof prepareCheckoutTurnstile> | null>(null);
-    const siteKey = dataConsent && enabled && config?.enabled && !blocked && outcome.state !== "success" ? config.turnstileSiteKey : null;
-    useLayoutEffect(() => {
-        if (!siteKey || !challengeContainer.current) return;
-        const session = prepareCheckoutTurnstile(challengeContainer.current, siteKey);
-        challenge.current = session;
-        return () => {
-            challenge.current = null;
-            session.dispose();
-        };
-    }, [siteKey]);
     const reset = () => {
-        setTimeline({});
         setOutcome({ state: "idle" });
     };
     const fail = (error: string) => {
@@ -138,31 +133,34 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 if (unresolved === previousCheckout) localStorage.setItem("lavuon-cod-reviewed", "1");
                 else clearPending();
                 reset();
-                notify({ tone: "success", message: "Đã ghi nhận việc đối soát với cửa hàng." });
+                reviewFeedback.confirm();
             });
         } catch { notify({ tone: "error", message: storageError }); }
     }
 
     async function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (active.current || sending || blocked || outcome.state === "success" || !lines.length || !config?.enabled) return;
-        setTimeline(mark({}, "form", "running", Date.now()));
+        if (!enabled || active.current || sending || blocked || outcome.state === "success" || !lines.length || !config?.enabled) return;
+        measure("checkout_submit", { attempt: unresolved ? "retry" : "initial" });
         const form = new FormData(event.currentTarget);
-        if (!dataConsent || !form.has("privacy") || !form.has("terms")) return fail("Vui lòng xác nhận thông tin và điều kiện đặt hàng.");
         const customer = Object.fromEntries(["name", "phone", "email", "city", "ward", "address"].map(key => [key, String(form.get(key) ?? "").trim()]));
         if (!customer.city || !customer.ward) {
+            measure("checkout_error", { reason: "missing_address" });
             const missing = customer.city ? "ward" : "city";
             event.currentTarget.querySelector<HTMLButtonElement>(`[data-address-control="${missing}"]`)?.focus();
             return fail("Vui lòng chọn tỉnh / thành phố và phường / xã / đặc khu.");
         }
         customer.phone = normalizePhone(customer.phone);
         if (!/^0[35789]\d{8}$/.test(customer.phone)) {
+            measure("checkout_error", { reason: "invalid_phone" });
             event.currentTarget.querySelector<HTMLInputElement>('[name="phone"]')?.focus();
             return fail("Vui lòng nhập số di động Việt Nam hợp lệ.");
         }
         const controller = new AbortController();
         active.current = controller;
-        setOutcome({ state: "sending" });
+        priceFeedback.reset();
+        reviewFeedback.reset();
+        setOutcome({ state: "sending", retry: !!unresolved });
         const itemsSent = lines.map(({slug, variationId, quantity}) => ({ slug, variationId, quantity }));
         const displayed = lines.map(line => ({ price: line.unitPrice, size: line.product.sizeLabel }));
         let dispatched = "";
@@ -181,15 +179,16 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     return setOutcome({ state: "unknown", reference, mismatch: true });
                 }
                 if (!stillCurrent()) return fail(changed);
-                report("form", "done");
-                report("browser", "running");
-                const turnstileToken = await challenge.current?.take().catch(() => undefined);
-                if (!turnstileToken) return fail("Chưa xác minh được lượt đặt hàng. Vui lòng thử lại.");
+                const turnstileToken = challengeContainer.current && await runTurnstile(
+                    challengeContainer.current, config.turnstileSiteKey, controller.signal, CHECKOUT_CHALLENGE_ACTION,
+                ).catch(() => undefined);
+                if (!turnstileToken) {
+                    measure("checkout_error", { reason: "verification" });
+                    return fail("Chưa xác minh được lượt đặt hàng. Vui lòng thử lại.");
+                }
                 controller.signal.throwIfAborted();
                 if (!stillCurrent()) return fail(changed);
-                report("browser", "done");
-                report("request", "running");
-                const body = JSON.stringify({ reference, ...payload, shippingThreshold: config.freeShippingThreshold ?? undefined,
+                const body = JSON.stringify({ reference, ...payload, analytics: orderMeasurement(config.purchaseMeasurementId), shippingThreshold: config.freeShippingThreshold ?? undefined,
                     policyAcceptance: { terms: true, privacy: true, version: policyVersion }, turnstileToken });
                 if (!pending) {
                     localStorage.setItem(fingerprintKey, signature);
@@ -207,7 +206,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     return setOutcome({ state: "unknown", reference, mismatch: true });
                 }
                 if (rejected.get(result?.code) === status) {
-                    if (["product_changed", "shipping_changed", "price_changed"].includes(result.code)) report("request", "failed");
+                    measure("checkout_error", { reason: result.code });
                     clearPending();
                     dispatched = "";
                     if (!stillCurrent()) return fail(changed);
@@ -223,9 +222,8 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     if (!review && !unavailable) return fail(error);
                     return setOutcome({ state: "failed", error, review, unavailable });
                 }
-                report("request", "done");
-                report("receipt", "running");
                 if (status !== 202 || result?.accepted !== true || result.reference !== reference) {
+                    measure("checkout_error", { reason: "unconfirmed" });
                     return setOutcome({ state: "unknown", reference });
                 }
                 let warning = "Đơn đã được ghi nhận. Vui lòng kiểm tra lại giỏ hàng trước khi mua tiếp.";
@@ -235,11 +233,12 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                         warning = "";
                     }
                 } catch { /* Preserve the receipt even if cart storage fails. */ }
-                report("receipt", "done");
                 const orderNumber = /^\d{10,}$/.test(result.orderNumber) ? result.orderNumber : undefined;
                 setOutcome({ state: "success", receipt: { orderNumber, subtotal, shipping, items: lines, zalo: result.zalo }, warning });
+                commerceEvent("order_accepted", lines, { payment_type: "COD" });
             });
         } catch {
+            measure("checkout_error", { reason: dispatched ? "unknown" : "storage" });
             if (dispatched) setOutcome({ state: "unknown", reference: dispatched });
             else fail(storageError);
         } finally {
@@ -248,27 +247,46 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     }
 
     return { lines, subtotal, shipping, sending, challengeContainer, submit, config, blocked, unresolved, acknowledge,
-        dataConsent, setDataConsent, version,
-        timeline, mismatch: outcome.state === "unknown" && outcome.mismatch,
+        mismatch: outcome.state === "unknown" && outcome.mismatch,
         error: failed?.error ?? "", needsReview: failed?.review, unavailable: failed?.unavailable,
-        accept: () => { reset(); notify({ tone: "success", message: "Đã xác nhận giá mới." }); },
+        priceFeedback, reviewFeedback, configComplete, configVisible,
+        retryingOrder: outcome.state === "sending" && outcome.retry,
+        retrying: configVersion > 0 && config === undefined,
+        accept: () => { reset(); priceFeedback.confirm(); },
         receipt: outcome.state === "success" ? outcome.receipt : null,
         warning: outcome.state === "success" ? outcome.warning : "",
         reloadConfig: () => { setConfig(undefined); setConfigVersion(n => n + 1); } };
+}
+
+// Let phone users see the fields and totals immediately, including after a failed config request.
+function prepareFormReveal(form: HTMLFormElement | null) {
+    if (form && window.matchMedia("(width < 48rem)").matches) form.setAttribute("data-reveal-skip", "");
 }
 
 export function OrderForm({ order, informationId, hidden }: { order: ReturnType<typeof useOrder>; informationId: string; hidden?: boolean }) {
     const { shipping, lines, subtotal, sending, challengeContainer, error, submit, config, reloadConfig } = order;
     const { freeShippingThreshold, shippingFee } = config ?? shippingPolicy;
     const titleId = `${informationId}-title`;
+    const isRetry = !!order.unresolved || order.retryingOrder;
+    const submitLabel = isRetry ? "Gửi lại yêu cầu" : "Đặt hàng";
+    const consentId = `${informationId}-consent`;
+    const retryConfig = (config === null || order.retrying || order.configVisible) && (
+        <Button inline className={styles.textLink} onClick={reloadConfig} disabled={config !== null}
+            feedback={{ icon: "retry", pending: order.retrying, complete: order.configComplete, successLabel: "Đã tải" }}>
+            {order.retrying ? "Đang tải…" : "Thử lại"}
+        </Button>
+    );
     return (
-        <form action="/api/orders" method="post" aria-labelledby={titleId} onSubmit={submit} className={styles.layout} hidden={hidden}>
+        <form ref={prepareFormReveal} action="/api/orders" method="post" aria-labelledby={titleId} onSubmit={submit} className={styles.layout} hidden={hidden}>
             <fieldset id={informationId} data-reveal-wrap disabled={sending} className={styles.form}>
                 <legend id={titleId} data-reveal="block" className={`${styles.sectionTitle} ${styles.shippingTitle}`}>Thông tin giao hàng</legend>
-                <p className={styles.privacyNotice} data-reveal-skip>
-                    Là Vườn dùng thông tin để xử lý đơn, giao hàng và hỗ trợ sau mua. Xem{" "}
-                    <a href="/bao-mat/" target="_blank" rel="noopener noreferrer">cách sử dụng, chia sẻ và thời hạn lưu dữ liệu</a>.
-                </p>
+                {retryConfig && <p data-reveal-skip className={styles.configNotice}>
+                    {config === null && "Chưa thể nhận đơn. Vui lòng thử lại trước khi điền thông tin giao hàng. "}
+                    {retryConfig}
+                </p>}
+                {config?.enabled === false && <p data-reveal-skip className={styles.configNotice}>
+                    Cửa hàng đang tạm dừng nhận đơn COD. <Link href="/lien-he/?chu-de=don-hang#footer-consultation-title" className={styles.textLink}>Liên hệ cửa hàng</Link>
+                </p>}
                 <div className={styles.fields}>
                     <label data-reveal="block" htmlFor={`${informationId}-name`} className={`${styles.field} ${styles.wide}`}>
                         <span>Họ và tên <span className={styles.requiredMark} aria-hidden="true">*</span></span>
@@ -308,18 +326,32 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     <RevealLine className="text-[color:var(--line)]" />
                     <h3><span>Thanh toán khi nhận hàng (COD)</span></h3>
                     <p className={styles.muted}>
-                        Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng và tổng tiền trước khi giao. Bạn thanh toán khi nhận hàng.
+                        Cửa hàng sẽ kiểm tra tồn kho và gọi xác nhận giá, phí giao hàng, thời gian giao và tổng tiền. Bạn thanh toán khi nhận hàng.
                     </p>
-                    <p className={styles.muted}>Khu vực · {policy("area")}<br />Giao hàng · {policy("carrier")}<br />Thời gian dự kiến · {policy("delivery")}<br />Thuế và phí khác · {policy("tax")}</p>
+                    {deliveryInfo.entries.map(([label, value]) => (
+                        <p key={label} className={styles.muted}>{label} · {value}</p>
+                    ))}
+                    {deliveryInfo.missing.length > 0 && <p className={styles.muted}>
+                        Gọi <a href={PHONE_HREF} className={styles.textLink}>{ZALO_PHONE}</a> để hỏi thêm về giao hàng, thuế và phí.
+                    </p>}
                     <RevealLine side="bottom" className="text-[color:var(--line)]" />
                 </div>
+                <p className={styles.privacyNotice} data-reveal-skip>
+                    Là Vườn dùng thông tin để xử lý đơn, giao hàng và hỗ trợ sau mua. Xem{" "}
+                    <a href="/bao-mat/" target="_blank" rel="noopener noreferrer">cách sử dụng, chia sẻ và thời hạn lưu dữ liệu</a>.
+                </p>
             </fieldset>
             <aside data-reveal-wrap className={styles.summary}>
                 <h2>Đơn hàng của bạn</h2>
+                <button type="button" disabled={sending} onClick={event => openCartDrawer(event, event.currentTarget)}
+                    aria-haspopup="dialog" aria-controls="cart-drawer" className={styles.editCart}>
+                    <ChevronDownIcon />Chỉnh sửa giỏ hàng
+                </button>
                 <dl>
-                    {lines.map(line => (
+                    {lines.map((line, index) => (
                         <div key={cartItemKey(line)} data-reveal-wrap className={styles.summaryRow}>
-                            <RevealLine side="bottom" className="text-foreground/15" />
+                            {index === 0 && <RevealLine side="top" className="text-foreground/15" />}
+                            {index === lines.length - 1 && <RevealLine side="bottom" className="text-foreground/15" />}
                             <dt>
                                 {line.product.name}
                                 <br />
@@ -356,49 +388,52 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                     </div>
                     <div data-reveal-wrap className={`${styles.summaryRow} ${styles.total}`}>
                         <RevealLine side="bottom" className="text-foreground/15" />
-                        <dt>Tổng tiền{shipping === null && <small className={styles.feeNote}>Chưa gồm phí giao hàng</small>}</dt>
+                        <dt>{config ? "Tổng tiền" : "Tổng dự kiến"}{shipping === null && <small className={styles.feeNote}>Chưa gồm phí giao hàng</small>}</dt>
                         <dd className="whitespace-nowrap">{formatPrice(subtotal + (shipping ?? 0))}</dd>
                     </div>
                 </dl>
-                {config === null && <p className={styles.summaryNote} role="status">
-                    Chưa tải được cấu hình đặt hàng.{" "}
-                    <button type="button" className={styles.textLink} onClick={reloadConfig}>Thử lại</button>
+                {config === undefined && !order.retrying && <p className={styles.summaryNote} role="status" data-reveal-skip>Đang tải thông tin đặt hàng…</p>}
+                {retryConfig && <p className={styles.summaryNote} role="status" data-reveal-skip>
+                    {config === null && "Chưa xác nhận được phí giao hàng. "}
+                    {retryConfig}
                 </p>}
                 {error && <p role="alert" className={styles.error}>{error}</p>}
-                {order.needsReview && <button type="button" className={styles.textLink} onClick={order.accept}>Tôi đồng ý với giá mới</button>}
+                {(order.needsReview || order.priceFeedback?.visible) && (
+                    <Button inline className={styles.textLink} onClick={order.accept} disabled={!order.needsReview} aria-live="polite"
+                        feedback={{ icon: "price", complete: order.priceFeedback.complete, successLabel: "Đã xác nhận giá mới" }}>
+                        Tôi đồng ý với giá mới
+                    </Button>
+                )}
                 {order.unavailable && <p className={styles.summaryNote}>
                     <button type="button" className={styles.textLink} onClick={() => window.location.reload()}>Tải lại giá và tồn kho</button>
-                    {" · "}<Link href="/lien-he/" className={styles.textLink}>Liên hệ cửa hàng</Link>
+                    {" · "}<Link href="/lien-he/?chu-de=don-hang#footer-consultation-title" className={styles.textLink}>Liên hệ cửa hàng</Link>
                 </p>}
-                {order.unresolved && <div role="alert" className={styles.error}>
-                    <p>{order.unresolved === previousCheckout
-                        ? "Thiết bị còn một giao dịch từ phiên bản cũ. Hãy kiểm tra với cửa hàng trước khi đặt thêm."
-                        : <>Chưa rõ kết quả lần gửi đơn trước. {order.mismatch
-                            ? "Thông tin đã thay đổi. Hãy liên hệ cửa hàng trước khi đặt thêm."
-                            : "Bạn có thể gửi lại với thông tin như lần trước hoặc liên hệ cửa hàng để kiểm tra."}</>}</p>
-                    <Link href="/lien-he/" className={styles.textLink}>Liên hệ kiểm tra đơn</Link>{" · "}
-                    <button type="button" className={styles.textLink} onClick={order.acknowledge}>Tôi đã đối soát với cửa hàng</button>
+                {(order.unresolved || order.reviewFeedback?.visible) && <div className={order.unresolved ? styles.error : styles.summaryNote}>
+                    {order.unresolved && <div role="alert">
+                        <p>{order.unresolved === previousCheckout
+                            ? "Thiết bị còn một giao dịch từ phiên bản cũ. Hãy kiểm tra với cửa hàng trước khi đặt thêm."
+                            : <>Chưa rõ kết quả lần gửi đơn trước. {order.mismatch
+                                ? "Thông tin đã thay đổi. Hãy liên hệ cửa hàng trước khi đặt thêm."
+                                : "Bạn có thể gửi lại với thông tin như lần trước hoặc liên hệ cửa hàng để kiểm tra."}</>}</p>
+                        <Link href="/lien-he/?chu-de=don-hang#footer-consultation-title" className={styles.textLink}>Liên hệ kiểm tra đơn</Link>
+                    </div>}
+                    <Button inline className={styles.textLink} onClick={order.acknowledge} disabled={!order.unresolved} aria-live="polite"
+                        feedback={{ icon: "review", complete: order.reviewFeedback.complete, successLabel: "Đã ghi nhận đối soát" }}>
+                        Tôi đã đối soát với cửa hàng
+                    </Button>
                 </div>}
-                <div className={styles.confirmations} data-reveal-skip>
-                    <label>
-                        <input type="checkbox" name="privacy" required disabled={sending} checked={order.dataConsent} onChange={event => order.setDataConsent(event.target.checked)} />
-                        <span>Tôi đồng ý cho xử lý dữ liệu để thực hiện đơn hàng theo <a href="/bao-mat/" target="_blank" rel="noopener noreferrer">chính sách bảo mật</a>.</span>
-                    </label>
-                    <label>
-                        <input key={order.version} type="checkbox" name="terms" required disabled={sending} />
-                        <span>Tôi đã kiểm tra đơn, tổng tiền và đồng ý với <a href="/chinh-sach/" target="_blank" rel="noopener noreferrer">điều kiện mua hàng</a>.</span>
-                    </label>
-                </div>
-                <Button type="submit" dark fullWidth disabled={sending || !config?.enabled || order.blocked}>
-                    {sending ? "Đang gửi đơn…" : order.unresolved ? "Gửi lại yêu cầu" : "Đặt hàng"}
+                <Button type="submit" dark fullWidth aria-describedby={consentId} disabled={sending || !config?.enabled || order.blocked}
+                    feedback={{ icon: isRetry ? "retry" : "package", pending: sending, successLabel: "Đã nhận yêu cầu" }}>
+                    {sending ? "Đang gửi đơn…" : submitLabel}
                 </Button>
-                <div ref={challengeContainer} data-reveal-skip className={styles.checkoutChallenge} />
-                <OrderProgress timeline={order.timeline} sending={sending} uncertain={!!order.unresolved} />
-                {config?.enabled === false && <p role="status" className={styles.summaryNote}>
-                    Cửa hàng đang tạm dừng nhận đơn COD. <Link href="/lien-he/" className={styles.textLink}>Liên hệ cửa hàng</Link>
+                <p id={consentId} className={styles.consentNotice} data-reveal-skip>
+                    Khi bấm “{submitLabel}”, bạn đồng ý với <a href="/chinh-sach/" target="_blank" rel="noopener noreferrer">điều kiện mua hàng</a> và
+                    cho phép Là Vườn xử lý dữ liệu đơn hàng theo <a href="/bao-mat/" target="_blank" rel="noopener noreferrer">chính sách bảo mật</a>.
+                </p>
+                <div ref={challengeContainer} data-reveal-skip data-turnstile-slot />
+                {config?.enabled === false && <p role="status" className={styles.summaryNote} data-reveal-skip>
+                    Cửa hàng đang tạm dừng nhận đơn COD. <Link href="/lien-he/?chu-de=don-hang#footer-consultation-title" className={styles.textLink}>Liên hệ cửa hàng</Link>
                 </p>}
-                {config?.enabled && <p className={styles.summaryNote}>Không cần thanh toán trước.</p>}
-                {!sending && <Link href="/thanh-toan/" data-transition-ignore onNavigate={openCartDrawer} aria-haspopup="dialog" aria-controls="cart-drawer" className={`${styles.textLink} ${styles.continue}`}>Chỉnh sửa giỏ hàng</Link>}
             </aside>
         </form>
     );

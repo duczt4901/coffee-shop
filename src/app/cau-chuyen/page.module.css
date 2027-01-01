@@ -183,3 +183,18 @@
 @media (min-width: 62rem) {
     .brew figcaption { margin-top: calc(var(--heading-gap) - var(--space)); }
 }
+
+@media (width < 48rem) {
+    .opening { padding-block: var(--group-space); }
+    .intro { gap: var(--grid-gap); }
+    .intro h1 { line-height: 1.12; }
+    .introLede { margin-block-start: 0.25rem; }
+    .eyebrow, .caption { font-size: var(--caption-size); letter-spacing: 0.06em; }
+    .heading h2, .brewHeading h3 { line-height: 1.15; }
+    .journey { padding-block: var(--section-space); }
+    .brewPhoto { margin-bottom: 0.5rem; }
+    .brewHeading { gap: var(--grid-gap); }
+}
+
+.follow { width: var(--content-frame); margin: 0 auto var(--section-space); text-align: center; }
+.follow a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.2em; }

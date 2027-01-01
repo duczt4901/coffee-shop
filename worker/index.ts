@@ -10,10 +10,15 @@ import { currentAddressCatalog, refreshAddressCatalog, type AddressCatalogStore 
 import { checkoutChallengeConfig, verifyCheckoutChallenge, LOOKUP_CHALLENGE_ACTION, type CheckoutChallengeEnv } from "./checkout-challenge";
 import { acceptOrder, previousAcceptance, consumeOrder, recoverOrders, type OrderEnv, type WorkContext } from "./order-processing";
 import { buyerBotUrl, receiptLifetime, receiveZaloWebhook } from "./zalo-receipt";
+import { handleContact } from "./contact";
+import { linkPurchase, revokeAnalytics, sendPurchases } from "./analytics";
 
 const ADDRESS_CATALOG_CRON = "17 21 * * *";
 
 export interface Env extends OrderEnv, CheckoutProtectionEnv, CheckoutChallengeEnv {
+    GA4_MEASUREMENT_ID?: string;
+    GA4_API_SECRET?: string;
+    CONTACT_RATE_LIMITER?: CheckoutProtectionEnv["ORDER_RATE_LIMITER"];
     LOOKUP_RATE_LIMITER?: CheckoutProtectionEnv["ORDER_RATE_LIMITER"];
     ASSETS: { fetch(request: Request): Promise<Response> };
     ADDRESS_CATALOG?: AddressCatalogStore;
@@ -36,7 +41,9 @@ export async function handleCheckoutConfig(request: Request, env: Env, trace: Ch
         return unavailable();
     }
     trace.reason = "storefront";
-    return json({ ...config, turnstileSiteKey: challenge.siteKey });
+    const purchaseMeasurementId = env.GA4_API_SECRET && new URL(request.url).hostname === "lavuon.cafe"
+        ? env.GA4_MEASUREMENT_ID : undefined;
+    return json({ ...config, turnstileSiteKey: challenge.siteKey, purchaseMeasurementId });
 }
 
 async function readBody(request: Request) {
@@ -150,6 +157,11 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
             return json({ code: trace.reason, error: "Thông tin khác lần gửi trước. Vui lòng liên hệ cửa hàng." }, 409);
         }
         trace.reason = "accepted";
+        if (url.hostname === "lavuon.cafe" && env.GA4_API_SECRET) {
+            const link = linkPurchase(env, body, input.reference).catch(() => console.warn("analytics_link_unavailable"));
+            if (ctx) ctx.waitUntil(link);
+            else await link;
+        }
         const expiresAt = (accepted.acceptedAt + receiptLifetime) * 1000;
         const zalo = bot && accepted.code && expiresAt > Date.now() ? { url: bot, code: accepted.code, expiresAt } : undefined;
         const orderNumber = await receiptNumber(env.ORDERS_DB, input.reference);
@@ -199,11 +211,13 @@ const worker = {
         if (cron === "* * * * *") {
             try { await pollOrders(env); } catch { console.error("order_sync_interrupted"); }
             await recoverOrders(env);
+            await sendPurchases(env).catch(() => console.warn("analytics_sync_unavailable"));
         }
         if (cron === ADDRESS_CATALOG_CRON && env.ADDRESS_CATALOG) await refreshAddressCatalog(env.ADDRESS_CATALOG);
     },
     async fetch(request: Request, env: Env, ctx?: WorkContext) {
         const path = new URL(request.url).pathname.replace(/\/$/, "");
+        if (path === "/api/analytics/revoke") return revokeAnalytics(request, env, readBody);
         if (path === "/api/zalo/webhook" || path === "/api/zalo/receipt") {
             return receiveZaloWebhook(request, env, ctx, readBody);
         }
@@ -214,6 +228,7 @@ const worker = {
         if (path === "/api/checkout-config") return request.method === "GET"
             ? protectCheckout(request, env, trace => handleCheckoutConfig(request, env, trace), "config")
             : json({ error: "Method not allowed" }, 405);
+        if (path === "/api/contact") return handleContact(request, env, readBody);
         if (path === "/api/order-lookup") return lookup(request, env);
         if (path === "/api/orders") {
             if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);

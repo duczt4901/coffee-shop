@@ -1,15 +1,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PHONE_HREF, ZALO_PHONE, ZALO_URL } from "@/data/contact";
-import { policy, unsetPolicy } from "@/data/sales-policy";
+import { policy, policyEntries, unsetPolicy } from "@/data/sales-policy";
 import styles from "./PolicyPage.module.css";
 
 export function PolicyFields({ items }: { items: Record<string, string> }) {
-    return <dl className={styles.fields}>
-        {Object.entries(items).map(([key, label]) => (
-            <div key={key}><dt>{label}</dt><dd>{policy(key)}</dd></div>
-        ))}
-    </dl>;
+    const { entries, missing } = policyEntries(items);
+    return <>
+        {entries.length > 0 && <dl className={styles.fields}>
+            {entries.map(([label, value]) => (
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+        </dl>}
+        {missing.length > 0 && <p>
+            Cửa hàng chưa công bố thông tin về {missing.map(label => label.toLowerCase()).join(", ")}.
+        </p>}
+    </>;
 }
 
 export function SupportContacts() {
@@ -17,7 +23,7 @@ export function SupportContacts() {
     return <address className={styles.contacts}>
         <a href={PHONE_HREF}>{ZALO_PHONE}</a>
         <a href={ZALO_URL} rel="noreferrer" target="_blank">Nhắn Zalo</a>
-        {email === unsetPolicy ? <span>Email {email}</span> : <a href={`mailto:${email}`}>{email}</a>}
+        {email !== unsetPolicy && <a href={`mailto:${email}`}>{email}</a>}
     </address>;
 }
 

@@ -21,6 +21,28 @@ async function workspace(t) {
     return root;
 }
 
+test("one batch supplies all product metadata when the WordPress plugin advertises support", async t => {
+    const root = await workspace(t);
+    const ids = [fixture.id, fixture.id + 1];
+    let batches = 0;
+    await generateProducts({ root, baseUrl: "https://cms.example/wp-json/", env: { WORDPRESS_SITE_SETTINGS: "true" }, fetch: async input => {
+        const url = new URL(input);
+        if (url.pathname.endsWith("/site-settings")) return Response.json({
+            fields: {}, images: {}, seo: { name: "Site", description: "Test", productBatch: true, public: true },
+        });
+        if (url.pathname.endsWith("/products")) return page([fixture, { ...clone(), slug: "second", id: ids[1] }]);
+        if (url.pathname === "/coffee.webp") return new Response(image, { headers: { "Content-Type": "image/webp" } });
+        assert.equal(url.pathname, "/wp-json/lavuon/v1/seo");
+        assert.equal(url.searchParams.get("products"), ids.join(","));
+        batches++;
+        return Response.json({ products: { [ids[0]]: null, [ids[1]]: { title: "Yoast", robots: { index: "noindex" } } } });
+    } });
+    assert.equal(batches, 1);
+    const { productSeo } = await importTypeScript(new URL("src/data/products.ts", root));
+    assert.equal(productSeo.second.title, "Yoast");
+    assert.equal(productSeo.second.noindex, true);
+});
+
 test("build fetches every page once, decodes text, mirrors images and shares price/availability with the cart and Worker", async t => {
     const root = await workspace(t);
     const unavailable = { ...clone(), id: 19, slug: "het-hang", is_in_stock: false };

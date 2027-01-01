@@ -89,3 +89,29 @@
     .product { --product-title-size: clamp(2.5rem, 11.8vw, 2.875rem); }
     .specifications dl > div { grid-template-columns: 38% 1fr; gap: 1rem; }
 }
+
+@media (width < 48rem) {
+    .product {
+        --product-label-size: var(--caption-size);
+        --product-text-size: var(--body-size);
+        --product-title-size: var(--page-heading-size);
+        --product-space: var(--group-space);
+        --product-heading-gap: var(--heading-gap);
+        --product-media-gap: var(--layout-gap);
+    }
+    .heading {
+        margin-block-end: var(--layout-gap);
+        font-size: var(--section-heading-size);
+        line-height: 1.15;
+    }
+    .faq details p, .description { line-height: var(--body-leading); }
+    .faq { margin-block: var(--section-space); }
+    .specifications dl > div {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: var(--grid-gap);
+        overflow-wrap: anywhere;
+    }
+    .specifications dd { font-size: var(--body-size); line-height: 1.5; }
+    .description { font-size: var(--body-size); overflow-wrap: anywhere; }
+    .description :is(h2, h3, h4) { font-size: var(--subheading-size); }
+}

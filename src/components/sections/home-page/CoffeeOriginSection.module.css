@@ -119,6 +119,12 @@
 }
 
 @media (max-width: 47.999rem) {
+    .introCopy { padding-inline: var(--page-gutter); }
+    .introCopy h2 {
+        margin-block-start: var(--layout-gap);
+        font-size: var(--page-heading-size);
+        line-height: 1.12;
+    }
     /* A fixed layer avoids native sticky compositing lag during touch scrolling. */
     .section[data-origin-enhanced] .stickyViewport {
         position: absolute;

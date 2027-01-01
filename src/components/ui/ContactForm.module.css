@@ -1,4 +1,4 @@
-.form, .form form, .draft {
+.form, .form form, .inputs {
     display: grid;
     gap: 1rem;
     min-inline-size: 0;
@@ -18,8 +18,7 @@
 }
 
 .fields input,
-.needs textarea,
-.draft textarea {
+.needs textarea {
     inline-size: 100%;
     min-inline-size: 0;
     min-block-size: 3.25rem;
@@ -31,22 +30,13 @@
     line-height: 1.5;
 }
 
-.needs textarea, .draft textarea { resize: vertical; }
-
-.actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.actions > * {
-    flex: 1 1 auto;
-    padding-inline: 1rem;
-}
+.needs textarea { resize: vertical; }
+.inputs { padding: 0; border: 0; }
+.form [role="status"]:empty { display: none; }
+.submitArea { min-width: 0; }
 
 .fields input:focus-visible,
-.needs textarea:focus-visible,
-.draft textarea:focus-visible {
+.needs textarea:focus-visible {
     outline: 2px solid var(--foreground);
     outline-offset: 3px;
     box-shadow: none;
@@ -59,3 +49,19 @@
 }
 
 .privacyLink { text-decoration: underline; text-underline-offset: 0.2em; }
+.consentNotice { color: var(--muted-foreground); font-size: 0.8125rem; font-style: italic; line-height: 1.5; text-wrap: pretty; }
+
+@media (width < 48rem) {
+    .fields { gap: var(--heading-gap); }
+    .fields input, .needs textarea {
+        min-block-size: var(--control-height);
+        padding: var(--control-padding);
+        font-size: var(--body-size);
+        scroll-margin-block: var(--layout-gap);
+    }
+    .form :is(input, textarea):focus-visible { outline-width: 2px; }
+    .form :is(input, textarea):user-invalid { border-color: #9a3829; }
+}
+@media (width < 36rem) {
+    .fields { grid-template-columns: minmax(0, 1fr); }
+}

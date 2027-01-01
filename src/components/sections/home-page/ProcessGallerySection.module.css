@@ -37,13 +37,6 @@
     opacity: var(--coffee-line-opacity);
 }
 
-@media (max-width: 47.999rem) {
-    .sectionHeading::before {
-        top: -3.5rem;
-        width: calc(3.5rem + var(--coffee-sprig-grow));
-    }
-}
-
 .sectionKicker,
 .storyKicker,
 .storyTitle {
@@ -187,4 +180,41 @@
         aspect-ratio: auto;
         block-size: var(--home-feature-height);
     }
+}
+
+@media (width < 48rem) {
+    .processingSection { padding-block: 0; }
+    .sectionHeading { padding-block-end: var(--layout-gap); }
+    .sectionHeading::before {
+        top: -1.5rem;
+        width: min(14vw, 4rem);
+    }
+    .sectionKicker, .storyKicker, .quoteCredit { font-size: var(--label-size); }
+    .sectionKicker, .storyKicker {
+        font-family: var(--font-lexend), Arial, sans-serif;
+        font-style: normal;
+    }
+    .sectionTitle { font-size: var(--section-heading-size); line-height: 1.15; }
+    .sectionKicker { margin-block-end: 0.5rem; }
+
+    /* The first two detail photos set the height of the main photograph. */
+    .galleryGrid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .galleryDetails { display: contents; }
+    .stickyPhoto { align-self: stretch; aspect-ratio: auto; }
+    .galleryDetails > .photoPair { grid-template-columns: minmax(0, 1fr); }
+    .photoFrame { inline-size: 100%; aspect-ratio: 4 / 5; }
+    .processingStory, .quoteFigure { grid-column: 1 / -1; }
+
+    .storyLayout, .sampleFeature { gap: var(--layout-gap); }
+    .storyLayout { padding-block: var(--layout-gap) var(--group-space); }
+    .storyCopy { align-items: flex-start; text-align: start; }
+    .storyTitle { font-size: var(--subheading-size); line-height: 1.2; }
+    .storyDescription { text-align: start; }
+    .sampleFeature { width: min(100%, 22rem); }
+    .sampleFeature::before { left: auto; right: calc(-1 * var(--page-gutter)); }
+    .sampleFeature a { width: 100%; }
+    .samplePhoto { inline-size: min(64vw, 17rem); }
+    .quoteFigure { padding: var(--layout-gap) 0 0; }
+    .quoteText { text-wrap: balance; }
+    .quoteCredit { margin-block-start: var(--heading-gap); }
 }

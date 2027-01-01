@@ -24,22 +24,27 @@ export function useToast() {
 export function ToastProvider({ children }: { children: ReactNode }) {
     const [toast, setToast] = useState<(ToastMessage & { origin: HTMLElement | null; sequence: number }) | null>(null);
     const [paused, setPaused] = useState(false);
+    const [leaving, setLeaving] = useState(false);
     const notify = useCallback((next: ToastMessage) => {
         const active = document.activeElement;
         const origin = active instanceof HTMLElement ? active : null;
         setPaused(false);
+        setLeaving(false);
         setToast(current => ({ ...next, origin, sequence: (current?.sequence ?? 0) + 1 }));
     }, []);
 
     useEffect(() => {
-        if (!toast || toast.action || paused) return;
-        const timer = window.setTimeout(() => setToast(null), toast.tone === "success" ? 4000 : 8000);
+        if (!toast || (paused && !leaving)) return;
+        const timer = leaving
+            ? window.setTimeout(() => setToast(null), 180)
+            : window.setTimeout(() => setLeaving(true), 3000);
         return () => window.clearTimeout(timer);
-    }, [toast, paused]);
+    }, [toast, paused, leaving]);
 
     const dismiss = (action?: () => void) => {
+        if (leaving) return;
+        setLeaving(true);
         if (toast?.origin?.isConnected) toast.origin.focus({ preventScroll: true });
-        setToast(null);
         action?.();
     };
 
@@ -52,11 +57,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 </p>
                 <p className="sr-only" role="alert" aria-atomic="true">{toast?.tone === "error" && <span key={toast.sequence}>{toast.message}</span>}</p>
                 {toast && (
-                    <div key={toast.sequence} className={styles.toast} data-tone={toast.tone}
-                        onMouseEnter={() => setPaused(true)}
-                        onMouseLeave={event => setPaused(event.currentTarget.matches(":focus-within"))}
+                    <div key={toast.sequence} className={styles.toast} data-tone={toast.tone} data-leaving={leaving || undefined} inert={leaving}
+                        onPointerEnter={event => { if (event.pointerType === "mouse") setPaused(true); }}
+                        onPointerLeave={event => setPaused(event.currentTarget.matches(":focus-within"))}
                         onFocus={() => setPaused(true)}
-                        onBlur={event => setPaused(event.currentTarget.matches(":hover"))}>
+                        onBlur={event => setPaused(window.matchMedia("(hover: hover)").matches && event.currentTarget.matches(":hover"))}>
                         <svg className={styles.icon} width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d={iconPaths[toast.tone]} />
                         </svg>

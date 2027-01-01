@@ -124,3 +124,15 @@
 @media (hover: hover) {
     .card:hover::after { opacity: 0.7; }
 }
+
+@media (width < 48rem) {
+    .intro h2 { font-size: var(--section-heading-size); line-height: 1.15; }
+    .intro p {
+        margin-block: var(--heading-gap) var(--layout-gap);
+        font-size: var(--body-size);
+        line-height: var(--body-leading);
+    }
+    .eyebrow { font-size: var(--caption-size); }
+    .copy h3 { font-size: var(--subheading-size); line-height: 1.2; }
+    .copy p { font-size: var(--label-size); line-height: 1.5; }
+}

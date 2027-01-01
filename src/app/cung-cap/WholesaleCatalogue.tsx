@@ -65,7 +65,7 @@ export function WholesaleCatalogue() {
     };
 
     return (
-        <section id="bang-gia-si" className={styles.catalogue} data-coffee-print="before after" aria-labelledby="wholesale-catalogue-title">
+        <section id="bang-gia-si" data-coffee-lines="white" className={styles.catalogue} data-coffee-print="before after" aria-labelledby="wholesale-catalogue-title">
             <EditorialReveal>
                 <header className={styles.sectionHeading}>
                     <h2 id="wholesale-catalogue-title" data-reveal="words">{catalogueTitle}</h2>

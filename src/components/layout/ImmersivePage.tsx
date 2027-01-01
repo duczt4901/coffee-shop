@@ -23,7 +23,10 @@ export function ImmersivePage({ backdrop, heroContent, children, overlay = true,
         const media = mediaRef.current;
         if (!media) return;
         if (typeof CSS !== "undefined" && CSS.supports("(animation-timeline: view()) and (animation-range: entry) and (animation-range: exit-crossing 0% exit-crossing 100%)")) return;
-        return observeMotion("(prefers-reduced-motion: no-preference)", () => {
+        const motionQuery = pageName === "home"
+            ? "(prefers-reduced-motion: no-preference) and (min-width: 48rem)"
+            : "(prefers-reduced-motion: no-preference)";
+        return observeMotion(motionQuery, () => {
             let previousDistance = -1;
             const stop = observeScroll(() => {
                 const bounds = media.getBoundingClientRect();
@@ -37,7 +40,7 @@ export function ImmersivePage({ backdrop, heroContent, children, overlay = true,
                 media.style.removeProperty("--hero-parallax");
             };
         });
-    }, []);
+    }, [pageName]);
 
     return (
         <div data-page={pageName} className={styles.pageFrame}>

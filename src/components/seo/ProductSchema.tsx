@@ -1,4 +1,4 @@
-import { siteSeo } from "@/data/page-content";
+import { siteSeo } from "@/data/seo";
 import { database } from "@/lib/database";
 import { productListings } from "@/lib/product-listings";
 import { productHeading, productHref } from "@/lib/product-url";
@@ -10,6 +10,10 @@ export function ProductSchema({ product }: { product: Product }) {
     const common = {
         description: product.tagline,
         category: product.category,
+        additionalProperty: [
+            ["Xuất xứ", product.origin], ["Sơ chế", product.process],
+            ["Giống", product.varieties], ["Mức rang", product.roast],
+        ].filter(([, value]) => value).map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
         brand: { "@type": "Brand", name: database.site.name },
         image: [product.image, ...(product.gallery ?? []).map(photo => photo.src)].map(src => new URL(src, url).href),
     };
@@ -21,6 +25,7 @@ export function ProductSchema({ product }: { product: Product }) {
         name: item.title,
         productID: item.id,
         size: item.size,
+        weight: item.grams ? { "@type": "QuantitativeValue", value: item.grams, unitCode: "GRM" } : undefined,
         offers: item.price > 0 ? {
             "@type": "Offer",
             url: item.url,

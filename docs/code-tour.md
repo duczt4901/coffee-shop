@@ -40,7 +40,7 @@ pnpm dev
 
 Mở địa chỉ Next in ra, thường là `http://localhost:3000/`. Chế độ này khôi phục dữ liệu storefront đã lưu, có thể ghi lại các file sinh tự động. Blog dùng cấu hình riêng. Khi muốn quay về mặc định, dừng dev và chạy `Remove-Item Env:CMS_BUILD_SOURCE` trong cùng terminal.
 
-Muốn xem API, chạy `pnpm dev:api` trong terminal thứ hai. Next dev chuyển `/api/*` tới `127.0.0.1:8787`. Nếu Worker chưa chạy, xem lỗi kết nối ở terminal Next. Nếu Worker trả 503, kiểm tra cấu hình theo [.dev.vars.example](../.dev.vars.example) và [tài liệu COD](cod-checkout.md). Chỉ trỏ tới WooCommerce thử nghiệm khi thực hành gửi đơn. Bài ở mục 4 chạy độc lập với cả hai server.
+Để xem thanh toán, chuẩn bị `.dev.vars` theo [.dev.vars.example](../.dev.vars.example) và [tài liệu COD](cod-checkout.md), rồi chạy `pnpm dev:checkout` để mở cả Next và Worker. Nếu Next đã chạy, chỉ cần chạy `pnpm dev:api` trong terminal thứ hai. Next dev chuyển `/api/*` tới `127.0.0.1:8787`. Nếu `GET /api/checkout-config` trả 500, kiểm tra Worker đã chạy chưa. Nếu Worker trả 503, kiểm tra cấu hình và binding D1. Chỉ trỏ tới WooCommerce thử nghiệm khi thực hành gửi đơn. Bài ở mục 4 chạy độc lập với cả hai server.
 
 ## 2. Lần theo một chữ trên trang chủ
 
@@ -85,7 +85,6 @@ Lần ngược từ [page-content.ts](../src/data/page-content.ts) tới [genera
 | `/thanh-toan/` | [Page](../src/app/thanh-toan/page.tsx) | [CheckoutPage](../src/components/commerce/CheckoutPage.tsx) đọc giỏ và query. `/gio-hang/` chuyển hướng về đây |
 | `/cung-cap/` và `/lien-he/` | [WholesaleCatalogue](../src/app/cung-cap/WholesaleCatalogue.tsx) · [Contact](../src/app/lien-he/page.tsx) | Tìm `?hat=` và theo sang form ở footer |
 | `/faq/` | [FaqContent](../src/app/faq/FaqContent.tsx) | Tìm `categories`, `hash`, `FaqItem` để hiểu điều hướng và đóng mở |
-| `/bai-viet/` | [Route blog](../src/app/bai-viet/%5B%5B...slug%5D%5D/page.tsx) | [wordpress-blog.ts](../src/lib/wordpress-blog.ts) lấy bài và chuyên mục khi bật blog |
 
 ## 3. Đọc đường đi của dữ liệu CMS
 
@@ -171,7 +170,7 @@ Trên trình duyệt, sau khi thêm hàng, đọc giỏ qua Console bằng `JSON
 
 ### Báo giá và liên hệ
 
-Từ `/cung-cap/`, [WholesaleCatalogue](../src/app/cung-cap/WholesaleCatalogue.tsx) tạo đường dẫn `/lien-he/?hat=robusta#footer-consultation-title`. Phần hash đưa khách tới [SiteFooter](../src/components/layout/SiteFooter.tsx). [ContactForm](../src/components/ui/ContactForm.tsx) lấy loại hạt từ `hat` cho bản nháp Zalo. Khi `NEXT_PUBLIC_CONTACT_ENDPOINT` là URL HTTPS hợp lệ, form gửi POST với `name` và `contactInfo` theo [hợp đồng liên hệ](integrations.md).
+Từ /cung-cap/, các nút tư vấn mở /lien-he/ với chủ đề bán sỉ hoặc mẫu thử và sản phẩm đang xem. Form liên hệ gửi đến Worker /api/contact để chuyển yêu cầu qua Zalo Bot cho cửa hàng.
 
 ### Chuyển trang, video và chuyển động khi cuộn
 

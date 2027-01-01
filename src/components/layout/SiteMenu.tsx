@@ -1,9 +1,7 @@
 "use client";
 
 import type { CSSProperties, Ref } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { PHONE_HREF, ZALO_PHONE, ZALO_URL } from "@/data/contact";
 import { siteContent as content } from "@/data/page-content";
 import { openCartDrawer } from "@/components/commerce/cart-drawer";
 import styles from "./SiteMenu.module.css";
@@ -70,19 +68,9 @@ export function SiteMenu({ ref, enhanced, open, pathname, links, onClose }: Site
                         >{content.site_drawer_cart}</Link>
                         <Link href="/tra-cuu-don-hang/" onClick={onClose} aria-current={pathname === "/tra-cuu-don-hang/" ? "page" : undefined}>Tra cứu đơn hàng</Link>
                     </nav>
-                    <nav aria-label="Hỗ trợ và liên hệ">
+                    <nav aria-label="Hỗ trợ">
                         <Link href="/faq/" onClick={onClose} aria-current={pathname === "/faq/" ? "page" : undefined}>{content.site_nav_faq}</Link>
-                        <Link href="/lien-he/" onClick={onClose} aria-current={pathname === "/lien-he/" ? "page" : undefined}>{content.site_nav_contact}</Link>
                     </nav>
-                </div>
-                <div className={styles.menuContact}>
-                    <a href={ZALO_URL} onClick={onClose}>
-                        <Image src="/images/icons/zalo.svg" alt={content.site_drawer_zalo} width={44} height={16} unoptimized />
-                    </a>
-                    {ZALO_PHONE && <>
-                        <span>hoặc</span>
-                        <a href={PHONE_HREF} onClick={onClose}>{ZALO_PHONE}</a>
-                    </>}
                 </div>
             </div>
         </div>

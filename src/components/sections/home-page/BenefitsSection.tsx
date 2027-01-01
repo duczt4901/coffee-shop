@@ -3,10 +3,11 @@
 import { useRef, type MouseEvent } from "react";
 import { homeContent as content } from "@/data/page-content";
 import { formatShippingCopy } from "@/lib/shipping-copy";
+import { formatProductCopy } from "@/lib/product-copy";
 import styles from "./BenefitsSection.module.css";
 
 const benefits = [
-    [content.home_benefit_1_title, content.home_benefit_1_description],
+    [content.home_benefit_1_title, formatProductCopy(content.home_benefit_1_description)],
     [formatShippingCopy(content.home_benefit_2_title), formatShippingCopy(content.home_benefit_2_description)],
     [content.home_benefit_3_title, content.home_benefit_3_description],
 ].map(([title, description]) => ({ title, description }));

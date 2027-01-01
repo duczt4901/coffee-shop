@@ -11,7 +11,6 @@ Quy ước: **IMPLEMENTED** = đã có mã; **VERIFIED** = đã kiểm tra với
 - **VERIFIED:** `worker/index.ts` nhận `/api/*` và phục vụ static assets qua binding `ASSETS`; `wrangler.jsonc` giữ kiến trúc hosting hiện tại.
 - **VERIFIED:** thông tin site qua `src/data/db.json` → Zod → `src/lib/database.ts`; catalog đang lấy từ `src/data/products.ts`, giỏ hàng dùng cùng catalog. Chưa chuyển catalog sang WooCommerce.
 - **VERIFIED:** SEO sẵn có dùng `createMetadata`, `JsonLd`, `robots.ts`, `sitemap.ts`. Các trang cũ, header, animation, WebGL và nguồn ảnh sản phẩm không được thiết kế lại trong tích hợp này.
-- **IMPLEMENTED:** các trang CMS biệt lập tại `/bai-viet/`, `/bai-viet/{slug}/`, `/bai-viet/chuyen-muc/{slug}/`. Không thêm mục điều hướng; `/cau-chuyen/` giữ vai trò trang thương hiệu hiện có.
 - **IMPLEMENTED:** yêu cầu Node.js được nâng lên **>=22.12.0** để dùng phiên bản `sanitize-html` hiện hành; môi trường CI dùng Node 22. Cần nâng môi trường build nếu đang chạy Node 20.
 - Khi khám phá ban đầu không có `.github/workflows/`; workflow mới chỉ kiểm tra/build, không deploy.
 
@@ -56,10 +55,7 @@ Danh sách dưới đây chỉ thuộc tích hợp này. Repository đã có nhi
 | File | Vai trò |
 |---|---|
 | `src/lib/wordpress.ts` | Client WordPress public có kiểu dữ liệu, phân trang, timeout và lỗi |
-| `src/lib/wordpress-blog.ts` | Dữ liệu blog build-time, tập hợp trang API và đường dẫn frontend |
 | `src/lib/wordpress-content.ts` | Làm sạch HTML CMS và chuyển nội dung HTML sang text |
-| `src/app/bai-viet/[[...slug]]/page.tsx` | Xuất tĩnh danh sách, bài viết, chuyên mục và metadata |
-| `src/app/bai-viet/[[...slug]]/page.module.css` | Style riêng cho các trang bài viết mới |
 | `src/app/sitemap.ts` | URL trang public và các bài/chuyên mục được xuất |
 | `src/app/ve-chung-toi/page.tsx`, `src/app/cau-chuyen/layout.tsx` | Metadata riêng đúng canonical cho trang giới thiệu/câu chuyện; không đổi UI |
 | `src/data/db.json` | Domain public canonical `https://lavuon.cafe` |
@@ -71,7 +67,6 @@ Danh sách dưới đây chỉ thuộc tích hợp này. Repository đã có nhi
 | `scripts/finalize-static-export.mjs` | Dọn thư mục blog trong bản export khi CMS chưa cấu hình, tránh trang 404 HTML bị static host trả HTTP 200 |
 | `scripts/test-wordpress.mjs`, `tests/wordpress.test.ts` | Runner và kiểm tra client public, hai kiểu API base và các lỗi |
 | `scripts/test-cms-export.mjs` | Chạy production build với HTTP fixture local, kiểm tra bài/chuyên mục và lọc HTML; không gọi CMS thật |
-| `tests/wordpress-blog.test.mjs`, `tests/worker-safety.test.mjs` | Kiểm tra HTML/blog, dữ liệu riêng tư và khóa cron |
 | `README.md`, `docs/integrations.md`, `docs/headless-wordpress.md` | Cách cấu hình và trạng thái vận hành |
 
 Không sửa các route sản phẩm/commerce hoặc CSS đang có để tích hợp WordPress. Các thay đổi có sẵn trước phiên này vẫn được giữ nguyên.
@@ -126,7 +121,6 @@ Kết quả cục bộ ngày 14/11/2026:
 |---|---|---|
 | TypeScript toàn repo và TypeScript trong production build | Đạt | VERIFIED |
 | Client WordPress (`scripts/test-wordpress.mjs`) | 5/5 nhóm test đạt, hai dạng base URL, HTTP/network/timeout/schema/pagination | VERIFIED bằng fixture |
-| Blog/sanitizer/cron (`wordpress-blog.test.mjs`, `worker-safety.test.mjs`) | 8/8 đạt, bao gồm không xuất private/password-protected content | VERIFIED bằng fixture |
 | Bộ kiểm tra UI/motion hiện có (`scripts/test-motion.mjs`) | 103/103 đạt, gồm các test `.mjs` mới | VERIFIED |
 | Commerce hiện có | 9/9 đạt, checkout vẫn khóa | VERIFIED bằng test |
 | Style references | 25 CSS modules đạt kiểm tra tham chiếu/class thừa | VERIFIED |

@@ -27,6 +27,7 @@ const destinations: Record<string, [string, string]> = {
     q33: ["/lien-he/", siteContent.site_nav_contact],
 };
 
+
 function CoffeeAnswer({ id, answer }: { id: string; answer: string }) {
     const links = (choices[id] ?? []).flatMap(index => {
         const product = products.find(item => item.wooId === recommendations[index] && item.available);

@@ -12,6 +12,10 @@ const compiled = ts.transpileModule(readFileSync("src/components/ui/ContactForm.
 }).outputText;
 
 const pages = JSON.parse(readFileSync("wordpress/page-fields.json", "utf8"));
+const feedback = {};
+vm.runInNewContext(ts.transpileModule(readFileSync("src/components/ui/useButtonFeedback.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: feedback, require: () => React });
 const fieldDefaults = ({ fields }) => Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.default]));
 const siteContent = fieldDefaults(pages.site);
 const contactContent = fieldDefaults(pages.contact);
@@ -21,75 +25,45 @@ vm.runInNewContext(ts.transpileModule(readFileSync("src/lib/wholesale.ts", "utf8
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: wholesale, require: () => ({ products: [] }) });
 
-function render(endpoint, query) {
+const topics = {};
+vm.runInNewContext(ts.transpileModule(readFileSync("src/lib/contact-topics.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: topics });
+
+function render(query) {
     const exports = {};
     vm.runInNewContext(compiled, {
-        exports, URL, process: { env: { NEXT_PUBLIC_CONTACT_ENDPOINT: endpoint } },
+        exports, URL,
         require(name) {
             if (name === "react/jsx-runtime") return jsxRuntime;
             if (name === "react") return React;
             if (name === "next/navigation") return { usePathname: () => query ? "/lien-he/" : "/", useSearchParams: () => new URLSearchParams(query) };
             if (name === "@/data/page-content") return { siteContent, contactContent, wholesaleContent };
             if (name === "@/lib/wholesale") return wholesale;
-            if (name === "@/data/contact") return { ZALO_URL: "https://zalo.me/0356597539" };
-            if (name.endsWith("Button")) return { Button: ({ dark, fullWidth, className, ...props }) => jsxRuntime.jsx("button", { ...props, className: fullWidth ? "fullWidth" : className }) };
+            if (name === "@/lib/contact-topics") return topics;
+            if (name === "@/lib/analytics") return { measure() {} };
+            if (name === "@/lib/checkout-turnstile") return {};
+            if (name === "@/components/ui/useButtonFeedback") return feedback;
+            if (name.endsWith("Button")) return { Button: ({ dark, fullWidth, className, feedback, ...props }) => jsxRuntime.jsx("button", { ...props, className: fullWidth ? "fullWidth" : className }) };
             if (name.endsWith("LinkMarker")) return { LinkMarker: () => null };
             if (name.endsWith(".css")) return { default: {}, __esModule: true };
             throw Error(name);
         },
     });
-    return renderToStaticMarkup(jsxRuntime.jsx(exports.ContactForm, {}));
+    return renderToStaticMarkup(jsxRuntime.jsx(exports.ContactForm, { contactPage: query !== undefined }));
 }
 
-test("unconfigured contact form cannot silently send personal data to the current URL", () => {
-    const html = render(undefined);
-    assert.equal((html.match(/disabled=""/g) ?? []).length, 3);
-    assert(html.includes("Soạn tin nhắn Zalo"));
-    assert(html.includes(siteContent.site_contact_draft_hint));
-    assert(html.includes('method="post"'));
-    assert(html.includes('autoComplete="name"'));
-    assert(html.includes('type="tel" autoComplete="tel"'));
-    assert(!html.includes("action="));
+test("footer explains consultation consent below the submit button", () => {
+    const html = render();
+    assert.match(html, /method="post" action="\/api\/contact"|action="\/api\/contact" method="post"/);
+    assert.match(html, /name="topic"[\s\S]*name="needs"[\s\S]*<\/button>[\s\S]*Khi bấm[\s\S]*href="\/bao-mat\/"/);
+    assert.doesNotMatch(html, /type="checkbox"/);
+    assert.match(html, /Nhận tư vấn/);
+    assert.doesNotMatch(html, /Soạn tin nhắn Zalo/);
 });
 
-test("quote links keep a recognized coffee category in the local consultation", () => {
-    assert.ok(render(undefined, "hat=arabica").includes(`>${wholesaleContent.wholesale_contact_cta} · Arabica</p>`));
-    assert.ok(render(undefined, "hat=robusta&mau-thu=1").includes(`>${wholesaleContent.wholesale_benefit_3_title} · Robusta</p>`));
-    assert.doesNotMatch(render(undefined, "hat=unknown&mau-thu=1"), /data-contact-quote/);
-    assert.doesNotMatch(render(undefined, "hat=unknown"), /data-contact-quote/);
-});
-
-test("the contact page includes a labeled message field for general enquiries", () => {
-    const html = render("https://receiver.example/contact", "source=menu");
-    assert.match(html, new RegExp(`<label[^>]*>${contactContent.contact_message_label}</label><textarea[^>]+name="needs"`));
-    assert.doesNotMatch(html, /name="request"/);
-});
-
-test("contact, quote and sample forms share the short label without extra instructions", () => {
-    for (const query of ["source=menu", "bao-gia=1", "hat=robusta&mau-thu=1"]) {
-        const html = render(undefined, query);
-        assert.match(html, /<label[^>]*>Nội dung<\/label><textarea[^>]+name="needs"/);
-        for (const text of [siteContent.site_contact_draft_hint, wholesaleContent.wholesale_contact_title, wholesaleContent.wholesale_contact_intro]) {
-            assert(!html.includes(text));
-        }
+test("contact links select the requested topic and preserve legacy wholesale links", () => {
+    for (const [query, topic] of [["", "ca-phe"], ["chu-de=don-hang", "don-hang"], ["bao-gia=1", "ban-si"], ["hat=arabica", "ban-si"], ["hat=robusta&mau-thu=1", "mau-thu"]]) {
+        const html = render(query);
+        assert.match(html, new RegExp('<option value="' + topic + '" selected=""'));
     }
-});
-
-test("configured receiver uses a native POST contract without claiming success in advance", () => {
-    const html = render(" https://receiver.example/contact ");
-    assert(html.includes('action="https://receiver.example/contact"'));
-    assert(html.includes('method="post"'));
-    assert(html.includes('name="contactInfo"'));
-    assert(html.includes('name="name"'));
-    assert(html.includes("Nhận tư vấn"));
-    assert(!html.includes("disabled="));
-    assert(!html.includes("Soạn tin nhắn Zalo"));
-});
-
-test("invalid contact destinations keep personal details in the local draft", () => {
-    for (const target of ["/api/contact", "http://receiver.example", "bad-url", "https://user@receiver.example/form"]) {
-        const html = render(target);
-        assert(html.includes("Soạn tin nhắn Zalo"));
-        assert(!html.includes("action="));
-    }
+    assert.match(render("hat=arabica"), />Arabica<\/p>/);
 });

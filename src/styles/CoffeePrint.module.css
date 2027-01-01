@@ -71,6 +71,11 @@
         background-size: calc(3.5rem + var(--coffee-sprig-grow)) auto;
         background-position: right -0.25rem top 0.75rem;
     }
+    .sprigs[data-page="order-lookup"]::after,
+    .sprigs:has(> h1)::after {
+        background-size: 2rem auto;
+        background-position: right 0 top 0.25rem;
+    }
 
     .sprigs::before {
         background-size: calc(4rem + var(--coffee-sprig-grow)) auto;

@@ -7,6 +7,7 @@ import { cartItemKey, formatPrice, getCheckoutHref } from "@/lib/commerce";
 import { freeShippingThreshold } from "@/lib/checkout-config";
 import { CartItems } from "./CartItems";
 import { useCart } from "./useCart";
+import { commerceEvent, configured } from "@/lib/analytics";
 import styles from "./CartDrawer.module.css";
 
 export function CartDrawer() {
@@ -23,6 +24,15 @@ export function CartDrawer() {
           ? `Thêm ${formatPrice(freeShippingThreshold - subtotal)} để được miễn phí giao hàng.`
           : null;
     const allSelected = selected.length === cart.lines.length;
+    useEffect(() => {
+        const drawer = drawerRef.current;
+        if (!drawer || !configured) return;
+        const observer = new MutationObserver(() => {
+            if (drawer.open) commerceEvent("view_cart", cart.lines);
+        });
+        observer.observe(drawer, { attributes: true, attributeFilter: ["open"] });
+        return () => observer.disconnect();
+    }, [cart.lines]);
     const select = (key: string, checked: boolean) => setExcluded(current => {
         const next = new Set(current);
         if (checked) next.delete(key);
@@ -83,7 +93,7 @@ export function CartDrawer() {
                     {selected.length > 0 ? (
                         <Button href={getCheckoutHref(selected)} dark fullWidth onClick={() => void close()}>Tiến hành thanh toán</Button>
                     ) : <Button dark fullWidth disabled>Tiến hành thanh toán</Button>}
-                    <Button fullWidth onClick={() => void close()}>Tiếp tục mua sắm</Button>
+                    <Button className={styles.continueShopping} fullWidth onClick={() => void close()}>Tiếp tục mua sắm</Button>
                 </div>
             )}
         </dialog>

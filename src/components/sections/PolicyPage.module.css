@@ -44,3 +44,26 @@
 @media (min-width: 48rem) and (min-height: 40rem) {
     .contents { position: sticky; top: calc(var(--site-header-height) + 1.5rem); }
 }
+
+@media (width < 48rem) {
+    .page { padding-block: var(--group-space) var(--section-space); }
+    .page h1 { line-height: 1.12; margin-block-end: var(--layout-gap); }
+    .layout { gap: var(--group-space); }
+    .contents a, .contacts a {
+        display: flex;
+        align-items: center;
+        min-block-size: var(--touch-size);
+        padding-block: 0.625rem;
+    }
+    .contacts { gap: 0 var(--heading-gap); }
+    .copy { gap: var(--group-space); line-height: var(--body-leading); }
+    .copy section {
+        gap: var(--heading-gap);
+        scroll-margin-block-start: 1rem;
+    }
+    .copy h2 { line-height: 1.15; }
+    .copy ol { padding-inline-start: 1.25rem; }
+    .copy li + li { margin-block-start: var(--grid-gap); }
+    .fields > div:first-child { padding-block-start: 0; }
+    .fields dt { font-size: var(--label-size); }
+}

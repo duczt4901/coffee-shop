@@ -10,7 +10,7 @@ D1 lưu ngưỡng và phí gốc do Worker xác định trong `shippingThreshold
 
 ## Hợp đồng và khôi phục
 
-- Khi giỏ có hàng và COD đang mở, trình duyệt chạy Turnstile trong lúc khách điền thông tin. Token chỉ giữ trong bộ nhớ. Trang đang hiển thị làm mới sau 4 phút, tab ẩn chờ đến khi hiển thị lại. Khi khách bấm sớm, form chờ lượt xác minh đang chạy. Mỗi lần gửi lại cần token mới. Thời gian hiển thị trên biên nhận tính từ khi bấm đến khi nhận đúng HTTP 202 và mã yêu cầu.
+- Khi khách gửi biểu mẫu hợp lệ, trình duyệt chạy Turnstile trước khi gửi yêu cầu tới Worker. Token chỉ giữ trong bộ nhớ. Mỗi lần gửi lại cần token mới. Thời gian hiển thị trên biên nhận tính từ khi bấm đến khi nhận đúng HTTP 202 và mã yêu cầu.
 
 - Worker nhận cùng JSON tại `POST /api/orders`. Cấu hình checkout và Turnstile không truy cập WordPress. Kiểm tra origin, giới hạn tốc độ, kích thước 16.000 byte, schema, honeypot và Turnstile trước khi ghi. D1 lưu payload đã chuẩn hóa (không chứa token), hostname và trạng thái xử lý. Chỉ trả `202 {"accepted":true,"reference":"<uuid>","orderNumber":"2612290015"}` khi ghi thành công hoặc trùng UUID với cùng payload. Nội dung khác trả 409. Ghi chưa rõ kết quả trả 503 và giữ UUID. Nếu chưa thể trả mã đơn hàng, khách có thể liên hệ cửa hàng để xác minh đơn. Không chờ công việc nền.
 - Trình duyệt chỉ lưu UUID và dấu kiểm tra nội dung, không lưu địa chỉ hay số điện thoại vào bản ghi thử lại. Nếu mất kết nối, nhập lại thông tin y hệt nếu cần, gửi lại cùng UUID và Turnstile mới. Mã phiên cũ hoặc nội dung khác phải đối soát. Chỉ xóa phần giỏ tương ứng khi nhận đúng 202 và đúng mã. Chưa xác nhận tồn kho, giá, giao hàng hay số đơn Woo.

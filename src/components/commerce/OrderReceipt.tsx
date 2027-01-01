@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, FeedbackIcon } from "@/components/ui/Button";
+import { useButtonFeedback } from "@/components/ui/useButtonFeedback";
 import { OrderSummary, shippingText } from "./OrderSummary";
 import { useToast } from "@/components/ui/Toast";
-import { policy, unsetPolicy } from "@/data/sales-policy";
+import { deliveryLabels, policyEntries } from "@/data/sales-policy";
 import { formatPrice, type getCartLines } from "@/lib/commerce";
-import type { Timeline } from "@/lib/order-progress";
-import { OrderProgress } from "./OrderProgress";
 import commerce from "./Commerce.module.css";
 import styles from "./OrderReceipt.module.css";
 
@@ -21,6 +20,7 @@ export type Receipt = {
 };
 
 function BuyerZaloReceipt({ zalo }: { zalo: ZaloReceipt }) {
+    const copied = useButtonFeedback();
     const [expired, setExpired] = useState(false);
     const notify = useToast();
     useEffect(() => {
@@ -30,8 +30,9 @@ function BuyerZaloReceipt({ zalo }: { zalo: ZaloReceipt }) {
     async function copyCode() {
         try {
             await navigator.clipboard.writeText(zalo.code);
-            notify({ tone: "success", message: "Đã sao chép mã Zalo." });
+            copied.confirm();
         } catch {
+            copied.reset();
             notify({ tone: "warning", message: "Hãy chọn mã và sao chép thủ công." });
         }
     }
@@ -42,7 +43,8 @@ function BuyerZaloReceipt({ zalo }: { zalo: ZaloReceipt }) {
                 <p>Sao chép mã rồi gửi trong tin nhắn riêng cho Bot Là Vườn Coffee. Mã dùng một lần trong 15 phút kể từ khi đặt hàng. Không chia sẻ mã với người khác.</p>
                 <div className={styles.zaloCode}>
                     <code>{zalo.code}</code>
-                    <button type="button" className={commerce.textLink} onClick={copyCode}>Sao chép mã</button>
+                    <Button inline className={commerce.textLink} onClick={copyCode} aria-live="polite"
+                        feedback={{ icon: "copy", complete: copied.complete, successLabel: "Đã sao chép" }}>Sao chép mã</Button>
                 </div>
                 <a className={commerce.textLink} href={zalo.url} target="_blank" rel="noopener noreferrer">Mở Bot Là Vườn Coffee trên Zalo</a>
             </>}
@@ -50,14 +52,11 @@ function BuyerZaloReceipt({ zalo }: { zalo: ZaloReceipt }) {
     );
 }
 
-const deliveryInfo = [
-    ["Đơn vị giao hàng", policy("carrier")],
-    ["Thời gian dự kiến", policy("delivery")],
-    ["Thuế và phí khác", policy("tax")],
-].filter(([, value]) => value.trim() && value.trim() !== unsetPolicy);
+const { entries: deliveryInfo } = policyEntries(deliveryLabels);
 
-export function OrderReceipt({ receipt, timeline, warning }: { receipt: Receipt; timeline: Timeline; warning: string }) {
+export function OrderReceipt({ receipt, warning }: { receipt: Receipt; warning: string }) {
     const { orderNumber, items, subtotal, shipping, zalo } = receipt;
+    const accepted = useButtonFeedback(true);
     const heading = useRef<HTMLHeadingElement>(null);
     const total = shipping === null ? null : subtotal + shipping;
     const summary = [
@@ -82,9 +81,7 @@ export function OrderReceipt({ receipt, timeline, warning }: { receipt: Receipt;
         <article className={styles.receipt} data-page="order-receipt" data-reveal-skip aria-labelledby="receipt-title">
             <header className={styles.intro}>
                 <p className={styles.status} role="status">
-                    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                        <circle cx="10" cy="10" r="9" /><path d="m5.8 10 2.8 2.8 5.8-6" />
-                    </svg>
+                    <FeedbackIcon icon="package" complete={accepted.complete} />
                     Đã nhận yêu cầu đặt hàng
                 </p>
                 <h1 ref={heading} id="receipt-title" tabIndex={-1}>Cảm ơn bạn.</h1>
@@ -111,7 +108,6 @@ export function OrderReceipt({ receipt, timeline, warning }: { receipt: Receipt;
                         Tải bản tóm tắt
                     </a>
                 </div>
-                <OrderProgress timeline={timeline} />
             </div>
             <Button href="/san-pham/" className={styles.continueShopping}>Tiếp tục mua sắm</Button>
         </article>

@@ -1,5 +1,7 @@
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { useToast } from "@/components/ui/Toast";
+import { FeedbackIcon } from "@/components/ui/Button";
+import { useButtonFeedback } from "@/components/ui/useButtonFeedback";
 import { formatPrice } from "@/lib/commerce";
 import styles from "./OrderReceipt.module.css";
 
@@ -19,14 +21,16 @@ export function OrderSummary({ orderNumber, items, shipping, total, estimate, re
     meta: { label: string; value: string };
 }) {
     const notify = useToast();
+    const copied = useButtonFeedback();
     const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
     const adjustment = total !== null && shipping !== null ? total - subtotal - shipping : 0;
     async function copyNumber() {
         if (!orderNumber) return;
         try {
             await navigator.clipboard.writeText(orderNumber);
-            notify({ tone: "success", message: "Đã sao chép mã đơn hàng." });
+            copied.confirm();
         } catch {
+            copied.reset();
             notify({ tone: "warning", message: "Hãy chọn mã và sao chép thủ công." });
         }
     }
@@ -39,10 +43,9 @@ export function OrderSummary({ orderNumber, items, shipping, total, estimate, re
                     <dd>
                         <bdi>{orderNumber}</bdi>
                         <button type="button" className={styles.copy} onClick={copyNumber} aria-label="Sao chép mã đơn hàng" title="Sao chép mã đơn hàng">
-                            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                                <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" /><path d="M13.5 4.5V4A1.5 1.5 0 0 0 12 2.5H4A1.5 1.5 0 0 0 2.5 4v8A1.5 1.5 0 0 0 4 13.5h.5" />
-                            </svg>
+                            <FeedbackIcon icon="copy" complete={copied.complete} />
                         </button>
+                        <span role="status" className="sr-only">{copied.complete && "Đã sao chép mã đơn hàng."}</span>
                     </dd>
                 </div>}
                 <div>
@@ -66,7 +69,10 @@ export function OrderSummary({ orderNumber, items, shipping, total, estimate, re
                 <div><dt>Tiền hàng</dt><dd>{formatPrice(subtotal)}</dd></div>
                 <div><dt>Phí giao hàng</dt><dd>{shippingText(shipping)}</dd></div>
                 {adjustment !== 0 && <div><dt>Điều chỉnh</dt><dd>{formatPrice(adjustment)}</dd></div>}
-                <div className={styles.total}><dt>{estimate ? "Tổng dự kiến" : "Tổng tiền"}</dt><dd>{total === null ? "Chờ xác nhận" : formatPrice(total)}</dd></div>
+                <div className={styles.total}>
+                    <dt>{estimate ? "Tổng dự kiến" : "Tổng tiền"}</dt>
+                    <dd className={total === null ? styles.pendingTotal : undefined}>{total === null ? "Chờ xác nhận" : formatPrice(total)}</dd>
+                </div>
                 {refunded > 0 && <div><dt>Đã hoàn</dt><dd>{formatPrice(refunded)}</dd></div>}
             </dl>
         </>

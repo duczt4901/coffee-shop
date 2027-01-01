@@ -22,13 +22,6 @@
 
 .directory { min-inline-size: 0; }
 
-.channelLabel {
-    color: var(--muted-foreground);
-    font: 400 0.75rem/1.4 var(--font-lexend), sans-serif;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
 .directory h1 {
     max-inline-size: 10ch;
     font-size: clamp(4.4rem, 6.6vw, 6.75rem);
@@ -51,57 +44,11 @@
     object-fit: cover;
 }
 
-.channels { max-inline-size: 32rem; }
-
-.phoneGroup, .channelGroup {
-    border-block-start: 1px solid var(--line);
-    padding-block: 1.15rem;
-}
-
-.phoneGroup {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    flex-wrap: wrap;
-}
-
-.phone {
-    display: inline-block;
-    margin-block-start: 0.35rem;
-    font-family: var(--font-lexend), sans-serif;
-    font-size: clamp(1.65rem, 2.45vw, 2.7rem);
-    line-height: 1.2;
-    letter-spacing: -0.035em;
-}
-
-.zalo {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-    gap: 0.65rem;
-    font-size: 0.9rem;
-    font-weight: 400;
-    text-decoration: underline;
-    text-underline-offset: 0.32em;
-}
-
-.channelGroup address, .channelGroup ul {
-    margin-block-start: 0.55rem;
-    font-style: normal;
-    line-height: 1.65;
-    overflow-wrap: anywhere;
-}
-
-.channelGroup address span { display: block; }
-.channelGroup a, .phone:hover { text-decoration: underline; text-underline-offset: 0.15em; }
-.channels a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-
 .consultation {
     position: relative;
     min-inline-size: 0;
     padding: clamp(1.75rem, 3.4vw, 3.5rem);
-    background: #ede7db;
+    background: var(--surface-light);
 }
 
 .consultation h2 {
@@ -137,7 +84,6 @@
         inline-size: min(86%, 24rem);
         margin-block: 1.3rem;
     }
-    .channels { max-inline-size: none; }
     .consultation { padding: 1.75rem clamp(1.1rem, 5vw, 2rem) 2rem; }
 }
 
@@ -201,4 +147,28 @@
         padding-inline-end: calc(3.5rem + var(--coffee-sprig-grow));
         min-block-size: 5.5rem;
     }
+}
+
+@media (width < 48rem) {
+    .page { padding-block: var(--group-space) var(--section-space-large); }
+    .spread { gap: var(--layout-gap); }
+    .directory h1 { font-size: var(--page-heading-size); line-height: 1.12; }
+    .directory header { padding-block-end: var(--heading-gap); }
+    .editorialPhoto { inline-size: 100%; margin-block: 0 var(--layout-gap); }
+    .consultation { padding: var(--layout-gap) var(--page-gutter); }
+    .consultation::after { width: 3.25rem; }
+    .consultation h2 {
+        padding-inline-end: 2.5rem;
+        font-size: var(--section-heading-size);
+        line-height: 1.15;
+        min-block-size: 0;
+    }
+    .intro {
+        font-size: var(--body-size);
+        line-height: var(--body-leading);
+        margin-block: var(--heading-gap) var(--layout-gap);
+    }
+    .consultation h2 + div { margin-block-start: var(--layout-gap); }
+    .consultation form { gap: 1.25rem; }
+    .consultation label { line-height: 1.5; }
 }

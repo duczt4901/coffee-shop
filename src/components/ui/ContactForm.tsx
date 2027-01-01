@@ -1,122 +1,134 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { wholesaleSelection } from "@/lib/wholesale";
-import { ZALO_URL } from "@/data/contact";
-import { contactContent, siteContent as content, wholesaleContent } from "@/data/page-content";
+import { CONTACT_ACTION, contactTopics, isContactTopic } from "@/lib/contact-topics";
+import { runTurnstile } from "@/lib/checkout-turnstile";
+import { measure } from "@/lib/analytics";
+import { contactContent, siteContent as content } from "@/data/page-content";
+import { SelectField } from "./SelectField";
 import { Button } from "./Button";
+import { useButtonFeedback } from "@/components/ui/useButtonFeedback";
 import styles from "./ContactForm.module.css";
 
 const subscribe = () => () => {};
 const phonePattern = String.raw`\+?(?:[\s.\(\)\-]*[0-9]){7,15}[\s.\(\)\-]*`;
 
-function contactEndpoint(value?: string) {
-    if (!value) return;
-    try {
-        const url = new URL(value);
-        if (url.protocol === "https:" && !url.username && !url.password && !url.hash) return url.href;
-    } catch {
-        // Invalid or relative receivers fall back to the local draft.
-    }
-}
-
-function ContactFields({ quote = "", includeMessage = false }: { quote?: string; includeMessage?: boolean }) {
-    const endpoint = contactEndpoint(process.env.NEXT_PUBLIC_CONTACT_ENDPOINT?.trim());
+function ContactFields({ initialTopic = "ca-phe", product = "", placement = "footer" }: {
+    initialTopic?: keyof typeof contactTopics; product?: string; placement?: string;
+}) {
     const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
-    const disabled = !endpoint && !hydrated;
-    const [draft, setDraft] = useState<string | null>(null);
+    const challenge = useRef<HTMLDivElement>(null);
+    const active = useRef<AbortController | null>(null);
+    const [posting, setPosting] = useState(false);
     const [notice, setNotice] = useState("");
-    const messageRef = useRef<HTMLTextAreaElement>(null);
-    const hintId = useId();
-    const draftHintId = !endpoint && !includeMessage ? hintId : undefined;
-
+    const sent = useButtonFeedback();
+    const topicId = useId();
+    const [selectedTopic, setSelectedTopic] = useState<string>(initialTopic);
+    const privacyNoticeId = useId();
+    const viewed = useRef(false);
+    useEffect(() => () => active.current?.abort(), []);
     useEffect(() => {
-        if (draft) messageRef.current?.focus();
-    }, [draft]);
+        if (placement === "footer") return;
+        const view = () => {
+            if (!viewed.current && measure("contact_form_view", { topic: initialTopic, placement })) viewed.current = true;
+        };
+        view();
+        window.addEventListener("lavuon:analytics-ready", view);
+        return () => window.removeEventListener("lavuon:analytics-ready", view);
+    }, [initialTopic, placement]);
 
-    function prepareMessage(event: FormEvent<HTMLFormElement>) {
+    async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const values = new FormData(event.currentTarget);
-        const name = String(values.get("name") ?? "").trim();
-        const phone = String(values.get("contactInfo") ?? "").trim();
-        const needs = String(values.get("needs") ?? "").trim();
-        setDraft([content.site_contact_message_intro, quote, needs, `${content.site_contact_name}: ${name}`, `${content.site_contact_phone}: ${phone}`].filter(Boolean).join("\n"));
+        if (active.current || sent.complete || !challenge.current) return;
+        const form = event.currentTarget;
+        const fields = new FormData(form);
+        const topic = fields.get("topic");
+        const context = { topic: isContactTopic(topic) ? topic : "khac", placement, product };
+        measure("contact_submit", context);
+        const controller = new AbortController();
+        active.current = controller;
+        const signal = (ms: number) => AbortSignal.any([controller.signal, AbortSignal.timeout(ms)]);
+        setPosting(true);
         setNotice("");
-        if (draft) messageRef.current?.focus();
-    }
-
-    async function copyMessage() {
-        if (!draft?.trim()) return;
         try {
-            await navigator.clipboard.writeText(draft);
-            setNotice(content.site_contact_copied);
+            const config = await fetch("/api/contact", { cache: "no-store", signal: signal(8000) });
+            if (!config.ok) throw new Error();
+            const { siteKey } = await config.json();
+            if (!siteKey || !challenge.current) throw new Error();
+            const token = await runTurnstile(challenge.current, siteKey, controller.signal, CONTACT_ACTION);
+            const response = await fetch("/api/contact", {
+                method: "POST", headers: { "Content-Type": "application/json" }, redirect: "error", signal: signal(18000),
+                body: JSON.stringify({ name: fields.get("name"), phone: fields.get("contactInfo"), topic: fields.get("topic"),
+                    product, message: fields.get("needs"), consent: true, token }),
+            });
+            if (response.status === 429) return setNotice("Bạn đã gửi nhiều yêu cầu. Vui lòng thử lại sau một phút.");
+            if (!response.ok || (await response.json()).sent !== true) throw new Error();
+            measure("generate_lead", context);
+            form.reset();
+            setSelectedTopic(initialTopic);
+            sent.confirm();
+            setNotice("Là Vườn đã nhận yêu cầu và sẽ liên hệ lại với bạn.");
         } catch {
-            messageRef.current?.focus();
-            messageRef.current?.select();
-            setNotice(content.site_contact_copy_manual);
+            if (!controller.signal.aborted) setNotice("Chưa xác nhận được yêu cầu. Vui lòng thử lại hoặc liên hệ trực tiếp với Là Vườn.");
+        } finally {
+            active.current = null;
+            if (!controller.signal.aborted) setPosting(false);
         }
     }
 
-    return (
-        <div className={styles.form}>
-            <form method="post" action={endpoint || undefined} onSubmit={endpoint ? undefined : prepareMessage} onInput={draft !== null ? () => { setDraft(null); setNotice(""); } : undefined}>
-                <p className={styles.formHint} data-reveal-skip>
-                    {endpoint ? "Thông tin được dùng để phản hồi yêu cầu tư vấn." : "Tin nhắn được soạn trên thiết bị. Bạn tự gửi trong Zalo."}{" "}
-                    <a href="/bao-mat/" target="_blank" rel="noopener noreferrer" className={styles.privacyLink}>Bảo mật và cookie</a>
-                </p>
-                {quote && <p data-contact-quote className={styles.formHint}>{quote}</p>}
+    return <div className={styles.form}>
+        <form method="post" action="/api/contact" onSubmit={submit} onChange={() => { setNotice(""); sent.reset(); }}>
+            <fieldset className={styles.inputs} disabled={!hydrated || posting}>
                 <div className={styles.fields}>
-                    <label>
-                        {content.site_contact_name}
-                        <input name="name" type="text" autoComplete="name" enterKeyHint="next" required pattern={String.raw`.*\S.*`} maxLength={100} disabled={disabled} />
+                    <label>{content.site_contact_name}
+                        <input name="name" autoComplete="name" required pattern={String.raw`.*\S.*`} maxLength={100} />
                     </label>
-                    <label>
-                        {content.site_contact_phone}
-                        <input name="contactInfo" type="tel" autoComplete="tel" enterKeyHint="done" required pattern={phonePattern} maxLength={24} disabled={disabled} />
+                    <label>{content.site_contact_phone}
+                        <input name="contactInfo" type="tel" autoComplete="tel" required pattern={phonePattern} maxLength={24} />
                     </label>
                 </div>
-                {includeMessage && (
-                    <div className={styles.needs}>
-                        {quote && <input type="hidden" name="request" value={quote} />}
-                        <label htmlFor={`${hintId}-needs`}>{contactContent.contact_message_label}</label>
-                        <textarea id={`${hintId}-needs`} name="needs" rows={3} maxLength={600} disabled={disabled} />
-                    </div>
-                )}
-                {draftHintId && <p id={draftHintId} className={styles.formHint}>{content.site_contact_draft_hint}</p>}
-                {endpoint && <label className={styles.formHint} data-reveal-skip>
-                    <input type="checkbox" required name="consultationConsent" value="yes" /> Tôi đồng ý để Là Vườn sử dụng thông tin trên để liên hệ tư vấn.
-                </label>}
-                <Button type="submit" dark fullWidth disabled={disabled} aria-describedby={draftHintId}>
-                    {endpoint ? content.site_contact_submit : "Soạn tin nhắn Zalo"}
+                <SelectField
+                    id={topicId} name="topic" label="Chủ đề liên hệ" placeholder="Chọn chủ đề liên hệ"
+                    options={Object.entries(contactTopics)} value={selectedTopic} disabled={!hydrated || posting}
+                    onChange={value => {
+                        setSelectedTopic(value);
+                        setNotice("");
+                        sent.reset();
+                    }}
+                />
+                {product && <p data-contact-quote className={styles.formHint}>{product}</p>}
+                <label className={styles.needs}>{contactContent.contact_message_label}
+                    <textarea name="needs" rows={3} maxLength={600} />
+                </label>
+            </fieldset>
+            <div className={styles.submitArea}>
+                <Button type="submit" dark fullWidth disabled={!hydrated || posting} aria-disabled={sent.complete || undefined} aria-describedby={privacyNoticeId}
+                    feedback={{ icon: "send", pending: posting, complete: sent.complete, successLabel: "Đã gửi yêu cầu" }}>
+                    {posting ? "Đang gửi…" : content.site_contact_submit}
                 </Button>
-            </form>
-
-            {draft !== null && (
-                <div className={styles.draft}>
-                    <textarea ref={messageRef} aria-label={content.site_contact_message_label} aria-describedby={draftHintId} value={draft} onChange={event => { setDraft(event.target.value); setNotice(""); }} rows={quote ? 6 : 4} />
-                    <div className={styles.actions}>
-                        <Button onClick={copyMessage} disabled={!draft.trim()}>{content.site_contact_copy}</Button>
-                        <Button href={ZALO_URL} dark target="_blank" rel="noreferrer">{content.site_contact_zalo}</Button>
-                    </div>
-                </div>
-            )}
+                <div ref={challenge} data-turnstile-slot data-reveal-skip />
+            </div>
+            <p id={privacyNoticeId} className={styles.consentNotice}>
+                Khi bấm “{content.site_contact_submit}”, bạn đồng ý để Là Vườn dùng thông tin vừa nhập để liên hệ tư vấn về yêu cầu này
+                theo <a href="/bao-mat/" target="_blank" rel="noreferrer" className={styles.privacyLink}>chính sách bảo mật</a>.
+                Là Vườn không dùng thông tin này để gửi tin khuyến mãi.
+            </p>
             <p role="status" className={notice ? styles.notice : "sr-only"}>{notice}</p>
-        </div>
-    );
+        </form>
+    </div>;
 }
 
-function ContactFromQuote() {
+function ContactFromLink() {
     const params = useSearchParams();
-    const quoteCoffee = wholesaleSelection(params);
-    const request = params.get("mau-thu") === "1" ? wholesaleContent.wholesale_benefit_3_title : wholesaleContent.wholesale_contact_cta;
-    const quote = quoteCoffee ? `${request} · ${quoteCoffee}` : params.get("bao-gia") === "1" ? request : "";
-    return <ContactFields key={quote} quote={quote} includeMessage />;
+    const product = wholesaleSelection(params);
+    const topic = params.get("chu-de");
+    const initialTopic = isContactTopic(topic) ? topic : params.get("mau-thu") === "1" ? "mau-thu"
+        : product || params.get("bao-gia") === "1" ? "ban-si" : "ca-phe";
+    return <ContactFields key={initialTopic + product} initialTopic={initialTopic} product={product} placement="contact_page" />;
 }
 
-export function ContactForm() {
-    const pathname = usePathname();
-    if (pathname !== "/lien-he" && pathname !== "/lien-he/") return <ContactFields />;
-
-    return <Suspense fallback={<ContactFields includeMessage />}><ContactFromQuote /></Suspense>;
+export function ContactForm({ contactPage = false }: { contactPage?: boolean }) {
+    return contactPage ? <Suspense fallback={<ContactFields />}><ContactFromLink /></Suspense> : <ContactFields />;
 }

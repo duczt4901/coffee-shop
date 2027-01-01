@@ -30,7 +30,7 @@ export function ProcessSteps({ steps, journey = false, children }: { steps: Step
                                 <StepNumber value={index + 1} />
                                 <div className={styles.media} data-coffee-print={journey && index === 1 ? "after" : undefined} data-image-reveal-skip>
                                     {chapter ? (
-                                        <SkeletonImage src={step.photo} alt={step.alt} fill sizes="(min-width: 62rem) 18vw, (min-width: 48rem) 31.25rem, (min-width: 30rem) calc(80vw - 4rem), calc(72vw - 3.6rem)" className={styles.photo} />
+                                        <SkeletonImage src={step.photo} alt={step.alt} fill sizes="(min-width: 62rem) 18vw, (min-width: 34rem) 31.25rem, (min-width: 24rem) calc(100vw - 2.5rem), calc(100vw - 2rem)" className={styles.photo} />
                                     ) : (
                                         <>
                                             <Image src={step.illustration} alt="" width={640} height={480} unoptimized className={styles.artwork} />

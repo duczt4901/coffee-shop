@@ -561,7 +561,7 @@
       },
       "products_specs_heading": {
         "label": "Chi tiết · Bảng thông số",
-        "default": "Thông tin hạt cà phê",
+        "default": "Về hạt cà phê",
         "allowMissing": true,
         "required": true
       },
@@ -998,6 +998,19 @@
         "required": true,
         "instructions": "Dùng chung cho menu, footer, trang Liên hệ và khối tư vấn."
       },
+      "site_facebook_url": {
+        "label": "Đường dẫn fanpage Facebook",
+        "default": "",
+        "allowMissing": true,
+        "type": "url",
+        "instructions": "Dùng chung trên trang Liên hệ, ở cuối trang Câu chuyện, trong menu và footer."
+      },
+      "site_facebook_handle": {
+        "label": "Tên Facebook hiển thị",
+        "default": "lavuoncoffee",
+        "allowMissing": true,
+        "instructions": "Tên hiển thị bên cạnh logo Facebook trong các dòng liên hệ."
+      },
       "site_zalo_url": {
         "label": "Đường dẫn Zalo (https://zalo.me/…) · Để trống dùng số điện thoại",
         "default": "",
@@ -1006,7 +1019,9 @@
       },
       "site_address_1": {
         "label": "Địa chỉ · Dòng 1",
-        "default": "",
+        "default": "92, Đinh Văn Lâm Hà, Lâm Đồng 66300, Vietnam",
+        "postalAddress": { "streetAddress": "92, Đinh Văn", "addressLocality": "Lâm Hà", "addressRegion": "Lâm Đồng", "postalCode": "66300", "addressCountry": "VN" },
+        "legacyTokens": ["Lorem Ipsum — Dolor Sit Amet"],
         "allowMissing": true,
         "instructions": "Dùng cho footer và trang Liên hệ. Để trống dòng không dùng."
       },
@@ -1021,6 +1036,132 @@
         "default": "",
         "allowMissing": true,
         "instructions": "Dùng cho footer và trang Liên hệ. Để trống dòng không dùng."
+      },
+      "site_technical_redirects": {
+        "label": "Chuyển hướng 301",
+        "allowMissing": true,
+        "default": [],
+        "instructions": "Ví dụ /ten-cu/ sang /san-pham/. Đích phải là trang đang xuất bản. Dùng đường dẫn nội bộ, không có tên miền, tham số hay dấu #. Lưu để thêm hàng mới, xóa cả hàng để bỏ."
+      },
+      "site_business_legal_name": {
+        "label": "Tên pháp lý",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_street": {
+        "label": "Số nhà và đường",
+        "default": "",
+        "allowMissing": true,
+        "instructions": "Điền cùng địa phương, tỉnh và mã quốc gia để thay địa chỉ cũ trên toàn website."
+      },
+      "site_business_locality": {
+        "label": "Địa phương",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_region": {
+        "label": "Tỉnh / thành phố",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_postal": {
+        "label": "Mã bưu chính",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_country": {
+        "label": "Mã quốc gia (VN)",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_latitude": {
+        "label": "Vĩ độ",
+        "default": "",
+        "allowMissing": true,
+        "instructions": "Nhập cả hai tọa độ dạng thập phân, dùng dấu chấm."
+      },
+      "site_business_longitude": {
+        "label": "Kinh độ",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_map": {
+        "label": "Liên kết Google Maps",
+        "default": "",
+        "allowMissing": true,
+        "type": "url"
+      },
+      "site_business_place_id": {
+        "label": "Google Place ID",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_area": {
+        "label": "Khu vực phục vụ",
+        "default": "",
+        "allowMissing": true,
+        "instructions": "Phân cách các địa danh bằng dấu chấm phẩy."
+      },
+      "site_business_price": {
+        "label": "Khoảng giá tại cửa hàng",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_hours_1": {
+        "label": "Thứ hai",
+        "default": "",
+        "allowMissing": true,
+        "instructions": "Giờ địa phương, ví dụ 07:00-11:30, 13:00-18:00. Để trống ngày chưa có lịch."
+      },
+      "site_business_hours_2": {
+        "label": "Thứ ba",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_hours_3": {
+        "label": "Thứ tư",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_hours_4": {
+        "label": "Thứ năm",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_hours_5": {
+        "label": "Thứ sáu",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_hours_6": {
+        "label": "Thứ bảy",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_hours_7": {
+        "label": "Chủ nhật",
+        "default": "",
+        "allowMissing": true
+      },
+      "site_business_channels": {
+        "label": "Hình thức phục vụ",
+        "default": [
+          "store",
+          "delivery",
+          "onsite"
+        ],
+        "allowMissing": true,
+        "choices": {
+          "store": "Tại cửa hàng",
+          "delivery": "Giao hàng",
+          "onsite": "Tại địa chỉ khách hàng"
+        }
+      },
+      "site_business_services": {
+        "label": "Dịch vụ trên trang Hợp tác bán sỉ",
+        "default": "",
+        "allowMissing": true,
+        "instructions": "Lưu để thêm hàng mới. Xóa hết nội dung một hàng để bỏ dịch vụ. Khi danh sách trống, dùng thông tin trang Hợp tác."
       },
       "site_email": {
         "label": "Email liên hệ chung",
@@ -1457,35 +1598,53 @@
         "required": true
       },
       "wholesale_standards_title": {
-        "label": "Lấy sỉ · Tiêu đề",
-        "default": "Trước khi đặt lô đầu tiên",
+        "label": "Chứng chỉ · Tiêu đề",
+        "default": "Chứng chỉ và danh hiệu",
+        "legacyTokens": [
+          "Trước khi đặt lô đầu tiên"
+        ],
         "allowMissing": true,
         "required": true
       },
       "wholesale_standards_intro": {
-        "label": "Lấy sỉ · Giới thiệu",
-        "default": "Khi trao đổi với Vườn, bạn có thể dùng những câu hỏi này để tính lượng hạt cần nhập và chi phí cho quán.",
+        "label": "Chứng chỉ · Giới thiệu",
+        "default": "Danh sách minh họa, chưa phải chứng chỉ và danh hiệu của Là Vườn.",
+        "legacyTokens": [
+          "Khi trao đổi với Vườn, bạn có thể dùng những câu hỏi này để tính lượng hạt cần nhập và chi phí cho quán."
+        ],
         "allowMissing": true,
         "required": true
       },
       "wholesale_standards_item_1": {
-        "label": "Lấy sỉ · Lượng nhập",
-        "default": "Lần đầu cần lấy bao nhiêu kg? Có thể ghép nhiều dòng hạt không?",
+        "label": "Chứng chỉ · Mục 1",
+        "default": "ISO 22000 · Quản lý an toàn thực phẩm",
+        "legacyTokens": [
+          "Lần đầu cần lấy bao nhiêu kg? Có thể ghép nhiều dòng hạt không?"
+        ],
         "allowMissing": true
       },
       "wholesale_standards_item_2": {
-        "label": "Lấy sỉ · Mẫu thử",
-        "default": "Gói mẫu có bao nhiêu gram và chi phí gửi mẫu là bao nhiêu?",
+        "label": "Chứng chỉ · Mục 2",
+        "default": "HACCP · Kiểm soát mối nguy trong chế biến",
+        "legacyTokens": [
+          "Gói mẫu có bao nhiêu gram và chi phí gửi mẫu là bao nhiêu?"
+        ],
         "allowMissing": true
       },
       "wholesale_standards_item_3": {
-        "label": "Lấy sỉ · Báo giá",
-        "default": "Giá tính theo từng đơn hay tổng lượng hạt quán nhập mỗi tháng?",
+        "label": "Chứng chỉ · Mục 3",
+        "default": "4C · Sản xuất cà phê bền vững",
+        "legacyTokens": [
+          "Giá tính theo từng đơn hay tổng lượng hạt quán nhập mỗi tháng?"
+        ],
         "allowMissing": true
       },
       "wholesale_standards_item_4": {
-        "label": "Lấy sỉ · Lịch giao",
-        "default": "Khi nào quán nhận được hạt và cần đặt lại trước bao lâu?",
+        "label": "Chứng chỉ · Mục 4",
+        "default": "OCOP · Mỗi xã một sản phẩm",
+        "legacyTokens": [
+          "Khi nào quán nhận được hạt và cần đặt lại trước bao lâu?"
+        ],
         "allowMissing": true
       },
       "wholesale_faq_title": {

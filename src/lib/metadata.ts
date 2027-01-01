@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { database } from "@/lib/database";
-import { defaultShareImage, pageSeo, siteSeo } from "@/data/page-content";
-import { aboutImages, contactImages, faqImages, homeImages, productsImages, storyImages, wholesaleImages } from "@/data/page-images";
+import { defaultShareImage, getSeo, siteSeo } from "@/data/seo";
+import { aboutImages, contactImages, faqImages, homeImages, pageImageAlt, productsImages, storyImages, wholesaleImages } from "@/data/page-images";
 import type { PageSeo } from "./seo-data";
 
 const pagePhotos: Record<string, string> = {
-  "/": homeImages.home_image_coffee_cherry_sorting_hero_poster,
+  "/": homeImages.home_image_coffee_cherry_harvest,
   "/ve-chung-toi/": aboutImages.about_image_ripe_coffee_cherries,
   "/cau-chuyen/": storyImages.story_image_lam_dong_coffee_farm,
   "/san-pham/": productsImages.products_image_coffee_drinks_assortment,
@@ -14,30 +14,55 @@ const pagePhotos: Record<string, string> = {
   "/lien-he/": contactImages.contact_image_intro || homeImages.home_image_lam_dong_coffee_farm_panorama,
 };
 
+// Only describe the known WordPress assets. A replacement without alt text
+// should never inherit a description of the previous photograph.
+const shareAltByMediaId: Record<string, string> = {
+  "440": "Giỏ quả cà phê chín đỏ trong vườn",
+  "442": "Các tách cà phê đen và cà phê sữa trên bàn gỗ",
+  "443": "Các lô cà phê phơi thành từng luống trên sân",
+  "444": "Cà phê sau thu hoạch trong chiếc nia tre",
+  "447": "Quả và nhân cà phê sau các công đoạn sơ chế",
+  "449": "Tưới nước trên những luống cà phê ở Lâm Đồng",
+  "450": "Toàn cảnh vườn cà phê trên đồi ở Lâm Đồng",
+  "451": "Chùm quả cà phê chín đỏ trên cành",
+};
+
+export function mediaAlt(src: string, fallback = "") {
+  return pageImageAlt[src] || shareAltByMediaId[src.match(/^\/images\/pages\/wp-(\d+)-/)?.[1] ?? ""] || fallback;
+}
+
 export function createMetadata({
   title = database.site.title,
   description = database.site.description,
   path = "/",
   image,
+  imageAlt,
   page,
 }: {
   title?: string;
   description?: string;
   path?: string;
   image?: string;
+  imageAlt?: string;
   page?: PageSeo;
 } = {}): Metadata {
-  const seo = page ?? pageSeo[path];
+  const seo = page ?? getSeo(path);
   const base = new URL(database.site.url);
   const preferred = seo?.canonical && URL.parse(seo.canonical);
   const canonical = preferred && preferred.origin === base.origin ? preferred.href : new URL(path, base).href;
   title = seo?.title || title;
   description = seo?.description || description;
   const shareImage = seo?.image || image || defaultShareImage || pagePhotos[path] || homeImages.home_image_coffee_cherry_sorting_hero_poster;
+  const altFor = (src: string) => mediaAlt(src, src === image ? imageAlt : undefined);
+  const shareAlt = shareImage && (altFor(shareImage) || title);
   const images = seo?.image || !seo?.ogImages?.length
-    ? (shareImage ? [new URL(shareImage, base).href] : undefined)
-    : seo.ogImages.map(ogImage => ({ ...ogImage, url: new URL(ogImage.url, base).href }));
-  const article = path.startsWith("/bai-viet/") && seo?.ogType === "article";
+    ? (shareImage ? [shareAlt
+        ? { url: new URL(shareImage, base).href, alt: shareAlt }
+        : new URL(shareImage, base).href] : undefined)
+    : seo.ogImages.map(ogImage => ({
+        ...ogImage, url: new URL(ogImage.url, base).href,
+        alt: ogImage.alt || altFor(ogImage.url) || title,
+      }));
   const locale = seo?.ogLocale?.split(/[_-]/)[0] === database.site.language ? seo.ogLocale : database.site.locale;
   const limits = seo?.robots;
   const preview = limits?.["max-image-preview"]?.split(":").at(-1);
@@ -64,14 +89,7 @@ export function createMetadata({
       canonical,
     },
     openGraph: siteSeo.openGraph === false ? null : {
-      ...(article ? {
-        type: "article",
-        publishedTime: seo.publishedTime,
-        modifiedTime: seo.modifiedTime,
-        authors: seo.articleAuthor ? [seo.articleAuthor] : undefined,
-        section: seo.articleSection,
-        tags: seo.articleTags,
-      } : { type: "website" }),
+      type: "website",
       locale,
       url: canonical,
       siteName: seo?.ogSiteName || database.site.name,
@@ -88,7 +106,6 @@ export function createMetadata({
       images: seo?.twitterImage ? [new URL(seo.twitterImage, base).href] : images,
     },
     other: {
-      ...(siteSeo.openGraph !== false && article && seo?.articlePublisher ? { "article:publisher": seo.articlePublisher } : {}),
       ...(siteSeo.twitter !== false ? twitterExtras : {}),
     },
   };

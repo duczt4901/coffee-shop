@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { consumeOrder, recoverOrders, type OrdersDatabase } from "../worker/order-processing";
 import { ownerMessage } from "../worker/zalo-receipt";
 import { pollOrders } from "../worker/order-sync";
+import { linkPurchase, sendPurchases } from "../worker/analytics";
 import worker, { handleCheckoutConfig, handleOrder, type Env } from "../worker/index";
 import { input, env, origin, mockWoo } from "./fixtures/woo-v3";
 import { wooCommerceOrderConfig, submitWooCommerceOrder } from "../worker/woocommerce-order";
@@ -166,6 +167,7 @@ function fixture(withChannels = true) {
     if (withChannels) sql.exec(readFileSync("migrations/orders/0003_notification_channels.sql", "utf8"));
     if (withChannels) sql.exec(readFileSync("migrations/orders/0004_order_lookup.sql", "utf8"));
     if (withChannels) sql.exec(readFileSync("migrations/orders/0005_order_numbers.sql", "utf8"));
+    if (withChannels) sql.exec(readFileSync("migrations/orders/0006_analytics.sql", "utf8"));
     const db: OrdersDatabase = {
         prepare(query) {
             const statement = sql.prepare(query);
@@ -183,6 +185,44 @@ function fixture(withChannels = true) {
     const row = () => sql.prepare("SELECT * FROM order_requests WHERE reference=?").get(input.reference)!;
     return { sql, config, messages, row };
 }
+
+test("GA4 measures completed COD once and respects missing or withdrawn consent", async () => {
+    const { sql, config } = fixture();
+    const measurementId = "G-LAVUONTEST";
+    const analytics = { measurementId, clientId: "123.456", grant: crypto.randomUUID() };
+    const settings = { ...config, GA4_MEASUREMENT_ID: measurementId, GA4_API_SECRET: "test" };
+    const payload = { customer: { name: "Private buyer" }, items: [{ slug: products[0].slug, quantity: 1 }],
+        displayed: [{ size: products[0].sizeLabel }] };
+    sql.prepare(`INSERT INTO order_requests(reference,payload,storefront,accepted_at,state,dispatch_at,woo_id,notify)
+        VALUES(?,?,'lavuon.cafe',unixepoch(),'completed',0,1,0)`).run(input.reference, JSON.stringify(payload));
+    const details = { status: "completed", items: [{ quantity: 1, amount: 119000 }], shipping: 30000, total: 149000, refunded: 0 };
+    sql.prepare("INSERT INTO order_snapshots(woo_id,revision,reference,details) VALUES(1,1,?,?)")
+        .run(input.reference, JSON.stringify(details));
+    const count = () => sql.prepare("SELECT count(*) AS n FROM ga_purchases").get()!.n;
+    await linkPurchase(settings, {}, input.reference);
+    assert.equal(count(), 0);
+    await linkPurchase(settings, { analytics }, input.reference);
+    assert.equal(count(), 1);
+    const response = await worker.fetch(new Request("https://lavuon.cafe/api/analytics/revoke", {
+        method: "POST", headers: { Origin: "https://lavuon.cafe", "Content-Type": "application/json" },
+        body: JSON.stringify({ grant: analytics.grant }),
+    }), settings);
+    assert.equal(response.status, 204);
+    await linkPurchase(settings, { analytics }, input.reference);
+    assert.equal(count(), 0);
+    await linkPurchase(settings, { analytics: { ...analytics, grant: crypto.randomUUID() } }, input.reference);
+    sql.exec("UPDATE order_requests SET accepted_at=unixepoch()-120");
+    const calls: string[] = [];
+    const send: typeof fetch = async (_url, options) => {
+        calls.push(String(options?.body));
+        return new Response(null, { status: 204 });
+    };
+    await sendPurchases(settings, send);
+    await sendPurchases(settings, send);
+    assert.equal(calls.length, 1);
+    assert(!calls[0].includes("Private buyer") && !calls[0].includes(input.reference));
+    assert.equal(JSON.parse(calls[0]).events[0].params.value, 119000);
+});
 const publicNumber = (sql: DatabaseSync) => String(sql.prepare("SELECT number FROM order_numbers WHERE reference=?").get(input.reference)?.number);
 const request = (body: unknown) => new Request(origin + "/api/orders", {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body),

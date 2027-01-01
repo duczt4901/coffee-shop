@@ -42,9 +42,18 @@
 
 .categoryNav {
     position: sticky;
-    inset-block-start: calc(var(--visible-header-height) + 0.75rem);
+    inset-block-start: calc(var(--site-header-height) + 0.75rem);
     display: grid;
     gap: 0.35rem;
+}
+
+/* Follow the header without animating sticky insets or the document. */
+:global([data-site-header][data-scroll-hidden="true"]:not(:has(details[open], :focus-visible))) ~ main .mobileNav {
+    translate: 0 calc(-1 * var(--site-header-height));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mobileNav { transition: translate var(--header-slide); }
 }
 .categoryNav a {
     min-height: 2.9rem;
@@ -239,16 +248,23 @@
 }
 
 @media (max-width: 47.999rem) {
+    .page {
+        --faq-question-height: var(--control-height);
+        --faq-question-gap: var(--grid-gap);
+        --faq-question-padding: 0.875rem;
+        --faq-answer-insets: 0;
+    }
     .mobileNav {
+        --control-padding: 0.5rem 0.625rem;
         position: sticky;
-        inset-block-start: var(--visible-header-height);
+        inset-block-start: var(--site-header-height);
         z-index: 10;
         display: flex;
         align-items: center;
         gap: 0.5rem;
         min-height: 3.5rem;
-        margin-bottom: 1.5rem;
-        padding-block: 0.75rem;
+        margin-bottom: var(--heading-gap);
+        padding-block: 0.5rem;
         background: var(--background);
         font-size: var(--label-size);
     }
@@ -256,12 +272,17 @@
         flex: 0 0 auto;
     }
     .group {
-        scroll-margin-block-start: 6rem;
+        scroll-margin-block-start: 5.75rem;
     }
     .hero {
-        padding-block: 2.75rem 1rem;
+        padding-block: var(--group-space) var(--heading-gap);
     }
-    .hero h1 { text-wrap: balance; }
+    .hero h1 { padding-inline-end: 4.5rem; text-wrap: balance; line-height: 1.12; }
+    .hero h1::after { inline-size: 4rem; }
+    .hero img { margin-block: var(--heading-gap) 0; }
+    .contact p { margin-bottom: var(--grid-gap); line-height: var(--body-leading); }
+    .contact a { width: 100%; }
+    .contact h2 { margin-bottom: var(--layout-gap); line-height: 1.15; }
     .layout {
         display: block;
     }
@@ -269,10 +290,11 @@
         display: none;
     }
     .group + .group {
-        margin-top: 2.5rem;
+        margin-top: var(--group-space);
     }
     .group h2 {
-        margin-bottom: 1.5rem;
+        margin-bottom: var(--heading-gap);
+        line-height: 1.15;
     }
     .questionRow {
         min-height: var(--faq-question-height, 4.6rem);
@@ -280,6 +302,9 @@
     .answer > div {
         padding-inline: var(--faq-answer-insets, 0 3rem);
     }
+    .page .answer p { padding-block-end: var(--heading-gap); }
+    .page .relatedLinks { gap: 0 var(--heading-gap); padding-block-end: var(--grid-gap); }
+    .page .relatedLinks a { display: inline-flex; align-items: center; min-height: var(--touch-size); }
 }
 
 @media (prefers-reduced-motion: reduce) {

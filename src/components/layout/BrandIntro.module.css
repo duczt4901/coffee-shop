@@ -26,3 +26,9 @@
     letter-spacing: -0.045em;
     text-wrap: balance;
 }
+
+@media (width < 48rem) {
+    .intro { gap: var(--heading-gap); }
+    .name { font-size: var(--caption-size); }
+    .slogan { font-size: var(--display-heading-size); line-height: 1.08; }
+}

@@ -1,6 +1,6 @@
 .revealBoundary,
 .footer {
-    background: var(--surface-light);
+    background: var(--background);
     color: var(--foreground);
 }
 
@@ -36,7 +36,8 @@
     border-block-start: 1px solid var(--line);
 }
 
-.consultationTitle {
+.consultationTitle,
+.consultationToggle {
     margin-block-end: var(--layout-gap);
     color: var(--footer-ink);
     font-family: var(--font-cormorant-upright), Georgia, serif;
@@ -45,7 +46,7 @@
     letter-spacing: -0.025em;
 }
 
-.heading {
+.heading, .contact dt {
     margin-block-end: 1rem;
     color: var(--footer-muted);
     font-family: var(--font-lexend), Arial, sans-serif;
@@ -92,7 +93,14 @@
     transform: translateX(0);
 }
 
+.explore ul:has(a[aria-current="page"]) a:not([aria-current="page"], :hover, :focus-visible),
+.explore ul:has(a:focus-visible) a:not(:focus-visible, :hover) { opacity: 0.55; }
+@media (hover: hover) {
+    .explore ul:has(a:hover) a:not(:hover, :focus-visible) { opacity: 0.55; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+    .explore a { transition: opacity 200ms ease; }
     .explore a::after {
         transition: transform 600ms cubic-bezier(0.3, 1, 0.3, 1), opacity 600ms cubic-bezier(0.3, 1, 0.3, 1);
     }
@@ -101,34 +109,31 @@
 .menu ul {
     display: grid;
     gap: 0.625rem;
+}
+.menu ul, .contact dd {
     overflow-wrap: anywhere;
     font-size: 0.8125rem;
     letter-spacing: 0.07em;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
-.footer :is(.menu, address) a:is(:hover, [aria-current="page"]) {
+.footer :is(.menu, .contact) a:is(:hover, [aria-current="page"]) {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.18em;
 }
 
 .contact {
-    margin-block-start: clamp(4rem, 6vw, 6rem);
+    --contact-group-gap: 1.375rem;
+    margin-block-start: calc(3 * var(--contact-group-gap));
     display: grid;
     gap: 1rem;
-    color: var(--footer-ink);
     overflow-wrap: anywhere;
     font-size: 0.875rem;
     font-style: normal;
 }
 
-.contactLabel {
-    display: block;
-    margin-block-end: 0.2rem;
-    color: var(--footer-muted);
-    font-size: 0.8125rem;
-}
+.contact dd + dd { margin-block-start: 0.625rem; }
 
 .bottom {
     --canopy-width: calc(min(46vw, 29rem) + var(--coffee-print-grow));
@@ -153,59 +158,60 @@
     background: url("/images/brand/canh-ca-phe/tan-ngang.webp") right -0.5rem bottom -0.5rem / var(--canopy-width) auto no-repeat;
 }
 
-.coffee {
-    --coffee-image-travel: -30%;
-
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    min-block-size: clamp(22rem, 50svh, 36rem);
-    overflow: clip;
-    background: var(--foreground);
-    color: var(--background);
-}
-
-.backdrop,
-.coffee::before {
-    position: absolute;
-    inset: 0;
-}
-
-.backdrop {
-    z-index: -2;
-}
-
-.image {
-    object-fit: cover;
-    object-position: center 62%;
-}
-
-.coffee::before {
-    content: "";
-    z-index: -1;
-    background: rgb(37 31 24 / 35%);
-    pointer-events: none;
-}
-
-.coffeeLinks {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: center;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: clamp(2rem, 5vw, 5rem) var(--page-gutter);
-}
-
-.coffeeLinks a {
-    scroll-margin-block: 3rem;
-}
-
-@media (max-width: 64rem) {
-    .coffee { min-block-size: 15rem; }
-}
-
 @media (width < 48rem) {
+    .explore, .navigationColumn, .consultation { padding-block: var(--layout-gap); }
+    .consultationTitle { font-size: var(--section-heading-size); line-height: 1.15; margin-block-end: var(--heading-gap); }
+    .consultation:has(.consultationToggle) { padding-block: var(--heading-gap); }
+    .consultationTitle:has([aria-expanded="false"]) { margin-block-end: 0; }
+    .consultationToggle {
+        margin-block-end: 0;
+        font-size: inherit;
+        line-height: inherit;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--grid-gap);
+        width: 100%;
+        min-height: var(--touch-size);
+        text-align: start;
+        letter-spacing: inherit;
+    }
+    .consultationToggle::after {
+        content: "";
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        background:
+            linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat,
+            linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat;
+    }
+    .consultationToggle[aria-expanded="true"]::after { background-size: 100% 1.5px, 0 0; }
+    .heading, .explore .heading, .contact dt { font-size: var(--caption-size); margin-block-end: var(--heading-gap); }
+    .explore a { font-size: 1.75rem; padding-block: 0.375rem; }
+    .menu ul, .contact dd {
+        font-size: var(--label-size);
+        text-transform: none;
+        letter-spacing: normal;
+    }
+    .menu ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 var(--grid-gap);
+    }
+    .menu a, .contact dd a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--touch-size);
+        min-width: var(--touch-size);
+        max-width: 100%;
+    }
+    .menu a, .contact dd a { width: 100%; line-height: 1.4; text-wrap: balance; }
+    .contact dd + dd { margin-block-start: 0; }
+    .consultationToggle { text-wrap: balance; }
+    .contact { gap: 0.5rem; }
+    .footer :is(a, .consultationToggle):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    .bottom { font-size: var(--caption-size); }
+    .bottom small { font-size: inherit; }
+
     .columns {
         reading-flow: grid-rows;
     }
@@ -214,6 +220,14 @@
         order: -1;
         border-block-start: 0;
         border-block-end: 1px solid var(--line);
+    }
+}
+
+@media (width < 22.5rem) {
+    .menu ul {
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+        column-gap: 0.5rem;
+        font-size: var(--caption-size);
     }
 }
 
@@ -259,39 +273,4 @@
         border-block-start: 0;
         border-inline-start: 1px solid var(--line);
     }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .backdrop {
-        --coffee-layer-start: var(--coffee-image-travel);
-        inset-block-end: -50%;
-    }
-
-    .coffeeLinks {
-        --coffee-layer-start: -50%;
-    }
-
-    .backdrop,
-    .coffeeLinks {
-        transform: translateY(calc(var(--coffee-layer-start) * var(--coffee-parallax-remaining, 0)));
-    }
-
-    @supports ((animation-timeline: view()) and (animation-range: entry)) {
-        .coffee {
-            view-timeline: --footer-coffee-parallax block;
-            view-timeline-inset: 0;
-        }
-
-        .backdrop,
-        .coffeeLinks {
-            animation: footer-coffee-parallax linear both;
-            animation-timeline: --footer-coffee-parallax;
-            animation-range: entry 0% entry 100%;
-        }
-    }
-}
-
-@keyframes footer-coffee-parallax {
-    from { transform: translateY(var(--coffee-layer-start)); }
-    to { transform: translateY(0); }
 }

@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDownIcon } from "@/components/ui/Chevron";
-import styles from "./Commerce.module.css";
+import { measure } from "@/lib/analytics";
+import styles from "../commerce/Commerce.module.css";
 
 const normalize = (text: string) => text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d");
 
-export function ShippingAddressSelect({ id, name, label, placeholder, options, value, onChange, disabled }: {
+export function SelectField({ id, name, label, placeholder, options, value, onChange, disabled }: {
     id: string;
-    name: "city" | "ward";
+    name: "city" | "ward" | "topic";
     label: string;
     placeholder: string;
     options: [string, string][];
@@ -22,6 +23,7 @@ export function ShippingAddressSelect({ id, name, label, placeholder, options, v
     const root = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const list = useRef<HTMLUListElement>(null);
+    const searchable = name !== "topic";
     const expanded = open && !disabled;
     const selected = options.findIndex(([code]) => code === value);
     const selectedName = options[selected]?.[1] ?? "";
@@ -32,12 +34,13 @@ export function ShippingAddressSelect({ id, name, label, placeholder, options, v
 
     useEffect(() => {
         if (!expanded) return;
+        if (searchable) measure("address_open", { field: name });
         const dismiss = (event: PointerEvent) => {
             if (!root.current?.contains(event.target as Node)) setOpen(false);
         };
         document.addEventListener("pointerdown", dismiss);
         return () => document.removeEventListener("pointerdown", dismiss);
-    }, [expanded]);
+    }, [expanded, name, searchable]);
 
     useEffect(() => {
         if (expanded) list.current?.children[active]?.scrollIntoView({ block: "nearest" });
@@ -48,15 +51,24 @@ export function ShippingAddressSelect({ id, name, label, placeholder, options, v
         trigger.current?.focus({ preventScroll: true });
     };
     const choose = (code: string) => {
+        if (searchable) measure("address_select", { field: name });
         onChange(code);
         close();
     };
-    const handleSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    const handleKey = (event: KeyboardEvent<HTMLInputElement | HTMLButtonElement>) => {
         if (event.nativeEvent.isComposing) return;
+        if (!expanded) {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                setActive(Math.max(0, selected));
+                setOpen(true);
+            }
+            return;
+        }
         if (event.key === "Escape") {
             event.preventDefault();
             close();
-        } else if (event.key === "Enter") {
+        } else if (event.key === "Enter" || (!searchable && event.key === " ")) {
             event.preventDefault();
             const option = matches[active];
             if (option) choose(option[0]);
@@ -79,10 +91,13 @@ export function ShippingAddressSelect({ id, name, label, placeholder, options, v
                 id={id}
                 type="button"
                 className={styles.addressTrigger}
-                data-address-control={name}
+                data-address-control={searchable ? name : undefined}
+                role={searchable ? undefined : "combobox"}
+                aria-activedescendant={!searchable && expanded ? `${listId}-${active}` : undefined}
+                onKeyDown={searchable ? undefined : handleKey}
                 disabled={disabled}
                 aria-expanded={expanded}
-                aria-controls={expanded ? panelId : undefined}
+                aria-controls={expanded ? (searchable ? panelId : listId) : undefined}
                 aria-labelledby={`${id}-label ${id}-value`}
                 onClick={() => {
                     setQuery("");
@@ -93,10 +108,10 @@ export function ShippingAddressSelect({ id, name, label, placeholder, options, v
                 <span id={`${id}-value`}>{selectedName || placeholder}</span>
                 <ChevronDownIcon open={expanded} />
             </button>
-            <input type="hidden" name={name} value={selectedName} />
+            <input type="hidden" name={name} value={searchable ? selectedName : value} />
             {expanded && (
                 <div id={panelId} className={styles.addressPanel}>
-                    <input
+                    {searchable && <input
                         autoFocus
                         type="search"
                         role="combobox"
@@ -113,8 +128,8 @@ export function ShippingAddressSelect({ id, name, label, placeholder, options, v
                             setActive(0);
                             if (list.current) list.current.scrollTop = 0;
                         }}
-                        onKeyDown={handleSearchKey}
-                    />
+                        onKeyDown={handleKey}
+                    />}
                     <ul ref={list} id={listId} role="listbox" aria-labelledby={`${id}-label`} className={styles.addressOptions} data-lenis-prevent>
                         {matches.map(([code, option], index) => (
                             <li

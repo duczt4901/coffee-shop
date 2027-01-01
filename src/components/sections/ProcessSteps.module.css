@@ -221,21 +221,26 @@
 }
 @media (width < 48rem) {
     .steps {
-        --step-image-width: 80%;
-        width: calc(100vw - 5rem);
+        --space: 0.5rem;
+        width: min(100%, 31.25rem);
     }
-    .journey .number { font-size: 1.5rem; }
-    .journey .description { font-size: 0.875rem; }
+    .content { gap: var(--space); }
+    .steps .media { margin-bottom: 0.5rem; }
     .step::after {
         width: 2.25rem;
-        margin-inline-end: -1.875rem;
+        margin: 0.5rem 0 0.5rem auto;
     }
     .step:nth-child(even)::after {
         width: 2.5rem;
-        margin-inline-start: -1.25rem;
+        margin-inline: 0 auto;
     }
     .step:nth-child(3)::after { width: 3.25rem; }
-}
-@media (width < 30rem) {
-    .steps { width: calc(90vw - 4.5rem); }
+    .number, .title, .journey .title { font-size: var(--card-heading-size); }
+    .title, .journey .title { font-family: var(--font-cormorant-upright), Georgia, serif; }
+    .journey .number { font-size: var(--subheading-size); }
+    .description, .journey .description {
+        margin-top: 0;
+        font-size: var(--body-size);
+        line-height: var(--body-leading);
+    }
 }
