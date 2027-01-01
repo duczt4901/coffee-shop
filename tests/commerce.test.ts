@@ -212,6 +212,14 @@ test("GA4 measures completed COD once and respects missing or withdrawn consent"
     assert.equal(count(), 0);
     await linkPurchase(settings, { analytics: { ...analytics, grant: crypto.randomUUID() } }, input.reference);
     sql.exec("UPDATE order_requests SET accepted_at=unixepoch()-120");
+    const redirects: RequestRedirect[] = [];
+    await sendPurchases(settings, async (_url, options) => {
+        redirects.push(options?.redirect ?? "follow");
+        return Response.redirect("https://example.invalid/");
+    });
+    assert.deepEqual(redirects, ["manual"]);
+    assert.equal(count(), 1, "a redirect is not a successful purchase delivery");
+    sql.exec("UPDATE ga_purchases SET retry_at=0");
     const calls: string[] = [];
     const send: typeof fetch = async (_url, options) => {
         calls.push(String(options?.body));
@@ -972,6 +980,25 @@ test("public numbers use Vietnam time, preserve historical requests and never re
     sql.exec("UPDATE sqlite_sequence SET seq=9999 WHERE name='order_numbers'");
     insert("large","2027-01-01 17:00:00");
     assert.equal(number("large"),"27010210000");
+    sql.close();
+});
+
+test("Woo sync rejects redirects without advancing the cursor or confirming a number", async () => {
+    const { config, sql } = fixture();
+    await submit(mockWoo().send, input, config);
+    sql.exec("UPDATE order_requests SET state='completed',woo_id=91");
+    const modes: string[] = [];
+    const send: typeof fetch = async (_url, options) => {
+        modes.push(options?.method + ":" + options?.redirect);
+        if (modes.length === 2) return Response.json({ version: 1, revision: 0, changes: [] });
+        return Response.redirect("https://example.invalid/");
+    };
+    await pollOrders(config, send);
+    assert.equal(sql.prepare("SELECT online FROM order_sync").get()?.online, 0);
+    assert.equal(sql.prepare("SELECT cursor FROM order_sync").get()?.cursor, 0);
+    await pollOrders(config, send);
+    assert.deepEqual(modes, ["GET:manual", "GET:manual", "POST:manual"]);
+    assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM pending_order_numbers").get()?.n, 1);
     sql.close();
 });
 

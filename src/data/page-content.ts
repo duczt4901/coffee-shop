@@ -430,7 +430,7 @@ export const siteContent = {
     "site_contact_copy": "Sao chép nội dung",
     "site_contact_copied": "Đã sao chép. Mở Zalo để dán và gửi tin nhắn.",
     "site_contact_copy_manual": "Hãy sao chép nội dung đã chọn rồi gửi trong Zalo.",
-    "site_release_revision": "58796cd3-1893-40fe-8e3e-b91bd7186526"
+    "site_release_revision": "fceb1fbc-6b5f-4c52-b8ed-8e6452ca6f6d"
 };
 
 export const wholesaleContent = {

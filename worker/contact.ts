@@ -36,7 +36,7 @@ export async function handleContact(request: Request, env: Env, readBody: (reque
             product && "Sản phẩm: " + product, message.trim() && "Nội dung: " + message.trim(),
         ].filter(Boolean).join("\n");
         const sent = await fetch(`https://bot-api.zaloplatforms.com/bot${env.ZALO_BOT_TOKEN}/sendMessage`, {
-            method: "POST", redirect: "error", signal: AbortSignal.timeout(6500),
+            method: "POST", redirect: "manual", signal: AbortSignal.timeout(6500),
             headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: env.ZALO_CHAT_ID, text }),
         });
         if (!sent.ok) return reply(502);

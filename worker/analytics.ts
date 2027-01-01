@@ -72,7 +72,7 @@ export async function sendPurchases(env: Env, send = fetch) {
             shipping: row.shipping, payment_type: "COD", items };
         const query = new URLSearchParams({ measurement_id: env.GA4_MEASUREMENT_ID, api_secret: env.GA4_API_SECRET });
         const response = await send("https://www.google-analytics.com/mp/collect?" + query, {
-            method: "POST", redirect: "error", signal: AbortSignal.timeout(4500),
+            method: "POST", redirect: "manual", signal: AbortSignal.timeout(4500),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ client_id: link.client_id, events: [{ name: "purchase", params }] }),
         }).catch(() => null);

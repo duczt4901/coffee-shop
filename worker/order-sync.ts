@@ -27,7 +27,7 @@ async function reconcileNumbers(db: OrdersDatabase, config: NonNullable<ReturnTy
         ORDER BY p.retry_at,p.woo_id LIMIT 10`).all<NumberUpdate>();
     if (!results.length) return;
     const reply = await send(config.base + "/lavuon-order-numbers", {
-        method: "POST", redirect: "error", signal: AbortSignal.timeout(12000),
+        method: "POST", redirect: "manual", signal: AbortSignal.timeout(12000),
         headers: { Authorization: config.authorization, "Content-Type": "application/json" },
         body: JSON.stringify({ orders: results }),
     });
@@ -70,7 +70,7 @@ export async function pollOrders(env: OrderEnv, send: typeof fetch = fetch, afte
         const wait = !!busy;
         const url = config.base + "/lavuon-sync" + (wait ? "" : "?after=" + state.cursor);
         stage = "fetch";
-        const reply = await send(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(12000),
+        const reply = await send(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(12000),
             headers: { Authorization: config.authorization, "Cache-Control": "no-store" } }).catch(() => null);
         // A failing lookup endpoint must not keep postponing every order write.
         // The order consumer owns the retry delay for failed writes.
