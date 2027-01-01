@@ -16,7 +16,7 @@ import styles from "./Commerce.module.css";
 
 function CheckoutLayout({ children }: { children: ReactNode }) {
     return (
-        <article className={styles.page}>
+        <article className={`${styles.page} ${styles.checkoutPage}`}>
             <div className={styles.container}>
                 <h1 className="sr-only">Thanh toán</h1>
                 <noscript>

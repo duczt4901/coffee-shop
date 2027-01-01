@@ -4,6 +4,7 @@ import type { YoastHead } from "./wordpress";
 export type Breadcrumb = { name: string; path?: string };
 
 export type PageSeo = {
+    customMeta?: Record<string, string>;
     sitemapImages?: string[];
     title?: string;
     description?: string;
@@ -36,6 +37,7 @@ export type PageSeo = {
 };
 
 export type SiteSeo = {
+    customMeta?: Record<string, string>;
     icon?: string;
     organization?: string;
     logo?: string;

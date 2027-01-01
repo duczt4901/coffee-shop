@@ -62,6 +62,7 @@ function mount({ fail = false, offscreen = false, supported = true, footer = fal
             if (name === "next/navigation") return { usePathname: () => "/" };
             if (name.endsWith("/reveal")) return preset;
             if (name.endsWith("scroll-viewport")) return { getScrollViewportHeight: () => 800 };
+            if (name.endsWith("split-lines")) return { splitLines: () => ({ parts: [] }) };
             if (name.endsWith("split-words")) return { splitWords: target => ({ words: Array(wordCount).fill(target), revert() { reverts++; } }) };
             if (name.endsWith("native-motion")) return { observeMotion: (_query, setup) => setup(), observeScroll: update => { sync = update; update(); return () => {}; } };
             if (name === "lenis/react" || name.endsWith(".css") || ["next/link", "./Button", "./LinkMarker"].includes(name)) return {};

@@ -39,6 +39,7 @@ function mount({ reduced = false, fail = false } = {}) {
             if (name.endsWith("PageReveal")) return { PageReveal: () => null };
             if (name.endsWith("BrandIntro")) return { BrandMark: () => null };
             if (name.endsWith("site-image-reveal")) return { setupSiteImageReveal() {} };
+            if (name.endsWith("progressive-images")) return { setupProgressiveImages() {} };
             if (name.endsWith(".css")) return {};
             throw Error(name);
         },

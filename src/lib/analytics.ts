@@ -20,10 +20,11 @@ export function readChoice(): Choice | null {
     } catch { return null; }
 }
 
-function gtag(..._args: unknown[]) {
+const gtag: (...args: unknown[]) => void = function () {
     const browser = window as Window & { dataLayer?: unknown[] };
+    // eslint-disable-next-line prefer-rest-params -- Google tag commands use the Arguments object, not a dataLayer array event.
     (browser.dataLayer ??= []).push(arguments);
-}
+};
 
 export function measure(name: string, params: Record<string, unknown> = {}) {
     if (!active || readChoice() !== "yes") return;

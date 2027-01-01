@@ -26,8 +26,15 @@ function mount({ initial = true, home = initial, reduced = false, scrollY = 0, h
     };
     const node = (target, bounds) => ({ parentElement: null, closest() { return this; }, getBoundingClientRect: () => bounds, animate(frames, timing) { const animation = animate(frames, timing); animation.target = target; return animation; } });
     const entryTargets = entryBounds.map((bounds, index) => ({ ...node(`entry-${index}`, bounds), dataset: bounds.unmarked ? {} : { reveal: bounds.mode ?? "lines" }, tagName: bounds.tagName ?? "P", textContent: "Static copy", querySelector: () => bounds.container ? {} : null,
+        addEventListener() {}, removeEventListener() {}, hasAttribute: () => false,
         closest: () => null, parentElement: null }));
     entryTargets.forEach((target, index) => {
+        // Block transitions use Web Animations. Text is claimed by the
+        // editorial controller at entry-ready, before the fallback paints.
+        if (!entryBounds[index].tagName && !entryBounds[index].unmarked) {
+            target.tagName = entryBounds[index].mode === "border" ? "HR" : "DIV";
+            target.dataset.reveal = entryBounds[index].mode ?? "block";
+        }
         if (entryBounds[index].nested) target.parentElement = entryTargets[0];
         target.closest = selector => selector.includes("data-reveal-skip") ? (entryBounds[index].blocked ? {} : null)
             : selector === "[data-reveal-wrap]" ? entryBounds[index].wrap ?? null : null;
@@ -241,7 +248,7 @@ test("loading shrinks only the sun into the hero and starts text reveal after op
     assert.equal(texts.length, 2, "the first visit also reveals hero text independently of the logo handoff");
     assert(!intro.animations.some(animation => animation.target === "skipped"));
     assert.deepEqual(texts.map(animation => animation.timing.delay), [550, 630]);
-    assert(texts.every(animation => animation.frames[0].opacity === 0 && animation.timing.fill === "both"), "text stays hidden during the delay behind the curtain");
+    assert(texts.every(animation => animation.frames.length === 0 && animation.timing.duration === 700), "only the lock timer belongs to the cover; editorial reveal owns the glyphs");
     intro.animations.forEach(animation => animation.resolve());
     await flush();
     assert.equal(intro.phase(), "done");
@@ -392,11 +399,18 @@ test("static text and rules share entry motion without changing SSR attributes o
         { ...bounds, unmarked: true, blocked: true },
         { ...bounds, unmarked: true, container: true },
     ] });
+    const delays = [];
+    intro.events.addEventListener("lavuon:entry-ready", () => {
+        for (const target of intro.entryTargets) {
+            const delay = intro.events.__lavuonReveal.takeTextDelay(target);
+            if (delay !== undefined) delays.push(delay);
+        }
+    });
     const cleanup = intro.start(); await flush(); intro.paint();
     const entries = intro.animations.filter(animation => animation.target.startsWith("entry-"));
-    assert.equal(entries.length, 10, "live/managed copy and containers are excluded");
-    assert(entries.every(animation => animation.timing.delay <= 700));
-    assert.deepEqual(Array.from(entries[9].frames, frame => frame.transform), ["scaleX(0)", "scaleX(1)"]);
+    assert.deepEqual(delays, Array(9).fill(200), "live/managed copy and containers are excluded");
+    assert.equal(entries.length, 1);
+    assert.deepEqual(Array.from(entries[0].frames, frame => frame.transform), ["scaleX(0)", "scaleX(1)"]);
     assert(intro.entryTargets.slice(0, 9).every(target => Object.keys(target.dataset).length === 0), "pre-hydration discovery must not mutate markup");
     cleanup();
 });

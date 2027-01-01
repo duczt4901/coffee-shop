@@ -11,6 +11,10 @@ const styles = new Proxy({}, { get: (_, name) => name });
 const Link = ({ children, ...props }) => React.createElement("a", { ...props, prefetch: undefined }, children);
 const Pass = ({ children }) => children;
 const modules = {
+    "@/components/seo/json-ld": { BreadcrumbSchema: () => null },
+    "@/components/ui/Toast": { useToast: () => () => {} },
+    "@/app/faq/FaqContent": { FaqItem: Pass },
+    "@/lib/analytics": { measure() {}, commerceEvent() {} },
     "@/lib/analytics": { measure() {}, commerceEvent() {}, orderMeasurement() {} },
     "@/components/ui/AnalyticsConsent": { PrivacyOptions: () => null },
     react: React,
@@ -40,10 +44,13 @@ const modules = {
     },
     "./Chevron": { ChevronDownIcon: () => React.createElement("svg") },
 };
+modules["@/lib/database"].database.site.url = "https://lavuon.cafe";
 modules["@/lib/site-config"] = { siteConfig: modules["@/lib/database"].database };
 modules["@/data/page-content"] = load("src/data/page-content.ts");
 modules["@/data/page-images"] = load("src/data/page-images.ts");
 modules["@/data/products"] = load("src/data/products.ts");
+modules["@/lib/wholesale"] = load("src/lib/wholesale.ts");
+modules["@/components/sections/home-page/BenefitsSection"] = { BenefitsSection: () => null };
 modules["@/lib/product-url"] = load("src/lib/product-url.ts");
 modules["@/lib/commerce"] = load("src/lib/commerce.ts", { "../data/products": load("src/data/products.ts") });
 modules["@/lib/checkout-config"] = load("src/lib/checkout-config.ts", { "../data/page-content": modules["@/data/page-content"] });
@@ -58,11 +65,15 @@ function load(file, overrides = {}, globals = {}) {
     }).outputText;
     const exports = {};
     vm.runInNewContext(compiled, {
-        exports,
+        exports, URL, URLSearchParams,
         ...globals,
         require(name) {
+            if (name === "react-dom") return { preload() {} };
+            if (name === "./SelectField") return load("src/components/ui/SelectField.tsx", overrides, globals);
+            if (name.endsWith("/Chevron")) return load("src/components/ui/Chevron.tsx", overrides, globals);
             if (name.endsWith(".css")) return { default: styles, __esModule: true };
             if (name in overrides) return overrides[name];
+            if (name === "./RollingLabel") return load("src/components/ui/RollingLabel.tsx", overrides, globals);
             if (name in modules) return modules[name];
             if (name === "@/components/ui/SkeletonImage") return load("src/components/ui/SkeletonImage.tsx", overrides, globals);
             if (name === "@/components/commerce/ProductCard") return load("src/components/commerce/ProductCard.tsx", overrides, globals);
@@ -94,7 +105,7 @@ test("server header has a native menu, centered wordmark and cart without a Zalo
     assert(html.includes('data-menu-close="true"'));
     assert.match(html, /class="logo"/);
     assert(!html.includes("data-page-reveal-logo"));
-    assert(html.includes('href="https://zalo.me/0356597539"'));
+    assert(!menu.includes("zalo.me") && !menu.includes("tel:") && !menu.includes("facebook.com"));
     assert(!html.slice(html.indexOf('class="actions"')).includes("zalo.me"));
 
     const { siteConfig } = modules["@/lib/site-config"];
@@ -116,14 +127,16 @@ function renderHome(products = load("src/data/products.ts").products) {
         "@/components/ui/ImageReveal": { ImageReveal: Pass },
         "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
     });
-    const opening = load("src/app/HomeOpeningSections.tsx", { "./ve-chung-toi/EditorialHero": editorial });
     const experience = load("src/components/experience/CoffeeBagExperience.tsx", {
         "./CoffeeParallaxScene": { CoffeeParallaxScene: () => null },
     });
     const featured = load("src/components/sections/home-page/FeaturedProductsSection.tsx", {
         "@/data/products": { products },
-        "@/lib/commerce": { formatListingPrice: value => `${value} vnđ` },
+        "@/lib/commerce": { ...modules["@/lib/commerce"], formatListingPrice: value => `${value} vnđ` },
         "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
+    });
+    const opening = load("src/app/HomeOpeningSections.tsx", {
+        "./ve-chung-toi/EditorialHero": editorial, "@/components/sections/home-page": featured,
     });
     const processGallery = load("src/components/sections/home-page/ProcessGallerySection.tsx", {
         "@/components/ui/ImageReveal": { ImageReveal: Pass },
@@ -150,9 +163,9 @@ test("home keeps its poster/video and owns the three-line brand outside the head
     assert(!html.includes("data-hero-title-line"));
     assert(!html.includes("heroTitle"));
     assert.match(html, /data-hero-content="true"[^>]*class="heroContent"/);
-    assert.match(html, /data-hero-media="true"[^>]*class="heroMedia extendedMedia shadedMedia"/);
+    assert.match(html, /data-hero-media="true"[^>]*class="heroMedia shadedMedia"/);
     assert(!html.includes("data-coffee-origin"));
-    assert.match(html, /data-hero="[\s\S]*data-home-benefits="[\s\S]*id="about-everyday-title"[\s\S]*?<\/section><div class="ornamentRule storyDivider" aria-hidden="true">[\s\S]*?data-brand-mark="true"[\s\S]*?data-section-text-split[\s\S]*?data-section-four-images[\s\S]*?data-process-gallery/);
+    assert.match(html, /data-hero="[\s\S]*data-home-benefits="[\s\S]*id="about-everyday-title"[\s\S]*data-product-card[\s\S]*storyDivider[\s\S]*data-section-text-split[\s\S]*data-section-four-images[\s\S]*data-process-gallery/);
     assert.doesNotMatch(html, /Mang một chút Vườn về nhà/);
     const journey = html.match(/<section[^>]*aria-labelledby="home-journey-title"[\s\S]*?<\/section>/)?.[0] ?? "";
     assert.match(journey, /<header[^>]*data-section-text-split[^>]*>[\s\S]*id="home-journey-title"[\s\S]*<\/header><div[^>]*data-section-four-images[^>]*data-image-reveal-sequence[^>]*role="group"[^>]*aria-label=/);
@@ -162,28 +175,27 @@ test("home keeps its poster/video and owns the three-line brand outside the head
     assert.match(processing, /^<section[^>]*data-image-reveal-skip="true"/);
     assert.equal((processing.match(/<img\b/g) ?? []).length, 6);
     assert.match(processing, /<h3[^>]*data-reveal="words"/);
-    assert.match(html, /data-process-gallery[\s\S]*data-coffee-experience[\s\S]*id="product-title"/);
+    assert.match(html, /data-process-gallery[\s\S]*data-coffee-experience/);
     assert(html.includes('data-hero-brand="true"'));
     const hero = html.match(/<section data-hero="true"[\s\S]*?<\/section>/)?.[0] ?? "";
     assert.equal((hero.match(/data-brand-line="true"/g) ?? []).length, 3);
     assert.match(hero, /aria-labelledby="home-title"[\s\S]*<h1[^>]*id="home-title"[^>]*>Chậm một chút, đậm một ngày\.<\/h1>/);
     assert.match(hero, /<a[^>]*href="\/san-pham\/"[^>]*>Khám phá cà phê<\/a>/);
-    assert.match(hero, /<button[^>]*data-hero-video-control="true"[^>]*aria-label="Phát video"[^>]*aria-controls="home-hero-video"/);
+    assert.doesNotMatch(hero, /data-hero-video-control/);
     assert.equal((html.match(/>Khám phá cà phê<\/a>/g) ?? []).length, 1);
     assert.match(html, /<div data-page="home" class="pageFrame">/);
     assert.deepEqual([...html.matchAll(/[\s]data-section="([^"]+)"/g)].map(([, name]) => name), [
-        "hero", "benefits", "coffee-intro", "coffee-journey", "coffee-processing", "featured-coffee",
+        "hero", "benefits", "coffee-intro", "coffee-journey", "coffee-processing",
     ]);
     const levels = [...html.matchAll(/<h([1-6])\b/g)].map(([, level]) => Number(level));
     assert.equal(levels.filter(level => level === 1).length, 1);
     assert(levels.every((level, index) => index === 0 || level <= levels[index - 1] + 1));
 });
 
-test("home combines the coffee experience, four products and one catalog link in a single section", () => {
+test("home places four products and a catalog link between the introduction and journey", () => {
     const products = load("src/data/products.ts").products;
     const html = renderHome([...products, { ...products[0], slug: "extra-product" }]);
-    const section = html.match(/<section[^>]*aria-labelledby="product-title"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
-    assert.match(section, /data-coffee-experience[\s\S]*id="product-title"[\s\S]*Thân em vừa trắng lại vừa tròn/);
+    const section = html.slice(html.indexOf("featuredShelf"), html.indexOf("home-journey-title"));
     assert.match(section, /<ul[^>]*role="list"[^>]*data-editorial-reveal[^>]*><li\b/);
     assert.equal((section.match(/<li\b/g) ?? []).length, 4);
     assert.equal((section.match(/href="\/san-pham\/?"/g) ?? []).length, 1);
@@ -191,26 +203,25 @@ test("home combines the coffee experience, four products and one catalog link in
     assert.doesNotMatch(html, /Bầu ơi thương lấy bí cùng|khác giống|chung một giàn|extra-product/);
 });
 
-test("catalog and featured products assign a distinct reveal step to each complete card", () => {
+test("catalog and featured products group each complete card for reveal", () => {
     const catalog = load("src/data/products.ts");
     const imports = {
         "@/data/products": catalog,
-        "@/lib/commerce": { formatListingPrice: value => `${value} vnđ` },
+        "@/lib/commerce": { ...modules["@/lib/commerce"], formatListingPrice: value => `${value} vnđ` },
         "@/lib/metadata": { createMetadata: () => ({}) },
-        "@/components/seo/json-ld": { BreadcrumbSchema: () => null },
+        "@/components/seo/json-ld": { BreadcrumbSchema: () => null, JsonLd: () => null },
         "@/components/ui/ImageReveal": { ImageReveal: Pass },
         "@/components/ui/SkeletonImage": { SkeletonImage: ({ src, alt }) => React.createElement("img", { src, alt }) },
     };
-    for (const [file, name, tag, firstStep] of [
-        ["src/app/san-pham/page.tsx", "default", "li", 1],
-        ["src/components/sections/home-page/FeaturedProductsSection.tsx", "FeaturedProductsSection", "li", 0],
+    for (const [file, name, tag] of [
+        ["src/app/san-pham/page.tsx", "default", "li"],
+        ["src/components/sections/home-page/FeaturedProductsSection.tsx", "FeaturedProductsSection", "li"],
     ]) {
         const Component = load(file, imports)[name];
         const html = renderToStaticMarkup(React.createElement(Component));
-        const cards = [...html.matchAll(new RegExp(`<${tag}\\b[^>]*data-reveal-step="(\\d+)"[^>]*>([\\s\\S]*?)</${tag}>`, "g"))];
+        const cards = [...html.matchAll(new RegExp(`<${tag}\\b[^>]*data-reveal-wrap="true"[^>]*>([\\s\\S]*?)</${tag}>`, "g"))];
         assert.equal(cards.length, catalog.products.length, file);
-        cards.forEach(([, step, card], index) => {
-            assert.equal(Number(step), firstStep + index);
+        cards.forEach(([, card], index) => {
             assert.equal((card.match(/<a\b/g) ?? []).length, 1, "each card has one link");
             assert.match(card, /data-product-card/);
             assert(card.includes(`href="/san-pham/${catalog.products[index].slug}/"`));
@@ -481,7 +492,8 @@ test("purchase controls require a ready cart and an available build-time product
             "@/lib/commerce": { ...modules["@/lib/commerce"], formatPrice: (value) => `${value}đ` },
             "@/components/ui/Button": { Button },
             "@/components/ui/LinkMarker": { LinkMarker: () => null },
-            "./ProductGallery": { ProductGallery: () => React.createElement("div", { "data-product-media": true }) },
+            "./ProductGallery": { ProductMainImage: () => React.createElement("div", { "data-product-media": true }) },
+            "next/navigation": { useSearchParams: () => new URLSearchParams() },
             "next-transition-router": { useTransitionRouter: () => ({}) },
             "@/components/ui/RollingLabel": load("src/components/ui/RollingLabel.tsx"),
             "./cart-drawer": { openCartDrawer() {} },

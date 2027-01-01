@@ -5,7 +5,23 @@ const buildRequestKey = Date.now().toString(36);
 const rendered = z.object({ rendered: z.string(), protected: z.boolean().optional() });
 const id = z.number().int().positive();
 const yoastImage = z.object({ url: z.string(), width: z.number().positive().optional(), height: z.number().positive().optional(), type: z.string().optional(), alt: z.string().optional() });
-const yoastHead = z.object({
+// Only explicitly public, named SEO fields may cross into the static export.
+// Never pass the entire WordPress object (or raw yoast_head HTML) through.
+function withPublicSeo<T extends z.ZodRawShape>(shape: T, source: string) {
+    const schema = z.object({ ...shape, publicSeo: z.record(z.string(), z.unknown()).optional() });
+    return z.preprocess(value => {
+        if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+        const data = value as Record<string, unknown>;
+        const extra = Object.entries(data).filter(([key]) => key.startsWith("seo_meta_"));
+        const unknown = Object.keys(data).filter(key => key !== "yoast_head" && !Object.hasOwn(shape, key)
+            && !key.startsWith("seo_meta_") && (source === "Yoast" || /^seo_|^yoast_/i.test(key)));
+        if (unknown.length) console.warn("[SEO] Unmapped fields in " + source + ": " + unknown.join(", "));
+        return { ...data, publicSeo: extra.length ? Object.fromEntries(extra) : undefined };
+    }, schema);
+}
+
+const yoastHead = withPublicSeo({
+    og_url: z.string().optional(), // The storefront uses its own public canonical.
     title: z.string().optional(),
     description: z.string().optional(),
     canonical: z.string().optional(),
@@ -41,7 +57,7 @@ const yoastHead = z.object({
             itemListElement: z.array(z.object({ name: z.string(), item: z.string().optional() })).optional().catch(undefined),
         })),
     }).nullish().catch(undefined),
-});
+}, "Yoast");
 export type YoastHead = z.infer<typeof yoastHead>;
 const optionalSeo = { yoast_head_json: yoastHead.nullish(), lavuon_share_image_id: z.number().int().nonnegative().optional() };
 const slug = z
@@ -65,7 +81,7 @@ const postSchema = z.object({
     ...optionalSeo,
 });
 const termSchema = z.object({ id, slug, name: z.string(), description: z.string(), count: z.number().int().nonnegative().optional(), ...optionalSeo });
-const contentPageSchema = z.object({
+const contentPageSchema = withPublicSeo({
     id,
     status: z.literal("publish"),
     link: z.string().optional(),
@@ -74,7 +90,7 @@ const contentPageSchema = z.object({
     title: rendered.optional(),
     excerpt: rendered.optional(),
     ...optionalSeo,
-});
+}, "WordPress page");
 const siteSettingsSchema = z.object({
     revision: z.string().uuid().optional(),
     storefront: z.object({
@@ -91,12 +107,12 @@ const siteSettingsSchema = z.object({
     }).optional(),
     fields: z.record(z.string(), z.unknown()),
     images: z.record(z.string(), z.number().int().nonnegative()),
-    seo: z.object({
+    seo: withPublicSeo({
         productBatch: z.boolean().optional(),
         name: z.string(), description: z.string(), shortName: z.string().optional(), organization: z.string().optional(),
         breadcrumbs: z.boolean().optional(), separator: z.string().optional(), sitemap: z.boolean().optional(), public: z.boolean().optional(),
         openGraph: z.boolean().optional(), twitter: z.boolean().optional(),
-    }),
+    }, "Yoast"),
 });
 const mediaSchema = z.object({
     id,
@@ -115,6 +131,7 @@ const wooPrices = z.object({
 });
 const wooAvailability = z.object({ is_in_stock: z.boolean(), is_purchasable: z.boolean(), is_password_protected: z.literal(false) });
 const wooProductSchema = wooAvailability.extend({
+    extensions: z.object({ lavuon: z.record(z.string(), z.unknown()).optional() }).optional().catch(undefined),
     id,
     slug,
     sku: z.string().nullish(),

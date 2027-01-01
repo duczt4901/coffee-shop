@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, type HTMLAttributes, type ReactNo
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { enhanceWhenVisible } from "@/lib/enhance-when-visible";
+import { getSmoothScroll } from "@/lib/smooth-scroll";
 import styles from "./EditorialReveal.module.css";
 import { Button } from "./Button";
 import { LinkMarker } from "./LinkMarker";
@@ -74,7 +75,10 @@ export function RevealLink({
         if (!target) return;
         event.preventDefault();
         router.push(href, { scroll: false });
-        target.scrollIntoView({ behavior: "instant", block: "start" });
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const scroll = getSmoothScroll();
+        if (scroll) scroll.scrollTo(target, { immediate: reduced });
+        else target.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
     };
     if (variant !== "border")
         return (

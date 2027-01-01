@@ -8,6 +8,7 @@ import { EditorialReveal, RevealLink } from "@/components/ui/EditorialReveal";
 import { SkeletonImage } from "@/components/ui/SkeletonImage";
 import { wholesaleQuestions as questions } from "@/data/faq";
 import { wholesaleContent as content } from "@/data/page-content";
+import pageFields from "../../../wordpress/page-fields.json";
 import { productsImages, storyImages, wholesaleImages as images } from "@/data/page-images";
 import { createMetadata } from "@/lib/metadata";
 import { wholesaleHref } from "@/lib/wholesale";
@@ -28,10 +29,14 @@ const benefits = [
     { title: content.wholesale_benefit_4_title, description: content.wholesale_benefit_4_description, image: images.wholesale_image_benefit_4, alt: "Ba túi cà phê rang mộc Là Vườn" },
 ];
 
-const standards = Object.entries(content)
-    .filter(([key]) => key.startsWith("wholesale_standards_item_"))
-    .map(([, value]) => value)
-    .filter((item): item is string => typeof item === "string" && !!item);
+const defaults = pageFields.wholesale.fields;
+const standards = content.wholesale_standards_intro === defaults.wholesale_standards_intro.default
+    ? []
+    : ([1, 2, 3, 4] as const).flatMap(index => {
+        const key = `wholesale_standards_item_${index}` as const;
+        const text = content[key].trim();
+        return text && text !== defaults[key].default ? [text] : [];
+    });
 
 const steps = [
     { title: content.wholesale_step_1_title, description: content.wholesale_step_1_description, illustration: images.wholesale_image_step_1 },

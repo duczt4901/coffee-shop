@@ -17,6 +17,8 @@ function load(file, imports = {}, globals = {}) {
         require(name) {
             if (name.endsWith(".css")) return { default: new Proxy({}, { get: (_, key) => key }), __esModule: true };
             if (name in imports) return imports[name];
+            if (name.endsWith("/Chevron")) return { ChevronDownIcon: () => null };
+            if (name === "./RollingLabel") return load("src/components/ui/RollingLabel.tsx", imports, globals);
             if (name === "@/components/ui/useButtonFeedback") return load("src/components/ui/useButtonFeedback.ts", imports, globals);
             if (name === "react/jsx-runtime") return jsxRuntime;
             throw new Error(`Unexpected import: ${name}`);

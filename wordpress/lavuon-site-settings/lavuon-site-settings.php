@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Là Vườn Site Settings
  * Description: Storefront settings and Yoast SEO for the static Là Vườn website.
- * Version: 2.9.0
+ * Version: 2.10.0
  * Requires PHP: 7.4
  */
 
@@ -330,15 +330,39 @@ add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', static function ( $ids ) {
 	return $ids;
 } );
 
+// Mirror only intentionally public ACF text fields. The Woo Store API does
+// not expose product ACF, so include these in the existing Yoast batch.
+function public_product_meta( $id ) {
+	$result = [];
+	if ( ! function_exists( 'acf_get_field_groups' ) || ! function_exists( 'acf_get_fields' ) ) {
+		return $result;
+	}
+	foreach ( acf_get_field_groups( [ 'post_id' => $id ] ) as $group ) {
+		if ( empty( $group['show_in_rest'] ) || empty( $group['active'] ) ) continue;
+		foreach ( acf_get_fields( $group ) ?: [] as $field ) {
+			$key = $field['name'] ?? '';
+			if ( ! preg_match( '/^seo_meta_[a-z][a-z0-9_]{0,79}$/D', $key )
+				|| preg_match( '/secret|token|password|api_key|verification/', $key )
+				|| ! in_array( $field['type'] ?? '', [ 'text', 'number' ], true ) ) continue;
+			$value = get_post_meta( $id, $key, true );
+			if ( is_string( $value ) && '' !== trim( $value ) && strlen( $value ) <= 512 ) {
+				$result[ $key ] = sanitize_text_field( $value );
+			}
+		}
+	}
+	return $result;
+}
+
 function product_seo( $request ) {
 	$id = (int) $request['id'];
 	$post = get_post( $id );
 	if ( ! $post || $post->post_type !== 'product' || $post->post_status !== 'publish' || $post->post_password !== '' ) {
 		return new \WP_Error( 'lavuon_product_unavailable', 'Sản phẩm không công khai.', [ 'status' => 404 ] );
 	}
+	$extra = public_product_meta( $id );
 	$meta = function_exists( 'YoastSEO' ) ? YoastSEO()->meta->for_post( $id ) : false;
 	if ( ! $meta ) {
-		return null;
+		return $extra ?: null;
 	}
 	$fields = [
 		'title' => 'title', 'description' => 'description', 'canonical' => 'canonical',
@@ -370,5 +394,5 @@ function product_seo( $request ) {
 			$data['og_image'][] = array_intersect_key( $image, array_flip( [ 'url', 'width', 'height', 'type', 'alt' ] ) );
 		}
 	}
-	return $data;
+	return $data + $extra;
 }

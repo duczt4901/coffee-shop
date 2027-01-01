@@ -1,6 +1,10 @@
 .page {
     padding-block: var(--section-space);
 }
+/* Keep the footer below the viewport until the local cart has hydrated. */
+.checkoutPage {
+    min-block-size: 100svh;
+}
 .container {
     inline-size: var(--content-frame);
     margin-inline: auto;

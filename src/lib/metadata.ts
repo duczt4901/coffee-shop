@@ -106,6 +106,8 @@ export function createMetadata({
       images: seo?.twitterImage ? [new URL(seo.twitterImage, base).href] : images,
     },
     other: {
+      ...siteSeo.customMeta,
+      ...seo?.customMeta,
       ...(siteSeo.twitter !== false ? twitterExtras : {}),
     },
   };

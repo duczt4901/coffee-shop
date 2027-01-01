@@ -1,4 +1,4 @@
-import { orderSchema } from "../src/lib/orders";
+import { orderSchema, resolveLines } from "../src/lib/orders";
 import { pollOrders } from "./order-sync";
 import { receiptNumber, findOrder } from "./order-lookup";
 import { policyVersion } from "../src/data/sales-policy";
@@ -134,14 +134,27 @@ export async function handleOrder(request: Request, env: Env, send: typeof fetch
     trace.orderRef = input.reference;
     try {
         const bot = buyerBotUrl(env, url.hostname);
-        // Keep catalog and price checks in the COD queue. A retry of an accepted
-        // order must still recover its receipt after a shipping policy change.
+        // Reconcile stale tabs before committing. Never reject an identical
+        // retry just because the catalog changed after its original receipt.
         let accepted;
+        let lines;
+        try { lines = resolveLines(input.items); } catch { lines = undefined; }
         const displayedSubtotal = input.items.reduce((sum, item, i) => sum + input.displayed[i].price * item.quantity, 0);
         if (input.policyAcceptance?.version !== policyVersion) {
             accepted = await previousAcceptance(env.ORDERS_DB, input, !!bot);
             if (accepted === undefined) {
                 return json({ code: "invalid_order", error: "Vui lòng tải lại trang, kiểm tra và xác nhận chính sách hiện hành trước khi đặt hàng." }, 400);
+            }
+        } else if (!lines || lines.some((line, i) => line.size !== input.displayed[i].size)) {
+            accepted = await previousAcceptance(env.ORDERS_DB, input, !!bot);
+            if (accepted === undefined) {
+                return json({ code: "product_changed", error: "Sản phẩm hoặc quy cách đã thay đổi. Vui lòng kiểm tra lại giỏ hàng." }, 409);
+            }
+        } else if (lines.some((line, i) => line.price !== input.displayed[i].price)) {
+            accepted = await previousAcceptance(env.ORDERS_DB, input, !!bot);
+            if (accepted === undefined) {
+                return json({ code: "price_changed", prices: lines.map(line => line.price),
+                    error: "Giá sản phẩm đã thay đổi. Vui lòng kiểm tra lại tổng tiền." }, 409);
             }
         } else if ((input.shippingThreshold !== undefined && input.shippingThreshold !== config.freeShippingThreshold)
             || input.shippingFee !== getShipping(displayedSubtotal, config)) {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { publicMeta } from "./lib/public-meta.mjs";
 import { createHash } from "node:crypto";
 import { readFile, mkdir, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -297,6 +298,7 @@ export async function generatePages({ sharedSettings, expectedRevision, baseUrl 
         if (name === "site") {
             defaultShareImage = pageImages.site_image_share;
             if (settings) Object.assign(siteSeo, {
+                ...publicMeta(settings.fields, settings.seo.publicSeo),
                 organization: wordPressText(settings.seo.organization ?? ""),
                 logo: await imageFor(settings.images.organization_logo, { default: "" }, "site.organization_logo"),
                 breadcrumbs: settings.seo.breadcrumbs,
@@ -312,6 +314,7 @@ export async function generatePages({ sharedSettings, expectedRevision, baseUrl 
                 title: wordPressText(page.title?.rendered ?? ""),
                 description: wordPressText(page.excerpt?.rendered ?? ""),
                 ...yoastMetadata(head, Boolean(settings?.seo.public), publicOrigin),
+                ...publicMeta(head?.publicSeo, page.publicSeo, page.acf),
             };
             if (pageImages[`${name}_image_share`]) seo[config.path].image = pageImages[`${name}_image_share`];
             if (page.lavuon_share_image_id) seo[config.path].image = await imageFor(page.lavuon_share_image_id, { default: "" }, `${name}.yoast_share_image`);

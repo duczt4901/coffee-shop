@@ -186,7 +186,7 @@ Các đoạn nội dung dài trên web dùng kiểu chữ của lời dẫn Hàn
 | Câu chuyện (31), Sản phẩm (34), Hợp tác bán sỉ (296) | `story_image_lam_dong_coffee_farm`, `story_image_coffee_roast_levels`, `products_image_coffee_drinks_assortment`, `wholesale_image_benefit_4` | Bốn ảnh của khối lợi ích theo thứ tự. Ảnh thứ tư dùng bản studio trong Media Library. Alt lấy từ Media Library hoặc mô tả mặc định của giao diện. |
 | Hợp tác bán sỉ (296) | `wholesale_catalogue_title`, `wholesale_benefits_title`, `wholesale_process_title`, `wholesale_standards_title` | Họa tiết giao diện trên /cung-cap/ gồm cành vườn nét trắng và cành rủ ở đầu danh mục, nhánh nhỏ bên tiêu đề lợi ích, tán góc cạnh ảnh thứ hai, hai cành hai bên tiêu đề quy trình và tán nét nhạt dưới phần chứng chỉ. Không cần thay media trong WordPress. |
 | Hợp tác bán sỉ (296) | `wholesale_process_title`, `wholesale_step_*`, `wholesale_image_step_1` đến `wholesale_image_step_4` | “Quy trình hợp tác” dùng nền chung và bốn hình minh họa hiện có. Giao diện đánh số 01–04 và nối các bước bằng mũi tên cong. Số và tiêu đề từng bước dùng màu đỏ quả cà phê `#9b211c` từ họa tiết `nhanh-nho.webp`. Mô tả giữ màu `--foreground`. Từ 62rem, bốn bước chia đều bốn cột. Bước 02 và 04 thấp hơn 01 và 03 khoảng 64–88px. Dưới 62rem, ảnh nằm trên số bước và nội dung căn giữa theo một cột. Dưới 48rem, ảnh rộng 80% khối chữ. |
-| Hợp tác bán sỉ (296) | `wholesale_standards_title`, `wholesale_standards_intro`, `wholesale_standards_item_1…4` | “Chứng chỉ và danh hiệu” trên /cung-cap/ sau Quy trình và trước FAQ. Nội dung mặc định và các câu hỏi mẫu cũ hiển thị dưới dạng minh họa. Thay cả phần giới thiệu và bốn mục bằng thông tin đã xác minh trước khi công bố. Để trống từng mục để ẩn, bỏ trống cả bốn để ẩn khối. |
+| Hợp tác bán sỉ (296) | `wholesale_standards_title`, `wholesale_standards_intro`, `wholesale_standards_item_1…4` | “Chứng chỉ và danh hiệu” trên /cung-cap/ sau Quy trình và trước FAQ. Phần giới thiệu mặc định sẽ ẩn toàn khối. Thay giới thiệu và ít nhất một mục bằng thông tin đã xác minh. Dòng trống hoặc còn nguyên nội dung mẫu sẽ ẩn. |
 
 WordPress tại `lavuon.cu.ma` đã có hai nhóm `group_coffee_products_guidance` (Page 34) và `group_coffee_wholesale_guidance` (Page 296). Cả hai trang đã lưu đủ 18 trường, đã đối chiếu qua REST API. Khi đổi gợi ý, sửa đồng thời nội dung và sản phẩm được chọn ở cùng vị trí.
 
@@ -415,6 +415,14 @@ Frontend đang đặt `noindex, nofollow` trong metadata và `public/_headers`. 
 Yoast cung cấp tiêu đề, mô tả SEO, Open Graph, X Cards, giới hạn bản xem trước của robots, ngày xuất bản/cập nhật, breadcrumb và loại trang trong schema. Next dùng canonical do Yoast đặt nếu URL thuộc miền công khai. Next giữ ngôn ngữ của storefront khi locale WordPress khác ngôn ngữ đang hiển thị. Ảnh chia sẻ riêng ưu tiên ảnh chọn trong Yoast, sau đó dùng ảnh ACF, ảnh WooCommerce hoặc ảnh đại diện bài viết tương ứng. Schema `WebSite`, `Organization`, `WebPage` và `BreadcrumbList` dùng đường dẫn storefront. Những URL quản trị và đối tượng nội bộ trong graph của Yoast chỉ phục vụ WordPress.
 
 Chạy `pnpm test:pages`, `pnpm test:cms-export`, `pnpm build` và `pnpm check:static`. Bài kiểm tra export chạy trong bản sao tách biệt dưới `output/`. Chỉ phát hành bản build đã kiểm tra với nguồn CMS hoặc snapshot đã chọn.
+
+### Trường SEO công khai bổ sung
+
+Trang WordPress đã nối với storefront đọc ACF qua REST. Với sản phẩm WooCommerce, cài Là Vườn Site Settings 2.10.0 để dùng thêm trường ACF qua API SEO sản phẩm. Bật **Show in REST API** cho nhóm ACF công khai. Thêm trường cấp đầu kiểu Text hoặc Number và đặt tên theo mẫu `seo_meta_ten_truong`. Chỉ dùng dữ liệu công khai. Đặt tên bằng chữ thường ASCII, chữ số và gạch dưới, tối đa 80 ký tự sau tiền tố. Giá trị ngắn tối đa 512 byte.
+
+Ví dụ, `seo_meta_geo__region` tạo thẻ `<meta name="geo.region" content="…">` trong head của trang tương ứng. Một gạch dưới thành dấu gạch ngang, hai gạch dưới thành dấu chấm. Trường trên trang hoặc sản phẩm ưu tiên hơn giá trị toàn site. Cần đồng bộ và build lại. Trường lạ của Yoast không tự trở thành tên thẻ HTML. Xem cảnh báo `[SEO]` khi build từ API. Không dùng cơ chế này để thay title, canonical, robots, Open Graph, Twitter hay JSON-LD. Những cấu trúc đó cần bộ xử lý riêng.
+
+Hợp tác bán sỉ (296) trên `/cung-cap/` ẩn phần chứng chỉ mặc định. Sau khi xác minh, thay `wholesale_standards_intro` và ít nhất một `wholesale_standards_item_1…4`. Các dòng còn nguyên nội dung mẫu tiếp tục được ẩn. Sản phẩm Honey (21) giữ trạng thái chưa bán trong WooCommerce.
 
 ### Biểu mẫu liên hệ và thanh toán
 

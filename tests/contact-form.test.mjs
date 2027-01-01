@@ -32,9 +32,17 @@ function render(query) {
     const exports = {};
     vm.runInNewContext(compiled, {
         exports, URL,
-        require(name) {
+        require: function require(name) {
             if (name === "react/jsx-runtime") return jsxRuntime;
             if (name === "react") return React;
+            if (name === "./SelectField") {
+                const field = {};
+                vm.runInNewContext(ts.transpileModule(readFileSync("src/components/ui/SelectField.tsx", "utf8"), {
+                    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+                }).outputText, { exports: field, require });
+                return field;
+            }
+            if (name.endsWith("/Chevron")) return { ChevronDownIcon: () => null };
             if (name === "next/navigation") return { usePathname: () => query ? "/lien-he/" : "/", useSearchParams: () => new URLSearchParams(query) };
             if (name === "@/data/page-content") return { siteContent, contactContent, wholesaleContent };
             if (name === "@/lib/wholesale") return wholesale;
@@ -63,7 +71,9 @@ test("footer explains consultation consent below the submit button", () => {
 test("contact links select the requested topic and preserve legacy wholesale links", () => {
     for (const [query, topic] of [["", "ca-phe"], ["chu-de=don-hang", "don-hang"], ["bao-gia=1", "ban-si"], ["hat=arabica", "ban-si"], ["hat=robusta&mau-thu=1", "mau-thu"]]) {
         const html = render(query);
-        assert.match(html, new RegExp('<option value="' + topic + '" selected=""'));
+        assert.match(html, new RegExp('name="topic" value="' + topic + '"'));
+        assert.match(html, /role="combobox"/);
+        assert.doesNotMatch(html, /type="search"/);
     }
     assert.match(render("hat=arabica"), />Arabica<\/p>/);
 });

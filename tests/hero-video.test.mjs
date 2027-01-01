@@ -26,6 +26,7 @@ test("hero keeps its poster and defers video until reveal, visibility and motion
         MutationObserver: class { constructor(callback) { changed = callback; } observe() {} disconnect() { disconnected++; } },
         require(name) {
             if (name === "react/jsx-runtime") return jsxRuntime;
+            if (name === "react-dom") return { preload() {} };
             if (name === "react") return { useRef: value => ({ current: refs.shift() ?? value }), useState: value => [value, () => {}], useEffect(setup) { effect = setup; } };
             if (name === "@/components/layout/ImmersivePage") return { ImmersivePage: ({ backdrop }) => backdrop };
             if (name === "@/data/page-images") return { homeImages: { home_image_coffee_cherry_sorting_hero_poster: posterPath }, pageVideos: { home_video_hero: "/fixture.mp4" } };

@@ -24,6 +24,7 @@ function mount(reduced) {
     };
     vm.runInNewContext(nativeCompiled, { exports: native, window });
     const root = {
+        closest: () => null,
         getBoundingClientRect: () => { measurements++; return { top, height: 400 }; },
         classList: {
             add: (...names) => names.forEach((name) => classes.add(name)),

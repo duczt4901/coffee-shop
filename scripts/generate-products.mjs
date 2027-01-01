@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { publicMeta } from "./lib/public-meta.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -167,9 +168,11 @@ export async function generateProducts({ onSettings, baseUrl = process.env.WOOCO
         descriptions[product.slug] = descriptionHtml;
         if (settings) {
             const head = heads.has(item.id) ? heads.get(item.id) : await client.getProductSeo(item.id);
+            const extra = publicMeta(item.extensions?.lavuon, head?.publicSeo);
+            if (extra.customMeta) seo[product.slug] = extra;
             if (head) {
                 const path = `/san-pham/${product.slug}/`;
-                seo[product.slug] = yoastMetadata(head, Boolean(settings.seo.public), publicOrigin);
+                seo[product.slug] = { ...yoastMetadata(head, Boolean(settings.seo.public), publicOrigin), ...extra };
                 async function mirrorSeoImage(src) {
                     return new URL(src).origin === cmsOrigin ? (await imageFor(src)).src : src;
                 }

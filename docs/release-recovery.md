@@ -2,6 +2,18 @@
 
 ## Kiểm tra bản giao
 
+Trước khi phát hành, lưu ID phiên bản Worker đang phục vụ và bản sao lưu WordPress/WooCommerce đã kiểm tra. Xác nhận trạng thái migration D1, hàng đợi và quyền truy cập bản khôi phục. Chạy truy vấn chỉ đọc dưới đây trước và sau phát hành. Kiểm tra từng đơn cần đối soát trong WooCommerce trước khi thao tác lại. Không đưa thông tin khách hàng vào log.
+
+```sql
+SELECT 'orders' AS source, state, COUNT(*) AS total FROM order_requests GROUP BY state
+UNION ALL SELECT 'notifications', state, COUNT(*) FROM order_notifications GROUP BY state
+UNION ALL SELECT 'older_than_15min', 'outstanding', COUNT(*) FROM order_requests
+  WHERE state IN ('pending','processing') AND accepted_at < unixepoch()-900
+UNION ALL SELECT 'analytics', 'queued', COUNT(*) FROM ga_purchases;
+```
+
+Nếu số đơn treo tăng hoặc mất khả năng tra cứu, dừng nhận đơn mới và kiểm tra Worker, Queue, cron, Woo trước khi quyết định rollback. Giữ nguyên D1 và mã tham chiếu để tránh tạo lại đơn. Khi khôi phục Worker, đối chiếu lại các secret thay đổi kể từ phiên bản đó. Kiểm tra cả header và meta noindex sau triển khai.
+
 1. Dùng checkout mới của đúng commit trên máy build. Chạy `node scripts/check-release-inputs.mjs` trước khi sinh dữ liệu. Lệnh chỉ đọc Git, báo tên tệp sửa, thiếu hoặc chưa được theo dõi trong các thư mục đầu vào, rồi so ba tệp dữ liệu storefront với snapshot. Không mang theo `.env*`, `.dev.vars`, `.next`, `out` hoặc cache media từ máy phát triển.
 2. Dùng Node 22.12 trở lên và phiên bản pnpm ghi trong `package.json`. Chạy `pnpm install --frozen-lockfile`. Workflow [Validate static build](../.github/workflows/static-build.yml) kiểm tra kiểu, ESLint, CMS, Worker, checkout và danh mục. Giữ kết quả cùng SHA của commit.
 3. Để kiểm tra storefront khi không có WordPress, đặt `CMS_BUILD_SOURCE=snapshot`, bỏ các biến ghi đè nguồn WooCommerce và ID Page, để trống `WORDPRESS_API_BASE_URL`. Chạy `pnpm build` và `pnpm check:static`. Snapshot bao gồm catalog, Pages, Yoast và media cục bộ. Blog dùng API riêng. Khi bật blog, lỗi đọc bài viết hoặc chuyên mục làm build dừng.

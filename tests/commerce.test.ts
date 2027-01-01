@@ -396,6 +396,21 @@ test("new orders need current consent, replays keep the original acknowledgement
     sql.close();
 });
 
+test("stale price and unavailable items require review before creating a receipt", async () => {
+    const { config, sql } = fixture();
+    const m = mockWoo();
+    const stale = await submit(m.send, { ...input, displayed: [{ ...input.displayed[0], price: 1000 }] }, config);
+    assert.equal(stale.status, 409);
+    const result = await stale.json();
+    assert.equal(result.code, "price_changed");
+    assert.deepEqual(result.prices, [input.displayed[0].price]);
+    const unavailable = await submit(m.send, { ...input, items: [{ ...input.items[0], slug: "missing-product" }] }, config);
+    assert.equal(unavailable.status, 409);
+    assert.equal((await unavailable.json()).code, "product_changed");
+    assert.equal(sql.prepare("SELECT reference FROM order_requests").all().length, 0);
+    sql.close();
+});
+
 test("a stale fee requires review and the accepted fee survives later pricing changes", async () => {
     const { config, sql, row } = fixture();
     const m = mockWoo();
