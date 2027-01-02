@@ -254,6 +254,56 @@ function purchasePage(store, item = variableProduct) {
     return { render, destinations, events, notices: view.notices };
 }
 
+test("GA4 suppresses automatic views before tag startup and counts each route change once", () => {
+    const location = new URL("https://example.test/ca-phe/?utm_source=shop&variation=424");
+    const window = { dataLayer: [] };
+    let choice = null;
+    const scripts = [];
+    const ga = load("src/lib/analytics.ts", {}, {
+        process: { env: { NEXT_PUBLIC_GA4_MEASUREMENT_ID: "G-TEST123456" } },
+        window, location, URL, URLSearchParams,
+        document: { referrer: "https://referrer.test/path?q=private", createElement: () => ({}), head: { append: tag => scripts.push(tag) } },
+        localStorage: { getItem: key => key === ga.choiceKey ? choice : null },
+    });
+    const sync = () => { ga.startAnalytics(); ga.pageView(location.pathname); };
+    sync();
+    assert.equal(window.dataLayer.length, 0);
+    assert.equal(scripts.length, 0);
+    choice = "yes";
+    sync();
+    sync();
+    const [consent, defaults, boot, config] = window.dataLayer;
+    assert.equal(consent[0], "consent");
+    assert.equal(defaults[0], "set");
+    assert.equal(defaults[1].send_page_view, false);
+    assert.equal(defaults[1].page_location, "https://example.test/ca-phe/");
+    assert.equal(boot[0], "js");
+    assert.equal(config[0], "config");
+    assert.equal(config[2].send_page_view, false);
+    const views = () => window.dataLayer.filter(e => e[0] === "event" && e[1] === "page_view").map(e => e[2]);
+    assert.equal(views()[0].campaign_source, "shop");
+    assert.equal(views()[0].page_referrer, "https://referrer.test/");
+    location.href = "https://example.test/thanh-toan/?buy=coffee&qty=2";
+    sync();
+    location.search = "?buy=coffee&qty=3";
+    sync();
+    location.href = "https://example.test/ca-phe/";
+    sync();
+    assert.deepEqual(views().map(view => view.page_location), [
+        "https://example.test/ca-phe/", "https://example.test/thanh-toan/", "https://example.test/ca-phe/",
+    ]);
+    assert.equal(views()[2].page_referrer, "https://example.test/thanh-toan/");
+    choice = "no";
+    ga.stopAnalytics();
+    sync();
+    assert.equal(views().length, 3);
+    choice = "yes";
+    sync();
+    sync();
+    assert.equal(views().length, 4);
+    assert.equal(scripts.length, 1);
+});
+
 test("buy now events and order attribution require active analytics consent", () => {
     const id = "G-TEST123456";
     const window = { dataLayer: [] };

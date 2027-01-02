@@ -45,12 +45,15 @@ export function startAnalytics() {
         gtag("consent", "default", {
             analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
         });
-        gtag("js", new Date());
-        gtag("config", id, {
+        // The linked Google tag can start its own destination on "js", before "config".
+        // Set defaults first so only pageView() emits a view, even on a cold load.
+        gtag("set", {
             send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
             cookie_domain: location.hostname, cookie_path: "/", cookie_flags: "SameSite=Lax;Secure",
             page_location: location.origin + location.pathname, page_referrer: referrer(),
         });
+        gtag("js", new Date());
+        gtag("config", id, { send_page_view: false });
         const script = document.createElement("script");
         script.async = true;
         script.referrerPolicy = "origin";
@@ -77,6 +80,8 @@ export function pageView(path: string) {
         if (value && /^[a-z][a-z0-9_-]{0,63}$/i.test(value)) campaign["campaign_" + field] = value;
     }
     previousPage = lastPage ? location.origin + lastPage : referrer();
+    // Keep automatically collected events on the current path without exposing query parameters.
+    gtag("set", { page_location: location.origin + path, page_referrer: previousPage });
     measure("page_view", campaign);
     lastPage = path;
 }
