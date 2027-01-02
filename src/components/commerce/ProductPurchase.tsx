@@ -8,7 +8,7 @@ import { FaqItem } from "@/app/faq/FaqContent";
 import { homeContent, siteContent, wholesaleContent } from "@/data/page-content";
 import { wholesaleHref } from "@/lib/wholesale";
 import type { Product } from "@/data/products";
-import { cartItemKey, formatPrice, getCheckoutHref, MAX_QUANTITY, getInitialProductOption, getProductOptions } from "@/lib/commerce";
+import { cartItemKey, formatPrice, getBuyNowHref, MAX_QUANTITY, getInitialProductOption, getProductOptions } from "@/lib/commerce";
 import { EditorialReveal } from "@/components/ui/EditorialReveal";
 import { Button } from "@/components/ui/Button";
 import { useButtonFeedback } from "@/components/ui/useButtonFeedback";
@@ -48,6 +48,7 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
     const router = useTransitionRouter();
     const [quantity, setQuantity] = useState(1);
     const [checkingOut, setCheckingOut] = useState(false);
+    const navigating = useRef(false);
     const { complete: added, confirm, reset } = useButtonFeedback();
     const [error, setError] = useState("");
     const notify = useToast();
@@ -72,9 +73,9 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
     }, [added, addedCount, inCart, reset]);
     const remaining = MAX_QUANTITY - inCart;
     const limitMessage = remaining === 0
-        ? `Khối lượng này đã có ${MAX_QUANTITY} gói trong giỏ.`
-        : quantity > remaining ? `Bạn có thể thêm tối đa ${remaining} gói của khối lượng này.` : "";
-    const purchaseDisabled = !cart.ready || !available || checkingOut || Boolean(limitMessage);
+        ? `Giỏ đã đủ ${MAX_QUANTITY} gói loại này. Bạn vẫn có thể mua ngay để đặt riêng.`
+        : quantity > remaining ? `Bạn có thể thêm tối đa ${remaining} gói vào giỏ hoặc mua ngay để đặt riêng.` : "";
+    const addDisabled = !cart.ready || !available || checkingOut || Boolean(limitMessage);
 
     const selectFromUrl = useCallback((requested: string | null) => {
         const option = product.variations?.find(item => String(item.id) === requested);
@@ -90,8 +91,16 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
         setError("");
     }
 
-    function purchase(mode: "cart" | "checkout") {
-        if (purchaseDisabled || (mode === "cart" && added) || !cart.isCurrent()) return;
+    function buyNow() {
+        if (!available || navigating.current) return;
+        navigating.current = true;
+        setCheckingOut(true);
+        commerceEvent("buy_now", [{ product: { ...product, ...selected }, quantity }], { checkout_type: "buy_now" });
+        router.push(getBuyNowHref({ ...selection, quantity }));
+    }
+
+    function addToCart() {
+        if (navigating.current || addDisabled || added || !cart.isCurrent()) return;
         let result: ReturnType<typeof cart.add>;
         try {
             result = cart.add(product.slug, quantity, { exact: true, variationId: selected.id });
@@ -105,12 +114,7 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
         }
 
         setError("");
-        commerceEvent("add_to_cart", [{ product: { ...product, ...selected }, quantity }], { placement: mode === "checkout" ? "buy_now" : "add_button" });
-        if (mode === "checkout") {
-            setCheckingOut(true);
-            router.push(getCheckoutHref([{ ...selection, quantity }]));
-            return;
-        }
+        commerceEvent("add_to_cart", [{ product: { ...product, ...selected }, quantity }], { placement: "add_button", checkout_type: "cart" });
 
         setQuantity(1);
         setAddedCount(inCart + result.added);
@@ -131,92 +135,92 @@ export function ProductPurchase({ product, children, promotion, orderDetails }: 
                 <Suspense fallback={null}><VariationFromUrl select={selectFromUrl} /></Suspense>
             )}
             <ProductMainImage product={product} />
-            <div data-product-purchase-hero data-reveal-wrap className={styles.purchaseForm}>
-                <header>
-                    <h1 id="product-title" data-reveal="words" className={styles.purchaseTitle}>{productHeading(product)}</h1>
+            <div className={styles.purchasePanel}>
+                <h1 id="product-title" data-reveal-wrap data-reveal="words" className={styles.purchaseTitle}>{productHeading(product)}</h1>
+                <div data-product-purchase-hero data-reveal-wrap className={styles.purchaseForm}>
                     <p data-reveal="lines" className={styles.tagline}>{product.tagline}</p>
-                </header>
-                {available && (
-                    <div data-product-price data-reveal="block" className={styles.purchasePrice}>
-                        <span aria-live="polite" aria-atomic="true">
-                            <span className="sr-only">Tạm tính </span>{formatPrice(selected.priceVnd * quantity)}
-                        </span>
-                    </div>
-                )}
-                <fieldset className={styles.purchaseOptions} data-reveal="block">
-                    <legend className={styles.purchaseLabel}>Khối lượng</legend>
-                    <div className={styles.purchaseSizes}>
-                        {product.variations ? options.map(option => (
-                            <label key={option.id}>
-                                <input
-                                    type="radio"
-                                    className="sr-only"
-                                    name="product-weight"
-                                    value={option.id}
-                                    checked={option.id === selected.id}
-                                    disabled={checkingOut || !product.available || !option.available}
-                                    onChange={() => {
-                                        const url = new URL(window.location.href);
-                                        url.searchParams.set("variation", String(option.id));
-                                        window.history.replaceState(null, "", url);
-                                        setVariationId(option.id);
-                                        commerceEvent("select_variant", [{ product: { ...product, ...option }, quantity: 1 }]);
-                                        changeQuantity(1);
-                                    }}
-                                />
-                                <span>{option.sizeLabel}{(!product.available || !option.available) && <small>Tạm hết hàng</small>}</span>
-                            </label>
-                        )) : <span>{selected.sizeLabel}</span>}
-                    </div>
-                </fieldset>
-                <noscript>
-                    Giỏ hàng cần JavaScript để thêm sản phẩm. Bạn có thể <Link href="/lien-he/" className="underline">liên hệ cửa hàng để đặt hàng</Link>.
-                </noscript>
-                <div data-product-purchase-bar className={styles.purchaseActions}>
-                    {available ? (
-                        <>
-                            {(error || limitMessage) && <p role="alert" className={styles.error}>{error || limitMessage}</p>}
-                            <BenefitsSection variant="purchase" promotion={promotion} />
-                            <div data-reveal="block" className={styles.purchaseRow}>
-                                <Quantity value={quantity} max={Math.max(1, remaining)} disabled={!cart.ready || !remaining || checkingOut} onChange={changeQuantity} />
-                                <Button
-                                    data-product-add
-                                    onClick={() => purchase("cart")}
-                                    disabled={purchaseDisabled}
-                                    aria-disabled={added || undefined}
-                                    feedback={{ icon: "bag", successLabel: "Đã thêm vào giỏ", complete: added }}
-                                >
-                                    Thêm vào giỏ hàng
-                                </Button>
-                            </div>
-                            <Button dark data-product-buy data-reveal="block" onClick={() => purchase("checkout")} disabled={purchaseDisabled}>
-                                Mua ngay
-                            </Button>
-                        </>
-                    ) : (
-                        <p className={styles.purchaseAvailability}>
-                            Tạm hết hàng
-                            <Link href="/san-pham/">{homeContent.featured_reveallink_1} {homeContent.featured_em_3}</Link>
-                        </p>
-                    )}
-                </div>
-                <div data-product-accordion data-reveal="block" className={styles.purchaseAccordion}>
-                    {orderDetails}
-                    <FaqItem id="product-wholesale" name="product-purchase" question={siteContent.site_nav_wholesale} answer={
-                        <div data-product-wholesale className={styles.wholesale}>
-                            {wholesaleLinks.map(({ title, description, sample }) => (
-                                <Button
-                                    key={sample ? "sample" : "quote"}
-                                    href={wholesaleHref(product, available ? selected.id : undefined, sample)}
-                                    fullWidth
-                                    className={styles.wholesaleLink}
-                                    description={<span className={styles.wholesaleDescription}>{description}</span>}
-                                >
-                                    {title}
-                                </Button>
-                            ))}
+                    {available && (
+                        <div data-product-price data-reveal="block" className={styles.purchasePrice}>
+                            <span aria-live="polite" aria-atomic="true">
+                                <span className="sr-only">Tạm tính </span>{formatPrice(selected.priceVnd * quantity)}
+                            </span>
                         </div>
-                    } />
+                    )}
+                    <fieldset className={styles.purchaseOptions} data-reveal="block">
+                        <legend className={styles.purchaseLabel}>Khối lượng</legend>
+                        <div className={styles.purchaseSizes}>
+                            {product.variations ? options.map(option => (
+                                <label key={option.id}>
+                                    <input
+                                        type="radio"
+                                        className="sr-only"
+                                        name="product-weight"
+                                        value={option.id}
+                                        checked={option.id === selected.id}
+                                        disabled={checkingOut || !product.available || !option.available}
+                                        onChange={() => {
+                                            const url = new URL(window.location.href);
+                                            url.searchParams.set("variation", String(option.id));
+                                            window.history.replaceState(null, "", url);
+                                            setVariationId(option.id);
+                                            commerceEvent("select_variant", [{ product: { ...product, ...option }, quantity: 1 }]);
+                                            changeQuantity(1);
+                                        }}
+                                    />
+                                    <span>{option.sizeLabel}{(!product.available || !option.available) && <small>Tạm hết hàng</small>}</span>
+                                </label>
+                            )) : <span>{selected.sizeLabel}</span>}
+                        </div>
+                    </fieldset>
+                    <noscript>
+                        Giỏ hàng cần JavaScript để thêm sản phẩm. Bạn có thể <Link href="/lien-he/" className="underline">liên hệ cửa hàng để đặt hàng</Link>.
+                    </noscript>
+                    <div data-product-purchase-bar className={styles.purchaseActions}>
+                        {available ? (
+                            <>
+                                {(error || limitMessage) && <p role="alert" className={styles.error}>{error || limitMessage}</p>}
+                                <BenefitsSection variant="purchase" promotion={promotion} />
+                                <div data-reveal="block" className={styles.purchaseRow}>
+                                    <Quantity value={quantity} max={MAX_QUANTITY} disabled={checkingOut} onChange={changeQuantity} />
+                                    <Button
+                                        data-product-add
+                                        onClick={addToCart}
+                                        disabled={addDisabled}
+                                        aria-disabled={added || undefined}
+                                        feedback={{ icon: "bag", successLabel: "Đã thêm vào giỏ", complete: added }}
+                                    >
+                                        Thêm vào giỏ hàng
+                                    </Button>
+                                </div>
+                                <Button dark data-product-buy data-reveal="block" onClick={buyNow} disabled={checkingOut}>
+                                    Mua ngay
+                                </Button>
+                            </>
+                        ) : (
+                            <p className={styles.purchaseAvailability}>
+                                Tạm hết hàng
+                                <Link href="/san-pham/">{homeContent.featured_reveallink_1} {homeContent.featured_em_3}</Link>
+                            </p>
+                        )}
+                    </div>
+                    <div data-product-accordion data-reveal="block" className={styles.purchaseAccordion}>
+                        {orderDetails}
+                        <FaqItem id="product-wholesale" name="product-purchase" question={siteContent.site_nav_wholesale} answer={
+                            <div data-product-wholesale className={styles.wholesale}>
+                                {wholesaleLinks.map(({ title, description, sample }) => (
+                                    <Button
+                                        key={sample ? "sample" : "quote"}
+                                        href={wholesaleHref(product, available ? selected.id : undefined, sample)}
+                                        fullWidth
+                                        className={styles.wholesaleLink}
+                                        description={<span className={styles.wholesaleDescription}>{description}</span>}
+                                    >
+                                        {title}
+                                    </Button>
+                                ))}
+                            </div>
+                        } />
+                    </div>
                 </div>
             </div>
             <div className={styles.purchaseDetails}>{children}</div>

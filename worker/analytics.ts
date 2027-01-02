@@ -7,20 +7,21 @@ const consent = z.object({
     clientId: z.string().regex(/^\d{1,20}\.\d{1,20}$/),
     grant: z.string().uuid(),
     measurementId: z.string().regex(/^G-[A-Z0-9]{6,20}$/),
+    checkoutType: z.enum(["cart", "buy_now"]).optional(),
 });
 
 export async function linkPurchase(env: Env, body: unknown, reference: string) {
     if (!env.ORDERS_DB || !env.GA4_API_SECRET || !env.GA4_MEASUREMENT_ID) return;
     const parsed = consent.safeParse((body as { analytics?: unknown }).analytics);
     if (!parsed.success || parsed.data.measurementId !== env.GA4_MEASUREMENT_ID) return;
-    const { grant, clientId } = parsed.data;
+    const { grant, clientId, checkoutType } = parsed.data;
     // Link only within the initial acceptance window.
     await env.ORDERS_DB.prepare(`INSERT OR IGNORE INTO ga_purchases
-        (reference,consent_key,client_id,measurement_id,transaction_id,expires_at)
-        SELECT reference,?,?,?,?,accepted_at+2592000 FROM order_requests
+        (reference,consent_key,client_id,measurement_id,transaction_id,checkout_type,expires_at)
+        SELECT reference,?,?,?,?,?,accepted_at+2592000 FROM order_requests
         WHERE reference=? AND storefront='lavuon.cafe' AND accepted_at>=unixepoch()-60
         AND NOT EXISTS (SELECT 1 FROM ga_revocations WHERE consent_key=?)`)
-        .bind(grant, clientId, env.GA4_MEASUREMENT_ID, crypto.randomUUID(), reference, grant).run();
+        .bind(grant, clientId, env.GA4_MEASUREMENT_ID, crypto.randomUUID(), checkoutType ?? null, reference, grant).run();
 }
 
 export async function revokeAnalytics(request: Request, env: Env, readBody: (request: Request) => Promise<unknown>) {
@@ -65,11 +66,11 @@ export async function sendPurchases(env: Env, send = fetch) {
             continue;
         }
         const link = await db.prepare(`UPDATE ga_purchases SET retry_at=unixepoch()+1800
-            WHERE reference=? AND retry_at<=unixepoch() RETURNING client_id,transaction_id`)
-            .bind(row.reference).first<{ client_id: string; transaction_id: string }>();
+            WHERE reference=? AND retry_at<=unixepoch() RETURNING client_id,transaction_id,checkout_type`)
+            .bind(row.reference).first<{ client_id: string; transaction_id: string; checkout_type: string | null }>();
         if (!link) continue;
         const params = { transaction_id: link.transaction_id, currency: "VND", value: row.total - row.shipping,
-            shipping: row.shipping, payment_type: "COD", items };
+            shipping: row.shipping, payment_type: "COD", checkout_type: link.checkout_type ?? undefined, items };
         const query = new URLSearchParams({ measurement_id: env.GA4_MEASUREMENT_ID, api_secret: env.GA4_API_SECRET });
         const response = await send("https://www.google-analytics.com/mp/collect?" + query, {
             method: "POST", redirect: "manual", signal: AbortSignal.timeout(4500),

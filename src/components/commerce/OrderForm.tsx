@@ -10,12 +10,13 @@ import { PHONE_HREF, ZALO_PHONE } from "@/data/contact";
 import { deliveryLabels, policyEntries, policyVersion } from "@/data/sales-policy";
 import { RevealLine } from "@/components/ui/EditorialReveal";
 import { useToast } from "@/components/ui/Toast";
-import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem } from "@/lib/commerce";
+import { cartItemKey, formatPrice, getCartLines, normalizePhone, type CartItem, type CheckoutType } from "@/lib/commerce";
 import { getShipping, loadCheckoutConfig, shippingPolicy, type StorefrontCheckoutConfig } from "@/lib/checkout-config";
 import { CHECKOUT_CHALLENGE_ACTION } from "@/lib/checkout-challenge";
 import { runTurnstile } from "@/lib/checkout-turnstile";
 import type { Receipt } from "./OrderReceipt";
 import { openCartDrawer } from "./cart-drawer";
+import { Quantity } from "./Quantity";
 import { ShippingAddressFields } from "./ShippingAddressFields";
 import styles from "./Commerce.module.css";
 
@@ -62,7 +63,7 @@ async function priorOrder() {
         };
     });
 }
-const changed = "Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại sản phẩm và tổng tiền trước khi đặt.";
+const changed = "Đơn hàng đã thay đổi. Vui lòng kiểm tra lại sản phẩm và tổng tiền trước khi đặt.";
 const storageError = "Không thể lưu mã giao dịch. Hãy cho phép lưu dữ liệu trên thiết bị hoặc liên hệ cửa hàng.";
 const rejected = new Map([
     ["shipping_changed", 409], ["price_changed", 409], ["product_changed", 409], ["checkout_paused", 503],
@@ -70,8 +71,8 @@ const rejected = new Map([
     ["rate_limited", 429], ["checkout_unavailable", 503],
 ]);
 
-export function useOrder(items: CartItem[], { enabled = true, onOrdered, selection, isCartCurrent }: {
-    enabled?: boolean; onOrdered?: (items: CartItem[]) => boolean; selection?: string; isCartCurrent?: () => boolean;
+export function useOrder(items: CartItem[], { enabled = true, onOrdered, checkoutType = "cart", isCartCurrent }: {
+    enabled?: boolean; onOrdered?: (items: CartItem[]) => boolean; checkoutType?: CheckoutType; isCartCurrent?: () => boolean;
 } = {}) {
     const notify = useToast();
     const [config, setConfig] = useState<StorefrontCheckoutConfig | null>();
@@ -89,7 +90,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     });
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
     const shipping = getShipping(subtotal, config ?? shippingPolicy);
-    const version = JSON.stringify([selection, items, subtotal, shipping, config?.freeShippingThreshold]);
+    const version = JSON.stringify([checkoutType, items, subtotal, shipping, config?.freeShippingThreshold]);
     const current = useRef(version);
     useLayoutEffect(() => { current.current = version; }, [version]);
     useEffect(() => () => active.current?.abort(), []);
@@ -103,13 +104,13 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
         }).catch(() => {
             if (controller.signal.aborted) return;
             setConfig(null);
-            measure("checkout_error", { reason: "config" });
+            measure("checkout_error", { reason: "config", checkout_type: checkoutType });
         });
         priorOrder().then(reference => {
             if (!controller.signal.aborted && reference && !active.current) setOutcome({ state: "unknown", reference });
         }).catch(() => { if (!controller.signal.aborted) setOutcome({ state: "failed", error: storageError }); });
         return () => controller.abort();
-    }, [enabled, configVersion, configLoaded]);
+    }, [enabled, configVersion, configLoaded, checkoutType]);
 
     const sending = outcome.state === "sending";
     const failed = outcome.state === "failed" ? outcome : null;
@@ -122,7 +123,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
         setOutcome(unresolved ? { state: "unknown", reference: unresolved } : { state: "idle" });
         notify({ tone: "error", message: error });
     };
-    const stillCurrent = () => version === current.current && (isCartCurrent?.() ?? true);
+    const stillCurrent = () => version === current.current && (checkoutType === "buy_now" || (isCartCurrent?.() ?? true));
     async function acknowledge() {
         if (!unresolved) return;
         try {
@@ -141,18 +142,18 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
     async function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!enabled || active.current || sending || blocked || outcome.state === "success" || !lines.length || !config?.enabled) return;
-        measure("checkout_submit", { attempt: unresolved ? "retry" : "initial" });
+        measure("checkout_submit", { attempt: unresolved ? "retry" : "initial", checkout_type: checkoutType });
         const form = new FormData(event.currentTarget);
         const customer = Object.fromEntries(["name", "phone", "email", "city", "ward", "address"].map(key => [key, String(form.get(key) ?? "").trim()]));
         if (!customer.city || !customer.ward) {
-            measure("checkout_error", { reason: "missing_address" });
+            measure("checkout_error", { reason: "missing_address", checkout_type: checkoutType });
             const missing = customer.city ? "ward" : "city";
             event.currentTarget.querySelector<HTMLButtonElement>(`[data-address-control="${missing}"]`)?.focus();
             return fail("Vui lòng chọn tỉnh / thành phố và phường / xã / đặc khu.");
         }
         customer.phone = normalizePhone(customer.phone);
         if (!/^0[35789]\d{8}$/.test(customer.phone)) {
-            measure("checkout_error", { reason: "invalid_phone" });
+            measure("checkout_error", { reason: "invalid_phone", checkout_type: checkoutType });
             event.currentTarget.querySelector<HTMLInputElement>('[name="phone"]')?.focus();
             return fail("Vui lòng nhập số di động Việt Nam hợp lệ.");
         }
@@ -174,7 +175,8 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                 const reference = pending || crypto.randomUUID();
                 const payload = { customer, items: itemsSent, displayed, shippingFee: shipping,
                     notes: String(form.get("notes") ?? "").trim(), website: String(form.get("website") ?? "") };
-                const signature = await fingerprint(reference, JSON.stringify(payload));
+                // Preserve pending cart signatures and never retry a direct order as a cart purchase.
+                const signature = await fingerprint(reference, JSON.stringify(checkoutType === "buy_now" ? [checkoutType, payload] : payload));
                 if (pending && localStorage.getItem(fingerprintKey) !== signature) {
                     return setOutcome({ state: "unknown", reference, mismatch: true });
                 }
@@ -183,12 +185,12 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     challengeContainer.current, config.turnstileSiteKey, controller.signal, CHECKOUT_CHALLENGE_ACTION,
                 ).catch(() => undefined);
                 if (!turnstileToken) {
-                    measure("checkout_error", { reason: "verification" });
+                    measure("checkout_error", { reason: "verification", checkout_type: checkoutType });
                     return fail("Chưa xác minh được lượt đặt hàng. Vui lòng thử lại.");
                 }
                 controller.signal.throwIfAborted();
                 if (!stillCurrent()) return fail(changed);
-                const body = JSON.stringify({ reference, ...payload, analytics: orderMeasurement(config.purchaseMeasurementId), shippingThreshold: config.freeShippingThreshold ?? undefined,
+                const body = JSON.stringify({ reference, ...payload, analytics: orderMeasurement(config.purchaseMeasurementId, checkoutType), shippingThreshold: config.freeShippingThreshold ?? undefined,
                     policyAcceptance: { terms: true, privacy: true, version: policyVersion }, turnstileToken });
                 if (!pending) {
                     localStorage.setItem(fingerprintKey, signature);
@@ -206,7 +208,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     return setOutcome({ state: "unknown", reference, mismatch: true });
                 }
                 if (rejected.get(result?.code) === status) {
-                    measure("checkout_error", { reason: result.code });
+                    measure("checkout_error", { reason: result.code, checkout_type: checkoutType });
                     clearPending();
                     dispatched = "";
                     if (!stillCurrent()) return fail(changed);
@@ -223,22 +225,24 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
                     return setOutcome({ state: "failed", error, review, unavailable });
                 }
                 if (status !== 202 || result?.accepted !== true || result.reference !== reference) {
-                    measure("checkout_error", { reason: "unconfirmed" });
+                    measure("checkout_error", { reason: "unconfirmed", checkout_type: checkoutType });
                     return setOutcome({ state: "unknown", reference });
                 }
-                let warning = "Đơn đã được ghi nhận. Vui lòng kiểm tra lại giỏ hàng trước khi mua tiếp.";
+                let warning = checkoutType === "buy_now"
+                    ? "Đơn đã được ghi nhận. Vui lòng tra cứu mã đơn trước khi đặt lại."
+                    : "Đơn đã được ghi nhận. Vui lòng kiểm tra lại giỏ hàng trước khi mua tiếp.";
                 try {
-                    if (stillCurrent() && onOrdered?.(itemsSent) !== false) {
+                    if (checkoutType === "buy_now" || (stillCurrent() && onOrdered?.(itemsSent) !== false)) {
                         clearPending();
                         warning = "";
                     }
                 } catch { /* Preserve the receipt even if cart storage fails. */ }
                 const orderNumber = /^\d{10,}$/.test(result.orderNumber) ? result.orderNumber : undefined;
                 setOutcome({ state: "success", receipt: { orderNumber, subtotal, shipping, items: lines, zalo: result.zalo }, warning });
-                commerceEvent("order_accepted", lines, { payment_type: "COD" });
+                commerceEvent("order_accepted", lines, { payment_type: "COD", checkout_type: checkoutType });
             });
         } catch {
-            measure("checkout_error", { reason: dispatched ? "unknown" : "storage" });
+            measure("checkout_error", { reason: dispatched ? "unknown" : "storage", checkout_type: checkoutType });
             if (dispatched) setOutcome({ state: "unknown", reference: dispatched });
             else fail(storageError);
         } finally {
@@ -246,7 +250,7 @@ export function useOrder(items: CartItem[], { enabled = true, onOrdered, selecti
         }
     }
 
-    return { lines, subtotal, shipping, sending, challengeContainer, submit, config, blocked, unresolved, acknowledge,
+    return { checkoutType, lines, subtotal, shipping, sending, challengeContainer, submit, config, blocked, unresolved, acknowledge,
         mismatch: outcome.state === "unknown" && outcome.mismatch,
         error: failed?.error ?? "", needsReview: failed?.review, unavailable: failed?.unavailable,
         priceFeedback, reviewFeedback, configComplete, configVisible,
@@ -265,6 +269,8 @@ function prepareFormReveal(form: HTMLFormElement | null) {
 
 export function OrderForm({ order, informationId, hidden }: { order: ReturnType<typeof useOrder>; informationId: string; hidden?: boolean }) {
     const { shipping, lines, subtotal, sending, challengeContainer, error, submit, config, reloadConfig } = order;
+    const [editing, setEditing] = useState(false);
+    const direct = order.checkoutType === "buy_now";
     const { freeShippingThreshold, shippingFee } = config ?? shippingPolicy;
     const titleId = `${informationId}-title`;
     const isRetry = !!order.unresolved || order.retryingOrder;
@@ -308,7 +314,7 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                         Email (không bắt buộc)
                         <input id={`${informationId}-email`} name="email" type="email" autoComplete="email" maxLength={254} />
                     </label>
-                    <ShippingAddressFields id={informationId} active={!hidden} />
+                    <ShippingAddressFields id={informationId} active={!hidden} checkoutType={order.checkoutType} />
                     <label data-reveal="block" htmlFor={`${informationId}-address`} className={`${styles.field} ${styles.wide}`}>
                         <span>Số nhà, tên đường <span className={styles.requiredMark} aria-hidden="true">*</span></span>
                         <input id={`${informationId}-address`} name="address" required autoComplete="shipping street-address" minLength={5} maxLength={300} />
@@ -343,10 +349,17 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
             </fieldset>
             <aside data-reveal-wrap className={styles.summary}>
                 <h2>Đơn hàng của bạn</h2>
-                <button type="button" disabled={sending} onClick={event => openCartDrawer(event, event.currentTarget)}
-                    aria-haspopup="dialog" aria-controls="cart-drawer" className={styles.editCart}>
-                    <ChevronDownIcon />Chỉnh sửa giỏ hàng
-                </button>
+                {direct ? (
+                    <button type="button" disabled={sending || order.unavailable} className={styles.editCart}
+                        aria-expanded={editing} onClick={() => setEditing(value => !value)}>
+                        <ChevronDownIcon />{editing ? "Xong" : "Chỉnh sửa sản phẩm"}
+                    </button>
+                ) : (
+                    <button type="button" disabled={sending} onClick={event => openCartDrawer(event, event.currentTarget)}
+                        aria-haspopup="dialog" aria-controls="cart-drawer" className={styles.editCart}>
+                        <ChevronDownIcon />Chỉnh sửa giỏ hàng
+                    </button>
+                )}
                 <dl>
                     {lines.map((line, index) => (
                         <div key={cartItemKey(line)} data-reveal-wrap className={styles.summaryRow}>
@@ -356,6 +369,15 @@ export function OrderForm({ order, informationId, hidden }: { order: ReturnType<
                                 {line.product.name}
                                 <br />
                                 <span className={styles.muted}>{line.product.sizeLabel} × {line.quantity}</span>
+                                {direct && editing && (
+                                    <div data-reveal-skip className={styles.directQuantity}>
+                                        <Quantity value={line.quantity} disabled={sending || order.unavailable} onChange={quantity => {
+                                            const url = new URL(window.location.href);
+                                            url.searchParams.set("qty", String(quantity));
+                                            window.history.replaceState(null, "", url);
+                                        }} />
+                                    </div>
+                                )}
                             </dt>
                             <dd className="whitespace-nowrap">{formatPrice(line.lineTotal)}</dd>
                         </div>

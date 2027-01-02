@@ -7,9 +7,10 @@ import { useEffect, useState } from "react";
 import { ADDRESS_CATALOG_PATH, type VietnamAddressCatalog } from "@/lib/vietnam-addresses";
 import { SelectField } from "@/components/ui/SelectField";
 import { measure } from "@/lib/analytics";
+import type { CheckoutType } from "@/lib/commerce";
 import styles from "./Commerce.module.css";
 
-export function ShippingAddressFields({ id, active = true }: { id: string; active?: boolean }) {
+export function ShippingAddressFields({ id, active = true, checkoutType }: { id: string; active?: boolean; checkoutType: CheckoutType }) {
     const [catalog, setCatalog] = useState<VietnamAddressCatalog | null>();
     const [retrying, setRetrying] = useState(false);
     const { complete, visible, confirm } = useButtonFeedback();
@@ -35,17 +36,18 @@ export function ShippingAddressFields({ id, active = true }: { id: string; activ
             .catch(() => {
                 if (controller.signal.aborted) return;
                 setCatalog(null);
-                measure("checkout_error", { reason: "address_catalog" });
+                measure("checkout_error", { reason: "address_catalog", checkout_type: checkoutType });
                 setRetrying(false);
             });
         return () => controller.abort();
-    }, [active, catalog, retrying, confirm]);
+    }, [active, catalog, retrying, confirm, checkoutType]);
 
     return (
         <>
             <SelectField
                 id={cityId}
                 name="city"
+                checkoutType={checkoutType}
                 label="Tỉnh / Thành phố"
                 placeholder={catalog === undefined ? "Đang tải danh sách tỉnh / thành phố…" : "Chọn tỉnh / thành phố"}
                 options={catalog?.provinces ?? []}
@@ -61,6 +63,7 @@ export function ShippingAddressFields({ id, active = true }: { id: string; activ
                 key={provinceCode}
                 id={wardId}
                 name="ward"
+                checkoutType={checkoutType}
                 label="Phường / Xã / Đặc khu"
                 placeholder={provinceCode ? "Chọn phường / xã / đặc khu" : "Chọn tỉnh / thành phố trước"}
                 options={wards}

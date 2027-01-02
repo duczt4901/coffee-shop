@@ -38,11 +38,12 @@ function observePage() {
         for (const entry of entries) {
             if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
             observer.unobserve(entry.target);
-            const action = entry.target.hasAttribute("data-product-add") ? "add_to_cart" : "quote";
+            const action = entry.target.hasAttribute("data-product-buy") ? "buy_now"
+                : entry.target.hasAttribute("data-product-add") ? "add_to_cart" : "quote";
             measure("cta_view", { action });
         }
     }, { threshold: 0.5 });
-    document.querySelectorAll('[data-product-add], a[href*="chu-de=ban-si"], a[href*="chu-de=mau-thu"]').forEach(el => observer.observe(el));
+    document.querySelectorAll('[data-product-add], [data-product-buy], a[href*="chu-de=ban-si"], a[href*="chu-de=mau-thu"]').forEach(el => observer.observe(el));
     return () => {
         observer.disconnect();
         document.removeEventListener("click", click, true);

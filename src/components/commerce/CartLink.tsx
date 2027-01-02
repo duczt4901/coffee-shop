@@ -30,7 +30,7 @@ export function CartLink({ onClick }: { onClick?: () => void }) {
                 </svg>
                 <span ref={badgeRef} className={styles.badge}>{count}</span>
             </span>
-            <span>Giỏ hàng</span>
+            <span className={styles.cartLabel}>Giỏ hàng</span>
         </Link>
     );
 }

@@ -296,7 +296,7 @@ test("footer places contact information below navigation and keeps a separate co
     assert(!html.includes("data-reveal-pending"));
 });
 
-test("shared cart items preserve quantity and removal controls inside checkout and the drawer", () => {
+test("cart rows group name and unit price with an accessible remove button and no selection", () => {
     const { Button } = load("src/components/ui/Button.tsx");
     const { CartItems } = load("src/components/commerce/CartItems.tsx", {
         "@/components/ui/Button": { Button },
@@ -310,9 +310,8 @@ test("shared cart items preserve quantity and removal controls inside checkout a
     assert(html.includes('data-cart-item="coffee"'));
     assert(html.includes('aria-label="Xóa Là Vườn Coffee Robusta"'));
     assert.doesNotMatch(html, /type="checkbox"/);
-    const drawer = renderToStaticMarkup(React.createElement(CartItems, { onSelect() {} }));
-    assert.match(drawer, /type="checkbox" aria-label="Chọn Là Vườn Coffee Robusta · 200 g"[^>]*><\/label><a[^>]+class="itemImage"/);
-    assert.doesNotMatch(drawer, /Chọn thanh toán/);
+    assert.match(html, /Là Vườn Coffee Robusta<\/a><span class="muted">200 g · 119000 ₫ \/ gói<\/span>/);
+    assert.match(html, /aria-label="Xóa Là Vườn Coffee Robusta"[^>]*><svg/);
     assert(!html.includes('href="/gio-hang/"'));
 });
 
@@ -483,7 +482,7 @@ test("dropdown enhancement preserves native focus and the active option without 
     }
 });
 
-test("purchase controls require a ready cart and an available build-time product", () => {
+test("both purchase controls require availability but only add needs a ready cart", () => {
     const product = { slug: "coffee-250", name: "Cà phê", category: "Robusta", tagline: "Đậm vị", sizeLabel: "250g", priceVnd: 100000, image: "/coffee.webp", accent: "#fff" };
     const { Button } = load("src/components/ui/Button.tsx");
     for (const [ready, available] of [[false, true], [true, true], [true, false]]) {
@@ -503,10 +502,10 @@ test("purchase controls require a ready cart and an available build-time product
         const html = renderToStaticMarkup(React.createElement(ProductPurchase, { product: { ...product, available } }));
         const controls = html.match(/<button[^>]*data-product-(?:add|buy)[^>]*>/g) ?? [];
         assert.equal(controls.length, available ? 2 : 0);
-        controls.forEach((control) => assert.equal(control.includes('disabled=""'), !ready));
+        controls.forEach((control) => assert.equal(control.includes('disabled=""'), !ready && control.includes("data-product-add")));
         assert.equal(html.includes("Tạm hết hàng"), !available);
         assert.doesNotMatch(html, /aria-label="Đường dẫn"/);
-        assert.match(html, /data-header-hero[\s\S]*data-product-media[\s\S]*data-product-purchase-hero[\s\S]*<\/h1>[\s\S]*Đậm vị[\s\S]*Khối lượng<\/legend>[\s\S]*250g<\/span>[\s\S]*data-product-purchase-bar/);
+        assert.match(html, /data-header-hero[\s\S]*data-product-media[\s\S]*<\/h1>[\s\S]*data-product-purchase-hero[\s\S]*Đậm vị[\s\S]*Khối lượng<\/legend>[\s\S]*250g<\/span>[\s\S]*data-product-purchase-bar/);
         if (available) {
             assert.match(html, /data-product-price="true"[\s\S]*100000đ[\s\S]*Khối lượng[\s\S]*data-product-add[\s\S]*Mua ngay/);
         } else {

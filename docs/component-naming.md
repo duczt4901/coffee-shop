@@ -8,7 +8,7 @@
 - Các liên kết điều hướng chính `.navLink` trong menu bên trái dùng Cormorant.
 - Footer dùng độ đậm mặc định 400. Nhãn các cột dùng Lexend Deca. Liên kết ở cột Khám phá và tiêu đề tư vấn dùng Cormorant.
 - Tiêu đề trang, tiêu đề khối, tên sản phẩm và nhãn dùng thang cỡ chữ khai báo trong `globals.css`. Tên sản phẩm trong các thẻ dùng Cormorant. Chữ phụ dùng màu `--muted-foreground`, ảnh sản phẩm và khung tổng đơn dùng `--surface`.
-- Dùng `--price-color` cho giá bán của mỗi thẻ và giá trên trang chi tiết ở mọi kích thước màn hình. Trong bảng có nhiều khoản tiền, chỉ tô đỏ giá trị tổng cuối cùng. Giỏ hàng dùng số tiền tạm tính của các sản phẩm được chọn.
+- Dùng `--price-color` cho giá bán của mỗi thẻ và giá trên trang chi tiết ở mọi kích thước màn hình. Trong bảng có nhiều khoản tiền, chỉ tô đỏ giá trị tổng cuối cùng. Giỏ hàng hiển thị tạm tính của toàn bộ sản phẩm trong giỏ.
 - Các khối toàn trang dùng `--content-frame` để trải ngang trong lề `--page-gutter`. Đoạn văn và biểu mẫu có giới hạn riêng theo chiều rộng đọc. Lưới thẻ sản phẩm dùng `product-grid`, hai cột ở mobile/tablet và bốn cột từ `56rem`. Checkout dùng hai cột cho form và tóm tắt đơn từ `56rem`. Các trường nhập giữ một cột dưới `36rem` để đủ chỗ cho tên địa chỉ.
 - Dùng utility `body-copy` cho đoạn nội dung nhiều dòng. Kiểu chữ lấy từ phần Hành trình, căn đầu dòng, giãn dòng `1.7` và giới hạn cột chữ ở `31rem`. Dùng class theo vai trò của component cho bố cục và khoảng cách quanh đoạn.
 - Trong cùng component, selector JS dùng `styles.<name>` hoặc ref. Quan hệ giữa component, hook kiểm tra và phần tử SplitText dùng `data-*` có ý nghĩa, không phụ thuộc tên CSS đã hash.

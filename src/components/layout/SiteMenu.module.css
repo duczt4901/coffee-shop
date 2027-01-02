@@ -99,7 +99,7 @@
     outline-offset: 3px;
 }
 .menuPrimary {
-    padding: clamp(7rem, 18svh, 9.5rem) clamp(1.5rem, 3.333vw, 4rem) 2rem;
+    padding: 6.25rem clamp(1.5rem, 3.333vw, 4rem) 2rem;
 }
 .menuLabel {
     margin: 0 0 1.25rem;
@@ -188,7 +188,7 @@
         margin-left: -0.75rem;
     }
     .menuPrimary {
-        padding: calc(var(--site-header-height) + 1rem) var(--page-gutter) var(--heading-gap);
+        padding: calc(var(--site-header-height) + 0.5rem) var(--page-gutter) var(--heading-gap);
     }
     .menuLabel { font-size: var(--caption-size); margin-bottom: var(--grid-gap); }
     .menuLinks {

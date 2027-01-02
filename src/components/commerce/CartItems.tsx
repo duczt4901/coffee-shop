@@ -40,11 +40,7 @@ function animateRemoval(row?: HTMLElement | null) {
     exit.onfinish = exit.oncancel = () => spacer.remove();
 }
 
-export function CartItems({ disabled = false, excluded, onSelect }: {
-    disabled?: boolean;
-    excluded?: ReadonlySet<string>;
-    onSelect?: (key: string, selected: boolean) => void;
-}) {
+export function CartItems({ disabled = false }: { disabled?: boolean }) {
     const cart = useCart();
     const root = useRef<HTMLDivElement>(null);
     const focusAfterRemove = useRef<string | null>(null);
@@ -77,42 +73,35 @@ export function CartItems({ disabled = false, excluded, onSelect }: {
                         const key = cartItemKey(line);
                         const itemName = variationId === undefined ? product.name : `${product.name} · ${product.sizeLabel}`;
                         return <li key={key} data-cart-item={key} data-reveal-wrap className={styles.item}>
-                            {onSelect && (
-                                <label className={styles.itemSelection}>
-                                    <input
-                                        type="checkbox"
-                                        aria-label={`Chọn ${product.name} · ${product.sizeLabel}`}
-                                        checked={!excluded?.has(key)}
-                                        disabled={disabled}
-                                        onChange={event => onSelect(key, event.currentTarget.checked)}
-                                    />
-                                </label>
-                            )}
                             <Link href={productHref(product, variationId)} className={styles.itemImage} tabIndex={-1} aria-hidden="true">
                                 <Image src={product.image} alt="" width={120} height={140} style={{ objectFit: "contain" }} />
                             </Link>
                             <div className={styles.itemDetails}>
                                 <Link href={productHref(product, variationId)} className={styles.itemTitle}>{product.name}</Link>
-                                <p className={styles.muted}>{product.sizeLabel} · {formatPrice(product.priceVnd)} / gói</p>
-                                <fieldset data-reveal-wrap disabled={disabled} className={styles.itemActions}>
-                                    <legend className="sr-only">Điều chỉnh {itemName}</legend>
-                                    <Quantity label={`Số lượng ${itemName}`} value={quantity} onChange={next => {
-                                        cart.update(product.slug, next, variationId);
-                                        if (next !== quantity) commerceEvent(next > quantity ? "add_to_cart" : "remove_from_cart",
-                                            [{ product, quantity: Math.abs(next - quantity) }], { placement: "cart" });
-                                        if (next !== quantity) announce(`${itemName} · ${next} gói`);
-                                    }} />
-                                    <button type="button" className={styles.remove} aria-label={`Xóa ${itemName}`} onClick={event => {
-                                        animateRemoval(event?.currentTarget.closest<HTMLElement>("[data-cart-item]"));
-                                        const next = cart.lines[index + 1] ?? cart.lines[index - 1];
-                                        focusAfterRemove.current = next ? cartItemKey(next) : "";
-                                        cart.remove(product.slug, variationId);
-                                        commerceEvent("remove_from_cart", [line]);
-                                        announce(`Đã xóa ${itemName} khỏi giỏ.`);
-                                    }}>Xóa</button>
-                                </fieldset>
+                                <span className={styles.muted}>{product.sizeLabel} · {formatPrice(product.priceVnd)} / gói</span>
                             </div>
-                            <span key={quantity} className={styles.itemPrice}>{formatPrice(lineTotal)}</span>
+                            <fieldset data-reveal-wrap disabled={disabled} className={styles.itemActions}>
+                                <legend className="sr-only">Điều chỉnh {itemName}</legend>
+                                <Quantity label={`Số lượng ${itemName}`} value={quantity} onChange={next => {
+                                    cart.update(product.slug, next, variationId);
+                                    if (next !== quantity) commerceEvent(next > quantity ? "add_to_cart" : "remove_from_cart",
+                                        [{ product, quantity: Math.abs(next - quantity) }], { placement: "cart", checkout_type: "cart" });
+                                    if (next !== quantity) announce(`${itemName} · ${next} gói`);
+                                }} />
+                                <span key={quantity} className={styles.itemPrice}>{formatPrice(lineTotal)}</span>
+                            </fieldset>
+                            <button type="button" className={styles.remove} disabled={disabled} aria-label={`Xóa ${itemName}`} onClick={event => {
+                                animateRemoval(event?.currentTarget.closest<HTMLElement>("[data-cart-item]"));
+                                const next = cart.lines[index + 1] ?? cart.lines[index - 1];
+                                focusAfterRemove.current = next ? cartItemKey(next) : "";
+                                cart.remove(product.slug, variationId);
+                                commerceEvent("remove_from_cart", [line], { checkout_type: "cart" });
+                                announce(`Đã xóa ${itemName} khỏi giỏ.`);
+                            }}>
+                                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                    <path d="m4 4 12 12m0-12L4 16" stroke="currentColor" strokeWidth="1.4" />
+                                </svg>
+                            </button>
                         </li>;
                     })}
                 </ul>

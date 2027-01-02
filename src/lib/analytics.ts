@@ -1,4 +1,5 @@
 import type { Product } from "@/schemas/product";
+import type { CheckoutType } from "./commerce";
 
 const productionId = "G-JXNZSSB3G4";
 const id = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.trim()
@@ -80,13 +81,13 @@ export function pageView(path: string) {
     lastPage = path;
 }
 
-// Only the opt-in identifier and GA client ID can accompany a COD request.
-export function orderMeasurement(measurementId?: string) {
+// Keep checkout attribution within the revocable, opt-in analytics record.
+export function orderMeasurement(measurementId: string | undefined, checkoutType: CheckoutType) {
     if (!active || !clientId || measurementId !== id || readChoice() !== "yes") return;
     try {
         grant = localStorage.getItem("lavuon-ga-grant") || crypto.randomUUID();
         localStorage.setItem("lavuon-ga-grant", grant);
-        return { clientId, grant, measurementId: id };
+        return { clientId, grant, measurementId: id, checkoutType };
     } catch { return; }
 }
 

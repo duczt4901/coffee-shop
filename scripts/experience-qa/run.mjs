@@ -528,7 +528,7 @@ try {
                 await purchase.getByRole('button', { name: 'Tăng số lượng' }).click();
                 assert.equal(await buy.locator('[data-label]').evaluate(element => getComputedStyle(element).transitionDuration), '0s');
                 await buy.click();
-                await page.waitForURL(url => url.pathname === '/thanh-toan/' && url.searchParams.get('item') === 'LV-RB-LD~424:2');
+                await page.waitForURL(url => url.pathname === '/thanh-toan/' && url.searchParams.get('buy') === 'LV-RB-LD' && url.searchParams.get('variation') === '424' && url.searchParams.get('qty') === '2');
                 assert.equal(await page.getByRole('region', { name: 'Thông báo' }).getByRole('status').textContent(), '');
                 return { quantity: 2 };
             } finally {
@@ -783,10 +783,11 @@ try {
             if (phase !== 'baseline') assert.equal(badgeAnimations.length, 2, 'Two actual count changes must produce two badge pulses');
             const responsiveImage = await page.locator('[data-product-media] img').evaluate(e => ({ currentSrc: e.currentSrc, naturalWidth: e.naturalWidth, renderedWidth: e.getBoundingClientRect().width, complete: e.complete }));
             await page.goto(base + '/thanh-toan/'); await ready(page);
-            await page.waitForFunction(() => document.querySelector('#checkout-cart-title')?.textContent.includes('(2)'));
+            await page.getByRole('button', { name: 'Chỉnh sửa giỏ hàng' }).click();
+            await page.waitForFunction(() => document.querySelector('#cart-drawer-title')?.textContent.includes('(2)'));
             await capture(page, `${label}-cart`);
             await page.getByRole('button', { name: /^Xóa / }).first().click();
-            await page.waitForFunction(() => document.querySelector('#checkout-cart-title')?.textContent.includes('(0)'));
+            await page.waitForFunction(() => document.querySelector('#cart-drawer-title')?.textContent.includes('(0)'));
             const activeAfterRemoval = await page.evaluate(() => document.activeElement?.textContent);
             if (phase !== 'baseline') assert(activeAfterRemoval?.includes('Xem sản phẩm'), 'Last-item removal must focus empty-cart CTA');
             return { firstStatus: first, beforeFeedback, afterFeedback, cart, activeAfterRemoval, badgeAnimations, responsiveImage, afterRemoval: await page.locator('main').innerText() };
@@ -872,8 +873,9 @@ try {
         const context = await makeContext({ viewport: { width: 390, height: 844 } });
         await context.addInitScript(() => localStorage.setItem('coffee-shop-cart-v1', JSON.stringify([{ slug: 'trung-toan-coffee-robusta', variationId: 424, quantity: 1 }, { slug: 'trung-toan-coffee-arabica', variationId: 421, quantity: 1 }])));
         const page = await context.newPage(); await page.goto(base + '/thanh-toan/'); await ready(page);
+        await page.getByRole('button', { name: 'Chỉnh sửa giỏ hàng' }).click();
         await page.getByRole('button', { name: /^Xóa / }).first().click();
-        await page.waitForFunction(() => document.querySelectorAll('main li[data-cart-item]').length === 1);
+        await page.waitForFunction(() => document.querySelectorAll('#cart-drawer li[data-cart-item]').length === 1);
         const focus = await page.evaluate(() => ({ tag: document.activeElement?.tagName, name: document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent, hidden: !!document.activeElement?.closest('[aria-hidden=true],[inert]'), tabIndex: document.activeElement?.tabIndex, row: document.activeElement?.closest('li')?.dataset.cartItem }));
         assert.equal(focus.row, 'LV-AR-CD~421'); assert.equal(focus.hidden, false); assert(focus.tabIndex >= 0);
         await context.close(); return focus;

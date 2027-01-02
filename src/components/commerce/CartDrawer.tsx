@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { cartItemKey, formatPrice, getCheckoutHref } from "@/lib/commerce";
+import { formatPrice } from "@/lib/commerce";
 import { freeShippingThreshold } from "@/lib/checkout-config";
 import { CartItems } from "./CartItems";
 import { useCart } from "./useCart";
@@ -15,30 +15,18 @@ export function CartDrawer() {
     const pressedOutside = useRef(false);
     const pathname = usePathname();
     const cart = useCart();
-    const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
-    const selected = cart.lines.filter(line => !excluded.has(cartItemKey(line)));
-    const subtotal = selected.reduce((sum, line) => sum + line.lineTotal, 0);
-    const checkoutHint = selected.length === 0
-        ? "Chọn sản phẩm bạn muốn thanh toán."
-        : subtotal < freeShippingThreshold
-          ? `Thêm ${formatPrice(freeShippingThreshold - subtotal)} để được miễn phí giao hàng.`
-          : null;
-    const allSelected = selected.length === cart.lines.length;
+    const checkoutHint = cart.subtotal < freeShippingThreshold
+        ? `Thêm ${formatPrice(freeShippingThreshold - cart.subtotal)} để được miễn phí giao hàng.`
+        : null;
     useEffect(() => {
         const drawer = drawerRef.current;
         if (!drawer || !configured) return;
         const observer = new MutationObserver(() => {
-            if (drawer.open) commerceEvent("view_cart", cart.lines);
+            if (drawer.open) commerceEvent("view_cart", cart.lines, { checkout_type: "cart" });
         });
         observer.observe(drawer, { attributes: true, attributeFilter: ["open"] });
         return () => observer.disconnect();
     }, [cart.lines]);
-    const select = (key: string, checked: boolean) => setExcluded(current => {
-        const next = new Set(current);
-        if (checked) next.delete(key);
-        else next.add(key);
-        return next;
-    });
     useEffect(() => {
         const drawer = drawerRef.current;
         return () => drawer?.close();
@@ -73,26 +61,13 @@ export function CartDrawer() {
                 </button>
             </div>
             <div className={styles.body}>
-                {cart.ready && cart.lines.length > 0 && (
-                    <label className={styles.selectAll}>
-                        <input
-                            type="checkbox"
-                            checked={allSelected}
-                            ref={input => { if (input) input.indeterminate = !allSelected && selected.length > 0; }}
-                            onChange={event => setExcluded(new Set(event.currentTarget.checked ? [] : cart.lines.map(cartItemKey)))}
-                        />
-                        Chọn tất cả
-                    </label>
-                )}
-                <CartItems excluded={excluded} onSelect={select} />
+                <CartItems />
             </div>
             {cart.ready && cart.lines.length > 0 && (
                 <div className={styles.summary}>
-                    <p className={styles.subtotal}><span>Tạm tính</span><strong>{formatPrice(subtotal)}</strong></p>
+                    <p className={styles.subtotal}><span>Tạm tính</span><strong>{formatPrice(cart.subtotal)}</strong></p>
                     {checkoutHint && <p className={styles.note}>{checkoutHint}</p>}
-                    {selected.length > 0 ? (
-                        <Button href={getCheckoutHref(selected)} dark fullWidth onClick={() => void close()}>Tiến hành thanh toán</Button>
-                    ) : <Button dark fullWidth disabled>Tiến hành thanh toán</Button>}
+                    <Button href="/thanh-toan/" dark fullWidth onClick={() => void close()}>Tiến hành thanh toán</Button>
                     <Button className={styles.continueShopping} fullWidth onClick={() => void close()}>Tiếp tục mua sắm</Button>
                 </div>
             )}

@@ -2,6 +2,7 @@ import { getProduct, products, type Product } from "../data/products";
 
 type ProductSelection = { slug: string; variationId?: number };
 export type CartItem = ProductSelection & { quantity: number };
+export type CheckoutType = "cart" | "buy_now";
 type ProductOption = Pick<Product, "sizeLabel" | "priceVnd" | "available"> & { id?: number };
 export const MAX_QUANTITY = 99;
 export const normalizePhone = (value: string) => value.trim().replace(/[\s.-]/g, "").replace(/^\+84/, "0");
@@ -51,6 +52,33 @@ export function getPurchasableProduct({ slug, variationId }: ProductSelection) {
     if (!product.variations) return variationId === undefined ? product : undefined;
     const option = product.variations.find(option => option.id === variationId && option.available);
     if (option) return { ...product, sizeLabel: option.sizeLabel, priceVnd: option.priceVnd };
+}
+
+export function getBuyNowHref(item: CartItem) {
+    const params = new URLSearchParams({ buy: cartKeyFor(item.slug) });
+    if (item.variationId !== undefined) params.set("variation", String(item.variationId));
+    params.set("qty", String(item.quantity));
+    return `/thanh-toan/?${params}`;
+}
+
+// A partial or invalid direct link must never turn into an order for the visitor's cart.
+export function checkoutSource(params: Pick<URLSearchParams, "getAll">) {
+    const buy = params.getAll("buy");
+    const variations = params.getAll("variation");
+    const qty = params.getAll("qty");
+    const legacy = params.getAll("item");
+    if (!buy.length && !variations.length && !qty.length && legacy.length <= 1) {
+        return { type: "cart" as const, legacy };
+    }
+    const product = buy.length === 1 && buy[0] ? cartProduct(buy[0]) : undefined;
+    const invalid = { type: "invalid" as const, product };
+    if (!product || legacy.length || variations.length > 1 || qty.length !== 1 ||
+        !/^[1-9]\d*$/.test(qty[0]) || Number(qty[0]) > MAX_QUANTITY) return invalid;
+    const variationId = variations.length ? Number(variations[0]) : undefined;
+    if (variationId !== undefined && (!Number.isSafeInteger(variationId) || !/^[1-9]\d*$/.test(variations[0]))) return invalid;
+    const item = { slug: product.sku ?? product.slug, variationId, quantity: Number(qty[0]) };
+    if (!getPurchasableProduct(item)) return invalid;
+    return { type: "buy_now" as const, item };
 }
 
 export function getCheckoutHref(items: CartItem[]) {

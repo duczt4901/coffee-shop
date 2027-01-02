@@ -177,12 +177,12 @@
     .actions > a {
         background: transparent;
         color: inherit;
-        padding-inline: 0.5rem;
-        gap: 0.5rem;
-        font-size: var(--label-size);
+        width: var(--touch-size);
+        padding-inline: 0;
     }
-    .toggle { margin-inline-start: -0.5rem; }
-    .actions > a { margin-inline-end: -0.5rem; }
+    .toggleLabel { display: none; }
+    .toggle { margin-inline-start: -0.75rem; }
+    .actions > a { margin-inline-end: -0.75rem; }
     .header[data-menu-enhanced="false"]:has(.menu[open]) .toggle {
         color: var(--foreground);
         background: var(--background);
@@ -190,12 +190,6 @@
     .toggle:active, .actions > a:active { background: color-mix(in srgb, currentColor 12%, transparent); }
     .hamburger {
         width: 20px;
-    }
-}
-@media (width < 22.5rem) {
-    .toggle, .actions > a {
-        gap: 0.25rem;
-        font-size: var(--caption-size);
     }
 }
 @media (prefers-reduced-motion: reduce) {

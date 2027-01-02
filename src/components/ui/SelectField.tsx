@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDownIcon } from "@/components/ui/Chevron";
 import { measure } from "@/lib/analytics";
+import type { CheckoutType } from "@/lib/commerce";
 import styles from "../commerce/Commerce.module.css";
 
 const normalize = (text: string) => text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d");
 
-export function SelectField({ id, name, label, placeholder, options, value, onChange, disabled }: {
+export function SelectField({ id, name, label, placeholder, options, value, onChange, disabled, checkoutType }: {
     id: string;
     name: "city" | "ward" | "topic";
+    checkoutType?: CheckoutType;
     label: string;
     placeholder: string;
     options: [string, string][];
@@ -34,13 +36,13 @@ export function SelectField({ id, name, label, placeholder, options, value, onCh
 
     useEffect(() => {
         if (!expanded) return;
-        if (searchable) measure("address_open", { field: name });
+        if (searchable) measure("address_open", { field: name, checkout_type: checkoutType });
         const dismiss = (event: PointerEvent) => {
             if (!root.current?.contains(event.target as Node)) setOpen(false);
         };
         document.addEventListener("pointerdown", dismiss);
         return () => document.removeEventListener("pointerdown", dismiss);
-    }, [expanded, name, searchable]);
+    }, [expanded, name, searchable, checkoutType]);
 
     useEffect(() => {
         if (expanded) list.current?.children[active]?.scrollIntoView({ block: "nearest" });
@@ -51,7 +53,7 @@ export function SelectField({ id, name, label, placeholder, options, value, onCh
         trigger.current?.focus({ preventScroll: true });
     };
     const choose = (code: string) => {
-        if (searchable) measure("address_select", { field: name });
+        if (searchable) measure("address_select", { field: name, checkout_type: checkoutType });
         onChange(code);
         close();
     };

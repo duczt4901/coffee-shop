@@ -1,6 +1,6 @@
 .channels { display: grid; max-inline-size: 32rem; font-style: normal; }
 .channels > div { border-block-start: 1px solid var(--line); padding-block: 1rem; }
-.channels[data-footer] { gap: var(--contact-group-gap); }
+.channels[data-footer] { gap: calc(2 * var(--contact-group-gap)); }
 .channels[data-footer] > div { padding: 0; border: 0; }
 .channels:not([data-footer]) dt { font: 400 var(--label-size)/1.5 var(--font-lexend), sans-serif; color: var(--muted-foreground); }
 .channels dd a {
@@ -52,6 +52,7 @@
     .channels a { transition: opacity 200ms ease; }
     .channels a::after { transition: transform 600ms cubic-bezier(0.3, 1, 0.3, 1), opacity 600ms cubic-bezier(0.3, 1, 0.3, 1); }
 }
-.facebook, .zalo { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 0.3125rem; }
-.facebook { background: #1877f2; }
+.contactIcon, .facebook, .zalo { flex: none; width: 1.5rem; height: 1.5rem; }
+.contactIcon { box-sizing: border-box; padding: 4px; fill: currentColor; }
+.facebook { border-radius: 0.3125rem; background: #1877f2; }
 .zalo { border-radius: 0; background: url("/images/icons/zalo-contact.webp") center / contain no-repeat; }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { products, getProduct } from "../src/data/products";
-import { cartItemKey, formatListingPrice, formatPrice, getCartLines, getCheckoutHref, getCheckoutItems, readCart } from "../src/lib/commerce";
+import { cartItemKey, checkoutSource, formatListingPrice, formatPrice, getBuyNowHref, getCartLines, getCheckoutHref, getCheckoutItems, readCart } from "../src/lib/commerce";
 import { getShipping } from "../src/lib/checkout-config";
 import { orderSchema, resolveLines } from "../src/lib/orders";
 import { DatabaseSync } from "node:sqlite";
@@ -78,6 +78,23 @@ test("checkout reports unavailable policy without bindings and still validates o
         assert.equal((await worker.fetch(new Request(`https://lavuon.example${path}`, { method: "POST" }), env)).status, 403);
     }
 });
+test("buy now round trips a single item and rejects ambiguous or unavailable selections", () => {
+    const parse = (query: string) => checkoutSource(new URLSearchParams(query));
+    const item = { slug: "LV-RB-LD", variationId: 424, quantity: 5 };
+    const query = "buy=LV-RB-LD&variation=424&qty=5";
+    assert.equal(getBuyNowHref(item), "/thanh-toan/?" + query);
+    assert.deepEqual(parse(query), { type: "buy_now", item });
+    assert.equal(parse("buy=LV-RB-DN-1KG&qty=99").type, "buy_now");
+    assert.equal(parse("utm_source=test").type, "cart");
+    for (const invalid of [
+        "buy=unknown&qty=1", "qty=1", "variation=424", "buy=LV-RB-LD&qty=5", "buy=LV-RB-LD&variation=424",
+        "buy=LV-RB-DN-1KG&qty=1&variation=424", query.replace("424", "421"),
+        "buy=LV-RB-DL-HONEY&variation=427&qty=1",
+        ...["&buy=LV-RB-LD", "&qty=1", "&variation=424", "&item=x"].map(suffix => query + suffix),
+        ...["0", "-1", "100", "2.5", "NaN", ""].map(qty => query.slice(0, -1) + qty),
+    ]) assert.equal(parse(invalid).type, "invalid", invalid);
+});
+
 test("listing and purchase prices use the same đồng symbol", () => {
     assert.equal(formatListingPrice(119000), formatPrice(119000));
     assert.equal(formatPrice(119000), "119.000 ₫");
@@ -168,6 +185,7 @@ function fixture(withChannels = true) {
     if (withChannels) sql.exec(readFileSync("migrations/orders/0004_order_lookup.sql", "utf8"));
     if (withChannels) sql.exec(readFileSync("migrations/orders/0005_order_numbers.sql", "utf8"));
     if (withChannels) sql.exec(readFileSync("migrations/orders/0006_analytics.sql", "utf8"));
+    if (withChannels) sql.exec(readFileSync("migrations/orders/0007_checkout_type.sql", "utf8"));
     const db: OrdersDatabase = {
         prepare(query) {
             const statement = sql.prepare(query);
@@ -186,10 +204,10 @@ function fixture(withChannels = true) {
     return { sql, config, messages, row };
 }
 
-test("GA4 measures completed COD once and respects missing or withdrawn consent", async () => {
+for (const checkoutType of ["buy_now", "cart", undefined]) test(`GA4 measures completed COD once with consent (${checkoutType ?? "legacy"})`, async () => {
     const { sql, config } = fixture();
     const measurementId = "G-LAVUONTEST";
-    const analytics = { measurementId, clientId: "123.456", grant: crypto.randomUUID() };
+    const analytics = { measurementId, clientId: "123.456", grant: crypto.randomUUID(), checkoutType };
     const settings = { ...config, GA4_MEASUREMENT_ID: measurementId, GA4_API_SECRET: "test" };
     const payload = { customer: { name: "Private buyer" }, items: [{ slug: products[0].slug, quantity: 1 }],
         displayed: [{ size: products[0].sizeLabel }] };
@@ -230,6 +248,7 @@ test("GA4 measures completed COD once and respects missing or withdrawn consent"
     assert.equal(calls.length, 1);
     assert(!calls[0].includes("Private buyer") && !calls[0].includes(input.reference));
     assert.equal(JSON.parse(calls[0]).events[0].params.value, 119000);
+    assert.equal(JSON.parse(calls[0]).events[0].params.checkout_type, checkoutType);
 });
 const publicNumber = (sql: DatabaseSync) => String(sql.prepare("SELECT number FROM order_numbers WHERE reference=?").get(input.reference)?.number);
 const request = (body: unknown) => new Request(origin + "/api/orders", {

@@ -42,7 +42,10 @@ const variationCommerce = load("src/lib/commerce.ts", {
     "../data/products": { products: [variableProduct, ...catalog.products.slice(1)], getProduct: slug => slug === variableProduct.slug ? variableProduct : catalog.getProduct(slug) },
 }, { URLSearchParams });
 const Link = ({ children, ...props }) => React.createElement("a", props, children);
-const Button = ({ children, fullWidth, dark, feedback, inline, ...props }) => React.createElement("button", { ...props, "data-dark": dark || undefined, "data-full-width": fullWidth || undefined }, children);
+const Button = ({ children, fullWidth, dark, feedback, inline, ...props }) => React.createElement("button", {
+    ...props, "data-dark": dark || undefined, "data-full-width": fullWidth || undefined,
+    "data-complete": feedback?.complete, "data-inline": inline,
+}, children);
 const Quantity = () => null;
 const baseImports = {
     "@/lib/analytics": { measure() {}, commerceEvent() {}, orderMeasurement() {} },
@@ -238,7 +241,9 @@ test("updating, removing and ordering one weight leaves other weights of the sam
 
 function purchasePage(store, item = variableProduct) {
     const destinations = [];
+    const events = [];
     const view = mount("src/components/commerce/ProductPurchase.tsx", "ProductPurchase", {
+        "@/lib/analytics": { commerceEvent(name, lines, meta) { events.push([name, lines[0].quantity, meta?.checkout_type]); } },
         "next-transition-router": { useTransitionRouter: () => ({ push(href) { destinations.push({ href, count: store.useCart().count }); } }) },
         "./useCart": store,
         "@/lib/commerce": variationCommerce,
@@ -246,30 +251,59 @@ function purchasePage(store, item = variableProduct) {
     const render = () => nodes(view.render({ product: item }));
     const second = render().find(node => node.props.type === "radio" && node.props.value === 102);
     if (second && !second.props.disabled) second.props.onChange();
-    return { render, destinations, notices: view.notices };
+    return { render, destinations, events, notices: view.notices };
 }
 
-test("buy now sends the exact quantity and refuses a stale quantity without partially adding", () => {
+test("buy now events and order attribution require active analytics consent", () => {
+    const id = "G-TEST123456";
+    const window = { dataLayer: [] };
+    const storage = new Map();
+    const ga = load("src/lib/analytics.ts", {}, {
+        process: { env: { NEXT_PUBLIC_GA4_MEASUREMENT_ID: id } },
+        window, crypto, URL, location: new URL("https://example.test/thanh-toan/?buy=sample&qty=2"),
+        document: { createElement: () => ({}), head: { append() {} } },
+        localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+    });
+    const click = () => ga.commerceEvent("buy_now", [{ product, quantity: 2 }], { checkout_type: "buy_now" });
+    ga.startAnalytics();
+    assert.equal(click(), undefined);
+    assert.equal(window.dataLayer.length, 0);
+    storage.set(ga.choiceKey, "yes");
+    ga.startAnalytics();
+    window.dataLayer.find(entry => entry[0] === "get")[3]("123.456");
+    assert.equal(click(), true);
+    const [, name, params] = window.dataLayer.at(-1);
+    assert.equal(name, "buy_now");
+    assert.equal(params.checkout_type, "buy_now");
+    assert.equal(params.page_location, "https://example.test/thanh-toan/");
+    assert.equal(params.value, product.priceVnd * 2);
+    assert.equal(ga.orderMeasurement(id, "buy_now").checkoutType, "buy_now");
+    storage.set(ga.choiceKey, "no");
+    assert.equal(click(), undefined);
+    assert.equal(ga.orderMeasurement(id, "buy_now"), undefined);
+});
+
+test("buy now sends only the chosen variation once even when its cart line is full", () => {
     const first = { slug: product.slug, variationId: 101, quantity: 1 };
     const variant = { slug: product.slug, variationId: 102 };
-    const store = cartStore([first, { ...variant, quantity: 97 }], false, variationCommerce);
-    const { render, destinations, notices } = purchasePage(store);
+    const store = cartStore([first, { ...variant, quantity: 99 }], false, variationCommerce);
+    const before = JSON.stringify(store.useCart().items);
+    const { render, destinations, events, notices } = purchasePage(store);
     let tree = render();
     assert.equal(tree.find(node => node.props.type === "radio" && String(node.props.value) === "102").props.checked, true);
-    assert.equal(tree.find(node => node.type === Quantity).props.max, 2);
+    assert.equal(tree.find(node => node.type === Quantity).props.max, 99);
+    assert.equal(tree.find(node => node.props["data-product-add"]).props.disabled, true);
+    assert.equal(tree.find(node => node.props["data-product-buy"]).props.disabled, false);
     tree.find(node => node.type === Quantity).props.onChange(2);
     tree = render();
     assert.match(renderToStaticMarkup(tree[0]), /Tạm tính[\s\S]*420\.000 ₫/);
     const submit = tree.find(node => node.props["data-product-buy"]).props.onClick;
-    store.replace([first, { ...variant, quantity: 98 }]);
-    submit();
-    assert.equal(destinations.length, 0);
-    assert.equal(store.useCart().count, 99);
-    store.replace([first, { ...variant, quantity: 97 }]);
     submit();
     submit();
     assert.equal(notices.length, 0);
-    assert.deepEqual(destinations, [{ href: variationCommerce.getCheckoutHref([{ ...variant, quantity: 2 }]), count: 100 }]);
+    assert.deepEqual(destinations, [{ href: variationCommerce.getBuyNowHref({ ...variant, quantity: 2 }), count: 100 }]);
+    assert.equal(JSON.stringify(store.useCart().items), before);
+    assert.deepEqual(events, [["select_variant", 1, undefined], ["buy_now", 2, "buy_now"]]);
     assert.equal(render().find(node => node.props["data-product-buy"]).props.disabled, true);
 });
 
@@ -361,7 +395,7 @@ test("failed background verification can be retried at submit without an automat
     session.dispose();
 });
 
-test("checkout verifies on submit, retries with a fresh token and only clears accepted lines", async () => {
+for (const checkoutType of ["cart", "buy_now"]) test(`${checkoutType} verifies on submit and retries without clearing unrelated lines`, async () => {
     const items = [{ ...primary, quantity: 3 }];
     const requests = [];
     const confirmed = [];
@@ -370,6 +404,7 @@ test("checkout verifies on submit, retries with a fresh token and only clears ac
     const started = Promise.withResolvers();
     let challenges = 0;
     const view = mount("src/components/commerce/OrderForm.tsx", "useOrder", {
+        "@/lib/analytics": { measure() {}, commerceEvent() {}, orderMeasurement: (_id, flow) => ({ checkoutType: flow }) },
         "@/lib/checkout-turnstile": checkoutTurnstile(options => options.callback(`token-${++challenges}`)),
     }, {
         AbortController,
@@ -392,7 +427,7 @@ test("checkout verifies on submit, retries with a fresh token and only clears ac
         },
     });
     const event = { currentTarget: {}, preventDefault() {} };
-    const render = () => view.render(items, { onOrdered: ordered => confirmed.push(ordered) });
+    const render = () => view.render(items, { checkoutType, isCartCurrent: () => checkoutType === "cart", onOrdered: ordered => confirmed.push(ordered) });
     const initial = render();
     initial.challengeContainer.current = { clientWidth: 330 };
     assert.equal(initial.config, undefined);
@@ -416,6 +451,7 @@ test("checkout verifies on submit, retries with a fresh token and only clears ac
     assert.equal(confirmed.length, 0);
     await render().submit(event);
     assert.deepEqual(requests[0].items, items);
+    assert.equal(requests[0].analytics.checkoutType, checkoutType);
     assert.equal(requests[0].customer.name, "Người mua");
     assert.equal(requests[0].customer.phone, "0900000000");
     assert.deepEqual(requests[0].displayed, [{price:product.priceVnd, size:product.sizeLabel}]);
@@ -423,7 +459,7 @@ test("checkout verifies on submit, retries with a fresh token and only clears ac
     assert.equal(requests[0].reference, requests[1].reference);
     assert.equal(challenges, 2);
     assert.notEqual(requests[0].turnstileToken, requests[1].turnstileToken);
-    assert.deepEqual(JSON.parse(JSON.stringify(confirmed)), [items]);
+    assert.deepEqual(JSON.parse(JSON.stringify(confirmed)), checkoutType === "cart" ? [items] : []);
     assert.equal(render().receipt.orderNumber, "2612290015");
     assert.equal(render().receipt.reference, undefined);
 });
@@ -435,7 +471,7 @@ test("full cart and mutation errors never announce an added item", () => {
         const { render, notices } = purchasePage(store);
         render().find(node => node.props["data-product-add"]).props.onClick();
         const html = renderToStaticMarkup(render()[0]);
-        assert.match(html, failure ? /Chưa thêm được/ : /đã có 99 gói/);
+        assert.match(html, failure ? /Chưa thêm được/ : /Giỏ đã đủ 99 gói/);
         assert.doesNotMatch(html, /Đã thêm/);
         assert.equal(notices.length, 0);
         assert.equal(base.useCart().count, failure ? 1 : 99);
@@ -527,6 +563,25 @@ test("cart drawer keeps first-open state during hydration and stays modal until 
     assert.equal(closes, 1); assert.equal(drawer.dataset.closing, undefined);
 });
 
+test("editing a direct order preserves its variation and reloads with the new quantity", () => {
+    const item = { ...primary, quantity: 2 };
+    const location = { href: "https://example.test" + commerce.getBuyNowHref(item) };
+    const history = { replaceState(_state, _title, url) { location.href = url.href; } };
+    const view = mount("src/components/commerce/OrderForm.tsx", "OrderForm", {
+        "@/lib/checkout-turnstile": {},
+    }, { window: { location, history } });
+    const lines = commerce.getCartLines([item]);
+    const order = { checkoutType: "buy_now", lines, subtotal: lines[0].lineTotal, config: testPolicy, shipping: 0 };
+    const render = () => nodes(view.render({ order, informationId: "checkout" }));
+    assert.equal(render().some(node => node.props["aria-controls"] === "cart-drawer"), false);
+    render().find(node => node.props["aria-expanded"] === false).props.onClick();
+    render().find(node => node.type === Quantity).props.onChange(7);
+    const source = commerce.checkoutSource(new URL(location.href).searchParams);
+    assert.equal(source.type, "buy_now");
+    assert.equal(source.item.quantity, 7);
+    assert.equal(commerce.cartItemKey(source.item), commerce.cartItemKey(item));
+});
+
 test("checkout shows the active threshold and only strikes a known waived delivery fee", () => {
     const { OrderForm } = load("src/components/commerce/OrderForm.tsx", {
         ...baseImports, react: React, "@/lib/checkout-turnstile": {}, "@/components/ui/Toast": {},
@@ -563,6 +618,12 @@ test("cart drawer shows shipping shortfall without loading the checkout API", as
     assert.match(renderToStaticMarkup(view.render()), /Thêm .* để được miễn phí giao hàng/);
     store.replace([{ ...primary, quantity: freeQuantity }]);
     assert.doesNotMatch(renderToStaticMarkup(view.render()), /miễn phí giao hàng/);
+    store.replace([{ ...primary, quantity: 2 }, { ...selection(catalog.products[1]), quantity: 1 }]);
+    const drawer = renderToStaticMarkup(view.render());
+    assert.equal(store.useCart().lines.length, 2);
+    assert(drawer.includes(commerce.formatPrice(store.useCart().subtotal)));
+    assert(drawer.includes('href="/thanh-toan/"'));
+    assert.doesNotMatch(drawer, /Chọn tất cả|type="checkbox"|\?item=/);
 });
 
 test("cart links open the native modal and keep checkout as their unavailable-JS fallback", () => {

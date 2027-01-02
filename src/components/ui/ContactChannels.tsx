@@ -7,11 +7,26 @@ export function ContactChannels({ footer = false }: { footer?: boolean }) {
     const emails = footer ? [CONTACT_EMAIL] : [CONTACT_EMAIL, ...[
         contactContent.contact_email_2, contactContent.contact_email_3, contactContent.contact_email_4,
     ].map(publicContactEmail)];
-    const phoneRow = ZALO_PHONE && <dd><a href={PHONE_HREF}>{ZALO_PHONE}</a></dd>;
+    const phoneRow = ZALO_PHONE && <dd><a href={PHONE_HREF}>
+        {footer && <svg className={styles.contactIcon} viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M3 1h3a1.5 1.5 0 0 1 1.47 1.2l.68 3.4a1.5 1.5 0 0 1-.41 1.36L6 8.7a13 13 0 0 0 5.3 5.3l1.74-1.74a1.5 1.5 0 0 1 1.36-.41l3.4.68A1.5 1.5 0 0 1 19 14v3a2 2 0 0 1-2 2A16 16 0 0 1 1 3a2 2 0 0 1 2-2Z" />
+        </svg>}
+        {ZALO_PHONE}
+    </a></dd>;
     const emailRows = Array.from(new Set(emails.filter(Boolean))).map(email =>
-        <dd key={email}><a href={`mailto:${email}`}>{email}</a></dd>);
+        <dd key={email}><a href={`mailto:${email}`}>
+            {footer && <svg className={styles.contactIcon} viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M2 3h16a2 2 0 0 1 1.8 1.1L10 10.5.2 4.1A2 2 0 0 1 2 3ZM0 6l10 6.5L20 6v9a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2Z" />
+            </svg>}
+            {email}
+        </a></dd>);
     const { addressText: address, mapUrl, schedule, area } = businessContact;
-    const addressRow = address && <dd><a href={mapUrl}>{address}</a></dd>;
+    const addressRow = address && <dd><a href={mapUrl}>
+        {footer && <svg className={styles.contactIcon} viewBox="0 0 20 20" aria-hidden="true">
+            <path fillRule="evenodd" d="M10 0a7.5 7.5 0 0 0-7.5 7.5C2.5 13 10 20 10 20s7.5-7 7.5-12.5A7.5 7.5 0 0 0 10 0Zm0 4.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" />
+        </svg>}
+        {address}
+    </a></dd>;
     return <dl className={styles.channels} data-footer={footer || undefined}>
         {footer ? (phoneRow || emailRows.length > 0 || addressRow) && <div>
             <dt>Kết nối</dt>

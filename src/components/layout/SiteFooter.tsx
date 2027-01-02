@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { ContactForm } from "@/components/ui/ContactForm";
 import { PrivacyOptions } from "@/components/ui/AnalyticsConsent";
 import { ContactChannels } from "@/components/ui/ContactChannels";
@@ -19,55 +19,9 @@ const siteLinks = [
     { href: "/bao-mat/", ariaLabel: "Bảo mật và cookie" },
 ];
 
-const mobileQuery = "(width < 48rem)";
-
-function subscribeToMobile(onChange: () => void) {
-    const media = window.matchMedia(mobileQuery);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-}
-
-function FooterConsultation({ compact }: { compact: boolean }) {
-    const mobile = useSyncExternalStore(subscribeToMobile, () => window.matchMedia(mobileQuery).matches, () => false);
-    const [expanded, setExpanded] = useState(false);
-    const collapsible = compact && mobile;
-
-    useEffect(() => {
-        if (!collapsible) return;
-        const openAtAnchor = () => {
-            if (location.hash === "#footer-consultation-title") setExpanded(true);
-        };
-        openAtAnchor();
-        window.addEventListener("hashchange", openAtAnchor);
-        return () => window.removeEventListener("hashchange", openAtAnchor);
-    }, [collapsible]);
-
-    return (
-        <section className={styles.consultation} aria-labelledby="footer-consultation-title">
-            <h2 id="footer-consultation-title" tabIndex={-1} className={styles.consultationTitle}>
-                {collapsible ? (
-                    <button
-                        type="button"
-                        className={styles.consultationToggle}
-                        aria-expanded={expanded}
-                        aria-controls="footer-consultation-form"
-                        onClick={() => setExpanded(value => !value)}
-                    >
-                        {content.site_contact_title}
-                    </button>
-                ) : content.site_contact_title}
-            </h2>
-            <div id="footer-consultation-form" hidden={collapsible && !expanded}>
-                <ContactForm />
-            </div>
-        </section>
-    );
-}
-
 export function SiteFooter() {
     const pathname = usePathname();
     const onContactPage = pathname === "/lien-he/" || pathname === "/lien-he";
-    const onOrderPage = /^\/(thanh-toan|tra-cuu-don-hang)\/?$/.test(pathname);
 
     useEffect(() => {
         if (location.hash === "#footer-consultation-title") document.getElementById("footer-consultation-title")?.focus({ preventScroll: true });
@@ -107,7 +61,14 @@ export function SiteFooter() {
                         )}
                     </div>
 
-                    {!onContactPage && <FooterConsultation compact={onOrderPage} />}
+                    {!onContactPage && (
+                        <section className={styles.consultation} aria-labelledby="footer-consultation-title">
+                            <h2 id="footer-consultation-title" tabIndex={-1} className={styles.consultationTitle}>
+                                {content.site_contact_title}
+                            </h2>
+                            <ContactForm />
+                        </section>
+                    )}
                 </div>
 
                 <div className={styles.bottom} data-coffee-print="after">
